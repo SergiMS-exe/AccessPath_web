@@ -1,0 +1,109 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+
+import { Icon } from '../../../shared/ui/icon/icon';
+import { PhotoPlaceholder } from './photo-placeholder';
+
+/** Visor a pantalla completa con navegación y contador, como `PhotoLightbox`. */
+@Component({
+  selector: 'app-photo-lightbox',
+  imports: [Icon, PhotoPlaceholder],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'closeLightbox()',
+    '(document:keydown.arrowright)': 'next()',
+    '(document:keydown.arrowleft)': 'previous()',
+  },
+  template: `
+    @if (index() !== null) {
+      <div
+        class="fixed inset-0 z-[70] flex flex-col bg-black/90 animate-fade-in"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Visor de fotos"
+      >
+        <div class="flex items-center justify-between px-3 py-2 pt-safe">
+          <button
+            type="button"
+            class="grid size-11 place-items-center rounded-full text-white transition-colors hover:bg-white/10"
+            aria-label="Cerrar visor"
+            (click)="close.emit()"
+          >
+            <app-icon name="close" [size]="24" />
+          </button>
+          <span
+            class="rounded-full bg-black/70 px-3 py-1.5 text-[12px] font-semibold text-white"
+            aria-live="polite"
+          >
+            {{ current() + 1 }} / {{ photos().length }}
+          </span>
+        </div>
+
+        <div class="relative flex min-h-0 flex-1 items-center justify-center px-6 pb-safe">
+          @if (current() > 0) {
+            <button
+              type="button"
+              class="absolute left-3 z-10 grid size-11 place-items-center rounded-full bg-black/55 text-white hover:bg-black/70"
+              aria-label="Foto anterior"
+              (click)="previous()"
+            >
+              <app-icon name="chevron_left" [size]="26" />
+            </button>
+          }
+          <div class="aspect-[0.85] max-h-full w-full max-w-xl overflow-hidden rounded-2xl">
+            <app-photo-placeholder [seed]="photos()[current()]" />
+          </div>
+          @if (current() < photos().length - 1) {
+            <button
+              type="button"
+              class="absolute right-3 z-10 grid size-11 place-items-center rounded-full bg-black/55 text-white hover:bg-black/70"
+              aria-label="Foto siguiente"
+              (click)="next()"
+            >
+              <app-icon name="chevron_right" [size]="26" />
+            </button>
+          }
+        </div>
+      </div>
+    }
+  `,
+})
+export class PhotoLightbox {
+  readonly photos = input<readonly string[]>([]);
+  readonly index = input<number | null>(null);
+  readonly close = output<void>();
+
+  protected readonly current = computed(() =>
+    Math.min(this.index() ?? 0, Math.max(0, this.photos().length - 1)),
+  );
+
+  protected closeLightbox(): void {
+    if (this.index() !== null) {
+      this.close.emit();
+    }
+  }
+
+  protected next(): void {
+    if (this.index() === null) {
+      return;
+    }
+    if (this.current() < this.photos().length - 1) {
+      this.move(this.current() + 1);
+    }
+  }
+
+  protected previous(): void {
+    if (this.index() === null) {
+      return;
+    }
+    if (this.current() > 0) {
+      this.move(this.current() - 1);
+    }
+  }
+
+  private move(index: number): void {
+    this.indexChange.emit(index);
+  }
+
+  /** Se emite como output adicional para que el padre actualice su señal. */
+  readonly indexChange = output<number>();
+}

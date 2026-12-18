@@ -1,0 +1,358 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   AccessPath design tokens — portados 1:1 desde `ui/theme/Theme.kt`
+   ========================================================================== */
+
+:root {
+  --ap-background: #fafafa;
+  --ap-surface: #ffffff;
+  --ap-surface-variant: #f5f5f5;
+  --ap-line: #e4e4e4;
+  --ap-line-strong: #757575;
+
+  --ap-ink: #1f1f1f;
+  --ap-ink-2: #757575;
+  --ap-ink-3: #6e6e6e;
+
+  --ap-primary: #6200ee;
+  --ap-primary-variant: #3700b3;
+  --ap-on-primary: #ffffff;
+  --ap-secondary: #03dac6;
+  --ap-success: #00c853;
+  --ap-warning: #ff9800;
+  --ap-error: #b00020;
+  --ap-error-container: #fdecea;
+  --ap-on-error-container: #8c1d18;
+  --ap-icon: #1f1f1f;
+  --ap-star: #ffc107;
+
+  --ap-access-green: #1b5e20;
+  --ap-access-green-bg: #e8f5e9;
+  --ap-access-yellow: #e65100;
+  --ap-access-yellow-bg: #fff3e0;
+  --ap-access-red: #c62828;
+  --ap-access-red-bg: #ffebee;
+  --ap-access-grey: #616161;
+  --ap-access-grey-bg: #f5f5f5;
+
+  --ap-scrim: rgb(0 0 0 / 45%);
+  --ap-shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --ap-shadow-2: 0 8px 24px rgb(16 24 40 / 8%), 0 2px 6px rgb(16 24 40 / 6%);
+  --ap-shadow-3: 0 24px 60px rgb(16 24 40 / 18%), 0 4px 12px rgb(16 24 40 / 8%);
+}
+
+.dark {
+  --ap-background: #121212;
+  --ap-surface: #1e1e1e;
+  --ap-surface-variant: #2d2d2d;
+  --ap-line: #3d3d3d;
+  --ap-line-strong: #5a5a5a;
+
+  --ap-ink: #e1e1e1;
+  --ap-ink-2: #b0b0b0;
+  --ap-ink-3: #a0a0a0;
+
+  --ap-primary: #bb86fc;
+  --ap-primary-variant: #3700b3;
+  --ap-on-primary: #000000;
+  --ap-success: #69f0ae;
+  --ap-warning: #ffb74d;
+  --ap-error: #cf6679;
+  --ap-error-container: #3d141c;
+  --ap-on-error-container: #ffb4ab;
+  --ap-icon: #e1e1e1;
+  --ap-star: #ffd54f;
+
+  --ap-access-green: #81c784;
+  --ap-access-green-bg: #1b3d1f;
+  --ap-access-yellow: #ffb74d;
+  --ap-access-yellow-bg: #4a2800;
+  --ap-access-red: #e57373;
+  --ap-access-red-bg: #4a1c1c;
+  --ap-access-grey: #bdbdbd;
+  --ap-access-grey-bg: #424242;
+
+  --ap-scrim: rgb(0 0 0 / 60%);
+  --ap-shadow-1: 0 1px 2px rgb(0 0 0 / 40%);
+  --ap-shadow-2: 0 8px 24px rgb(0 0 0 / 45%);
+  --ap-shadow-3: 0 24px 60px rgb(0 0 0 / 60%);
+}
+
+@theme inline {
+  --color-canvas: var(--ap-background);
+  --color-surface: var(--ap-surface);
+  --color-surface-variant: var(--ap-surface-variant);
+  --color-line: var(--ap-line);
+  --color-line-strong: var(--ap-line-strong);
+
+  --color-ink: var(--ap-ink);
+  --color-ink-2: var(--ap-ink-2);
+  --color-ink-3: var(--ap-ink-3);
+
+  --color-primary: var(--ap-primary);
+  --color-primary-variant: var(--ap-primary-variant);
+  --color-on-primary: var(--ap-on-primary);
+  --color-secondary: var(--ap-secondary);
+  --color-success: var(--ap-success);
+  --color-warning: var(--ap-warning);
+  --color-error: var(--ap-error);
+  --color-error-container: var(--ap-error-container);
+  --color-on-error-container: var(--ap-on-error-container);
+  --color-icon: var(--ap-icon);
+  --color-star: var(--ap-star);
+
+  --color-access-green: var(--ap-access-green);
+  --color-access-green-bg: var(--ap-access-green-bg);
+  --color-access-yellow: var(--ap-access-yellow);
+  --color-access-yellow-bg: var(--ap-access-yellow-bg);
+  --color-access-red: var(--ap-access-red);
+  --color-access-red-bg: var(--ap-access-red-bg);
+  --color-access-grey: var(--ap-access-grey);
+  --color-access-grey-bg: var(--ap-access-grey-bg);
+
+  --font-sans: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --container-page: 88rem;
+
+  --shadow-e1: var(--ap-shadow-1);
+  --shadow-e2: var(--ap-shadow-2);
+  --shadow-e3: var(--ap-shadow-3);
+
+  --radius-sheet: 1.5rem;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--ap-background);
+  color: var(--ap-ink);
+  font-family:
+    'Roboto',
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ap-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--ap-primary) 26%, transparent);
+}
+
+/* Material icons vienen de `material-icons` (mismas familias que Compose). */
+.material-icons {
+  font-size: inherit;
+  line-height: 1;
+  vertical-align: middle;
+  user-select: none;
+}
+
+/* Scroll fino para paneles de escritorio. */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ap-line) transparent;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--ap-line);
+}
+
+/* ==========================================================================
+   Utilidades mobile-first
+   ========================================================================== */
+
+.pt-safe {
+  padding-top: max(0px, env(safe-area-inset-top));
+}
+
+.pb-safe {
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
+}
+
+.h-dvh-safe {
+  height: 100dvh;
+}
+
+/* ==========================================================================
+   Mapa (Leaflet) — look Google Maps, nunca por encima de drawers/dialogs
+   ========================================================================== */
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #e8e8e8;
+  font-family: inherit;
+  outline: none;
+  /* Crea un contexto de apilado propio: los panes de Leaflet (z-index 400+)
+     nunca deben tapar el buscador, los controles ni el bottom sheet. */
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+}
+
+.dark .leaflet-container {
+  background: #1b1b1b;
+}
+
+.map-dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(2.2) contrast(0.7) saturate(0.35);
+}
+
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--ap-surface) 82%, transparent) !important;
+  color: var(--ap-ink-3) !important;
+  font-size: 10px !important;
+  border-radius: 6px 0 0 0;
+  padding: 2px 6px !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--ap-ink-2) !important;
+}
+
+.ap-map-marker {
+  background: transparent;
+  border: 0;
+}
+
+.ap-map-marker svg {
+  display: block;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 35%));
+}
+
+.ap-map-marker:hover svg {
+  transform: scale(1.08);
+  transform-origin: bottom center;
+}
+
+.leaflet-marker-icon.ap-map-marker {
+  transition: transform 120ms ease-out;
+}
+
+/* ==========================================================================
+   Animaciones (mismas duraciones que Compose: 250–300 ms)
+   ========================================================================== */
+
+@keyframes ap-sheet-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes ap-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ap-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ap-page-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes ap-slide-in-right {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-sheet-in {
+  animation: ap-sheet-in 280ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-drawer-in {
+  animation: ap-drawer-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-fade-in {
+  animation: ap-fade-in 180ms ease-out both;
+}
+
+.animate-page-up {
+  animation: ap-page-up 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-slide-in-right {
+  animation: ap-slide-in-right 200ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Los inputs tienen su propio estado de foco (label + ring del contenedor). */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}

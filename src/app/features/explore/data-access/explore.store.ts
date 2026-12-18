@@ -1,0 +1,284 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+
+import { AuthStore } from '../../../core/auth/auth.store';
+import { APP_CONFIG } from '../../../core/config/app-config';
+import { apiErrorMessage } from '../../../core/http/api-error';
+import { ToastService } from '../../../core/ui/toast.service';
+import {
+  demoPlacesInBounds,
+  findDemoPlace,
+  PlacesHttp,
+  type MapBounds,
+  type Place,
+} from '../../places';
+
+export interface ExploreFilter {
+  readonly query: string;
+  readonly categories: ReadonlySet<Place['category']>;
+  readonly states: ReadonlySet<Place['overallState']>;
+}
+
+const EMPTY_FILTER: ExploreFilter = {
+  query: '',
+  categories: new Set(),
+  states: new Set(),
+};
+
+/** Estado de la pantalla del mapa. Espejo de `LandingViewModel.kt`. */
+@Injectable({ providedIn: 'root' })
+export class ExploreStore {
+  private readonly config = inject(APP_CONFIG);
+  private readonly auth = inject(AuthStore);
+  private readonly http = inject(PlacesHttp);
+  private readonly toasts = inject(ToastService);
+
+  private readonly _places = signal<readonly Place[]>([]);
+  private readonly _loadedBounds = signal<MapBounds | null>(null);
+  private readonly _mapBounds = signal<MapBounds | null>(null);
+  private readonly _mapCenter = signal<{ latitude: number; longitude: number } | null>(null);
+  private readonly _zoom = signal(15);
+  private readonly _currentLocation = signal<{ latitude: number; longitude: number } | null>(null);
+  private readonly _locationDisabled = signal(false);
+  private readonly _loading = signal(false);
+  private readonly _error = signal<string | null>(null);
+  private readonly _filter = signal<ExploreFilter>(EMPTY_FILTER);
+  private readonly _searchActive = signal(false);
+  private readonly _demoMode = signal(false);
+  private readonly _selectedPlace = signal<Place | null>(null);
+
+  readonly places = this._places.asReadonly();
+  readonly loadedBounds = this._loadedBounds.asReadonly();
+  readonly mapBounds = this._mapBounds.asReadonly();
+  readonly mapCenter = this._mapCenter.asReadonly();
+  readonly zoom = this._zoom.asReadonly();
+  readonly currentLocation = this._currentLocation.asReadonly();
+  readonly locationDisabled = this._locationDisabled.asReadonly();
+  readonly loading = this._loading.asReadonly();
+  readonly error = this._error.asReadonly();
+  readonly filter = this._filter.asReadonly();
+  readonly searchActive = this._searchActive.asReadonly();
+  readonly demoMode = this._demoMode.asReadonly();
+  readonly selectedPlace = this._selectedPlace.asReadonly();
+
+  readonly activeFilterCount = computed(() => {
+    const filter = this._filter();
+    return (filter.categories.size > 0 ? 1 : 0) + (filter.states.size > 0 ? 1 : 0);
+  });
+
+  readonly visiblePlaces = computed(() => {
+    const filter = this._filter();
+    const query = filter.query.trim().toLowerCase();
+    return this._places().filter((place) => {
+      if (
+        query &&
+        !place.name.toLowerCase().includes(query) &&
+        !place.address.toLowerCase().includes(query)
+      ) {
+        return false;
+      }
+      if (filter.categories.size > 0 && !filter.categories.has(place.category)) {
+        return false;
+      }
+      if (filter.states.size > 0 && !filter.states.has(place.overallState)) {
+        return false;
+      }
+      return true;
+    });
+  });
+
+  /** "Buscar en esta zona" solo cuando la cámara se ha movido ≥30 %. */
+  readonly showSearchArea = computed(() => {
+    const loaded = this._loadedBounds();
+    const current = this._mapBounds();
+    if (!loaded || !current) {
+      return false;
+    }
+    const latSpan = loaded.maxLat - loaded.minLat;
+    const lngSpan = loaded.maxLng - loaded.minLng;
+    if (latSpan <= 0 || lngSpan <= 0) {
+      return false;
+    }
+    const loadedCenterLat = (loaded.minLat + loaded.maxLat) / 2;
+    const loadedCenterLng = (loaded.minLng + loaded.maxLng) / 2;
+    const currentCenterLat = (current.minLat + current.maxLat) / 2;
+    const currentCenterLng = (current.minLng + current.maxLng) / 2;
+    return (
+      Math.abs(currentCenterLat - loadedCenterLat) > latSpan * 0.3 ||
+      Math.abs(currentCenterLng - loadedCenterLng) > lngSpan * 0.3 ||
+      Math.abs(current.maxLat - current.minLat - latSpan) > latSpan * 0.3
+    );
+  });
+
+  onCameraIdle(bounds: MapBounds): void {
+    this._mapBounds.set(bounds);
+    if (this._loadedBounds() === null) {
+      void this.loadArea(bounds);
+    }
+  }
+
+  async loadArea(bounds: MapBounds): Promise<void> {
+    if (this._loadedBounds() === bounds) {
+      return;
+    }
+    this._loading.set(true);
+    this._error.set(null);
+
+    if (this.auth.isDemo()) {
+      this._places.set(demoPlacesInBounds(bounds));
+      this._loadedBounds.set(bounds);
+      this._demoMode.set(true);
+      this._loading.set(false);
+      return;
+    }
+
+    try {
+      const pins = await this.http.mapPins(bounds);
+      this._places.set(pins);
+      this._loadedBounds.set(bounds);
+      this._demoMode.set(false);
+    } catch (error) {
+      const demo = this.config.demoFallback ? demoPlacesInBounds(bounds) : [];
+      if (demo.length > 0) {
+        this._places.set(demo);
+        this._loadedBounds.set(bounds);
+        this._demoMode.set(true);
+        this.toasts.show('Sin conexión con el servidor: mostrando lugares de ejemplo.');
+      } else {
+        this._error.set(apiErrorMessage(error, 'No se pudo cargar la zona.'));
+      }
+    } finally {
+      this._loading.set(false);
+    }
+  }
+
+  async bootstrap(): Promise<void> {
+    if (this._mapCenter() !== null) {
+      return;
+    }
+    await this.refreshLocation();
+  }
+
+  async refreshLocation(): Promise<void> {
+    const position = await getBrowserPosition();
+    if (position) {
+      this._currentLocation.set(position);
+      this._locationDisabled.set(false);
+      this._mapCenter.set(position);
+    } else {
+      this._locationDisabled.set(true);
+      if (this._mapCenter() === null) {
+        this._mapCenter.set({ latitude: 40.4168, longitude: -3.7038 });
+      }
+    }
+  }
+
+  onMyLocation(): void {
+    const location = this._currentLocation();
+    if (!location) {
+      void this.refreshLocation();
+      return;
+    }
+    this._mapCenter.set({ ...location });
+    this._zoom.set(16);
+  }
+
+  zoomIn(): void {
+    this._zoom.update((zoom) => Math.min(20, zoom + 1));
+  }
+
+  zoomOut(): void {
+    this._zoom.update((zoom) => Math.max(5, zoom - 1));
+  }
+
+  select(place: Place): void {
+    this._selectedPlace.set(place);
+  }
+
+  clearSelection(): void {
+    this._selectedPlace.set(null);
+  }
+
+  centerOn(place: Pick<Place, 'latitude' | 'longitude'>): void {
+    this._mapCenter.set({ latitude: place.latitude, longitude: place.longitude });
+  }
+
+  selectFromSearch(place: Place): void {
+    this.centerOn(place);
+    this._filter.update((filter) => ({ ...filter, query: '' }));
+  }
+
+  addPlace(place: Place): void {
+    this._places.update((places) =>
+      places.some((item) => item.id === place.id) ? places : [...places, place],
+    );
+    this._demoMode.set(false);
+    this.centerOn(place);
+    this._filter.update((filter) => ({ ...filter, query: '' }));
+  }
+
+  setQuery(query: string): void {
+    this._filter.update((filter) => ({ ...filter, query }));
+  }
+
+  toggleCategory(category: Place['category']): void {
+    this._filter.update((filter) => {
+      const categories = new Set(filter.categories);
+      if (categories.has(category)) {
+        categories.delete(category);
+      } else {
+        categories.add(category);
+      }
+      return { ...filter, categories };
+    });
+  }
+
+  toggleState(state: Place['overallState']): void {
+    this._filter.update((filter) => {
+      const states = new Set(filter.states);
+      if (states.has(state)) {
+        states.delete(state);
+      } else {
+        states.add(state);
+      }
+      return { ...filter, states };
+    });
+  }
+
+  clearFilters(): void {
+    this._filter.set(EMPTY_FILTER);
+  }
+
+  setCategories(categories: ReadonlySet<Place['category']>): void {
+    this._filter.update((filter) => ({ ...filter, categories: new Set(categories) }));
+  }
+
+  setStates(states: ReadonlySet<Place['overallState']>): void {
+    this._filter.update((filter) => ({ ...filter, states: new Set(states) }));
+  }
+
+  setSearchActive(active: boolean): void {
+    this._searchActive.set(active);
+  }
+
+  /** Demo local: si el lugar pertenece al catálogo de ejemplo. */
+  isDemoPlace(id: string): boolean {
+    return findDemoPlace(id) !== undefined;
+  }
+}
+
+function getBrowserPosition(): Promise<{ latitude: number; longitude: number } | null> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (position) =>
+        resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        }),
+      () => resolve(null),
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 60_000 },
+    );
+  });
+}
