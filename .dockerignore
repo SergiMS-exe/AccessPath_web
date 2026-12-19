@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out-tsc/
+.angular/
+.cache/
+.git/
+.vscode/
+*.md
+*.log
