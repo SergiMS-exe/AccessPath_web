@@ -19,7 +19,7 @@ import { PhotoPlaceholder } from './photo-placeholder';
           {{ submission().authorName.slice(0, 1).toUpperCase() }}
         </span>
         <div class="min-w-0">
-          <h4 class="truncate text-[15px] font-semibold text-ink">{{ submission().authorName }}</h4>
+          <h3 class="truncate text-[15px] font-semibold text-ink">{{ submission().authorName }}</h3>
           @if (submission().createdAt) {
             <p class="text-[12px] text-ink-3">{{ shortDate(submission().createdAt) }}</p>
           }

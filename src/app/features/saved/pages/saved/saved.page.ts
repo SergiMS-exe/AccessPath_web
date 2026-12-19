@@ -7,9 +7,10 @@ import { ToastService } from '../../../../core/ui/toast.service';
 import { MobileHeader } from '../../../../core/layout/mobile-header/mobile-header';
 import { Button } from '../../../../shared/ui/button/button';
 import { Icon } from '../../../../shared/ui/icon/icon';
-import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { Modal } from '../../../../shared/ui/modal/modal';
+import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
+import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { TextField } from '../../../../shared/ui/text-field/text-field';
 import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../places';
 
@@ -24,14 +25,17 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
     MobileHeader,
     Button,
     Icon,
-    Spinner,
     EmptyState,
     Modal,
+    Skeleton,
     TextField,
     AccessibilityChip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {{ loadingStatus() }}
+    </p>
     <app-mobile-header title="Sitios guardados" [subtitle]="countLabel()">
       @if (canCreate()) {
         <button
@@ -45,7 +49,10 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
       }
     </app-mobile-header>
 
-    <div class="mx-auto w-full max-w-page px-4 pb-12 lg:px-8 lg:py-8">
+    <div
+      class="mx-auto w-full max-w-page px-4 pb-12 lg:px-8 lg:py-8"
+      [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
+    >
       <!-- Cabecera escritorio -->
       <header class="mb-6 hidden items-end justify-between gap-4 lg:flex">
         <div>
@@ -107,9 +114,33 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
         </div>
       }
 
-      @if (store.loading()) {
-        <div class="flex justify-center py-16">
-          <app-spinner [size]="30" class="text-primary" />
+      @if (loadingSkeleton() || (store.loading() && store.count() === 0)) {
+        <div
+          class="grid grid-cols-1 gap-3 transition-opacity duration-150 sm:grid-cols-2 xl:grid-cols-3"
+          [class.opacity-0]="!loadingSkeleton()"
+          [class.ap-skeleton-group]="loadingSkeleton()"
+          aria-hidden="true"
+        >
+          @for (card of [1, 2, 3, 4, 5, 6]; track card) {
+            <div class="rounded-2xl bg-surface p-4 shadow-e1">
+              <div class="flex items-start gap-3">
+                <app-skeleton class="size-11 flex-none rounded-xl"></app-skeleton>
+                <div class="min-w-0 flex-1">
+                  <app-skeleton class="h-4 w-2/3 rounded-md"></app-skeleton>
+                  <app-skeleton class="mt-1.5 h-3 w-1/3 rounded-md"></app-skeleton>
+                </div>
+              </div>
+              <div class="mt-2 space-y-2">
+                <app-skeleton class="h-3 w-full rounded-md"></app-skeleton>
+                <app-skeleton class="h-3 w-2/3 rounded-md"></app-skeleton>
+              </div>
+              <app-skeleton class="mt-3 h-6 w-24 rounded-xl"></app-skeleton>
+              <div class="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
+                <app-skeleton class="h-4 w-24 rounded-md"></app-skeleton>
+                <app-skeleton class="h-3 w-16 rounded-md"></app-skeleton>
+              </div>
+            </div>
+          }
         </div>
       } @else if (store.isEmpty()) {
         <div class="pt-2">
@@ -127,7 +158,10 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
           </app-empty-state>
         </div>
       } @else {
-        <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul
+          class="grid grid-cols-1 gap-3 transition-opacity duration-150 sm:grid-cols-2 xl:grid-cols-3"
+          [class.opacity-60]="store.loading()"
+        >
           @for (place of store.places(); track place.id) {
             <li>
               <article
@@ -218,6 +252,22 @@ export class SavedPage {
   protected readonly newCollectionName = signal('');
 
   protected readonly canCreate = computed(() => !!this.auth.user() && !this.auth.isDemo());
+
+  protected readonly loadingSkeleton = delayedLoading(
+    () => this.store.loading() && this.store.count() === 0,
+  );
+  protected readonly loadingStatus = computed(() => {
+    if (this.store.loading() || this.loadingSkeleton()) {
+      return this.store.loading() && this.store.count() > 0
+        ? 'Actualizando sitios guardados…'
+        : 'Cargando sitios guardados…';
+    }
+    if (this.store.isEmpty()) {
+      return 'No hay sitios guardados';
+    }
+    const count = this.store.count();
+    return count === 1 ? '1 sitio guardado' : `${count} sitios guardados`;
+  });
 
   protected readonly countLabel = computed(() => {
     const count = this.store.count();

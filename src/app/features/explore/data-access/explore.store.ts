@@ -5,6 +5,7 @@ import { APP_CONFIG } from '../../../core/config/app-config';
 import { apiErrorMessage } from '../../../core/http/api-error';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
+  DEFAULT_MAP_CENTER,
   demoPlacesInBounds,
   findDemoPlace,
   PlacesHttp,
@@ -155,6 +156,14 @@ export class ExploreStore {
     if (this._mapCenter() !== null) {
       return;
     }
+    if (this.auth.isDemo()) {
+      // La demo usa el catálogo real de Oviedo (Overture): centramos siempre
+      // ahí para que se vean los sitios aunque el GPS esté en otra ciudad.
+      this._locationDisabled.set(false);
+      this._mapCenter.set(DEFAULT_MAP_CENTER);
+      this._zoom.set(14);
+      return;
+    }
     await this.refreshLocation();
   }
 
@@ -167,7 +176,7 @@ export class ExploreStore {
     } else {
       this._locationDisabled.set(true);
       if (this._mapCenter() === null) {
-        this._mapCenter.set({ latitude: 40.4168, longitude: -3.7038 });
+        this._mapCenter.set(DEFAULT_MAP_CENTER);
       }
     }
   }

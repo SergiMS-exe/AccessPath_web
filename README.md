@@ -32,17 +32,19 @@ La app queda en <http://localhost:4200/mapa> y la landing publica del proyecto
 en <http://localhost:4200/>. El dev server proxya `/api` hacia el backend Go en
 <http://localhost:8080> (`proxy.conf.json`).
 
-La landing presenta el proyecto, explica el semáforo por dimensiones y las tres
-formas opcionales de aportar (aspectos, comentario y foto), y enlaza con la web
-app y el modo demo.
+La landing presenta el proyecto con una única llamada a la acción principal
+(«Explorar el mapa»), explica el semáforo por dimensiones y las tres formas
+opcionales de aportar (aspectos, comentario y foto), y enlaza con la web app y
+el modo demo.
 
 ### Modo demo
 
 El botón **«Explorar en modo demo, sin cuenta»** de la pantalla de acceso entra
-sin backend. El mapa usa el catálogo de ejemplo de Madrid
-(`features/places/data-access/demo-places.ts`), los sitios guardados se
-persisten en `localStorage` y el flujo de valoración funciona con preguntas de
-demostración.
+sin backend. El mapa usa un catálogo de ejemplo con sitios reales de Oviedo
+(Asturias) extraídos de Overture Maps
+(`features/places/data-access/demo-places.ts`; atribución © Overture Maps
+Foundation, CDLA-Permissive 2.0), los sitios guardados se persisten en
+`localStorage` y el flujo de valoración funciona con preguntas de demostración.
 
 Además, si el backend no responde, el mapa cae automáticamente en esos datos y
 avisa con un snackbar. Nunca se mezclan datos reales y de ejemplo sin indicarlo.
@@ -142,5 +144,9 @@ nunca ve snake_case.
 - [`docs/arquitectura.md`](docs/arquitectura.md) — decisiones, capas y reglas.
 - [`docs/paridad-mobile.md`](docs/paridad-mobile.md) — pantalla a pantalla,
   tokens y diferencias asumidas.
+- [`../docs/REGLAS_UI.md`](../docs/REGLAS_UI.md) — reglas de UI, colorimetría
+  WCAG AA, componentes, animaciones, accesibilidad y modo demo (web + móvil).
+- [`../docs/AUDITORIA_ACCESIBILIDAD.md`](../docs/AUDITORIA_ACCESIBILIDAD.md) —
+  resultados de la auditoría WCAG del 2026-12-18 y hallazgos corregidos.
 - [`../docs/PLAN_TECNICO_PENDIENTE.md`](../docs/PLAN_TECNICO_PENDIENTE.md) —
   plan de observabilidad, auditoría, seguridad y operación del proyecto.

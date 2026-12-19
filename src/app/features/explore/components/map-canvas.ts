@@ -14,7 +14,7 @@ import {
 import * as L from 'leaflet';
 
 import {
-  MADRID_CENTER,
+  DEFAULT_MAP_CENTER,
   type GeoPoint,
   type MapBounds,
   type Place,
@@ -42,18 +42,20 @@ import { ACCESSIBILITY_STATE_META } from '../../places/domain/accessibility.mode
 export class MapCanvas {
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
 
-  readonly center = input<GeoPoint>(MADRID_CENTER);
+  readonly center = input<GeoPoint>(DEFAULT_MAP_CENTER);
   readonly zoom = input(15);
   readonly places = input<readonly Place[]>([]);
   readonly dark = input(false);
 
   readonly placeClick = output<Place>();
+  readonly mapClick = output<void>();
   readonly boundsChange = output<MapBounds>();
 
   private readonly initialized = signal(false);
   private map: L.Map | null = null;
   private layer: L.LayerGroup | null = null;
   private tileLayer: L.TileLayer | null = null;
+  private markersSignature = '';
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -104,6 +106,9 @@ export class MapCanvas {
     this.setTiles();
 
     this.layer = L.layerGroup().addTo(this.map);
+    // Leaflet solo dispara `click` en un toque/clic sin arrastre ni zoom, que es
+    // justo cuando queremos cerrar la ficha del lugar seleccionado.
+    this.map.on('click', () => this.mapClick.emit());
     this.map.on('moveend', () => this.emitBounds());
     this.map.whenReady(() => {
       this.initialized.set(true);
@@ -129,6 +134,16 @@ export class MapCanvas {
     if (!this.layer) {
       return;
     }
+    const signature = places
+      .map(
+        (place) =>
+          `${place.id}:${place.overallState}:${place.latitude}:${place.longitude}:${place.name}`,
+      )
+      .join('|');
+    if (signature === this.markersSignature) {
+      return;
+    }
+    this.markersSignature = signature;
     this.layer.clearLayers();
     for (const place of places) {
       const meta = ACCESSIBILITY_STATE_META[place.overallState];
@@ -145,9 +160,23 @@ export class MapCanvas {
         alt: `${place.name}, ${meta.label}`,
         keyboard: true,
         riseOnHover: true,
+        bubblingMouseEvents: false,
       });
       marker.on('click', () => this.placeClick.emit(place));
       marker.addTo(this.layer);
+      const element = marker.getElement();
+      if (element) {
+        element.setAttribute('aria-label', `${place.name} · ${meta.label}`);
+        // Leaflet marca los marcadores como role=button + tabindex=0 pero no
+        // los activa con teclado; Enter/Espacio abren la ficha.
+        element.addEventListener('keydown', (event: KeyboardEvent) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            event.stopPropagation();
+            this.placeClick.emit(place);
+          }
+        });
+      }
     }
   }
 

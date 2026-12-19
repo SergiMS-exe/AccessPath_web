@@ -9,30 +9,30 @@ describe('catálogo de ejemplo', () => {
     expect(states.has('no_data')).toBe(true);
   });
 
-  it('cada lugar tiene tres dimensiones y coordenadas de Madrid', () => {
+  it('cada lugar tiene tres dimensiones y coordenadas de Oviedo (Asturias)', () => {
     for (const place of DEMO_PLACES) {
       expect(place.dimensions).toHaveLength(3);
-      expect(place.latitude).toBeGreaterThan(40.3);
-      expect(place.latitude).toBeLessThan(40.5);
-      expect(place.longitude).toBeGreaterThan(-3.8);
-      expect(place.longitude).toBeLessThan(-3.6);
+      expect(place.latitude).toBeGreaterThan(43.3);
+      expect(place.latitude).toBeLessThan(43.4);
+      expect(place.longitude).toBeGreaterThan(-5.9);
+      expect(place.longitude).toBeLessThan(-5.8);
     }
   });
 
   it('filtra por la región visible', () => {
     const all = demoPlacesInBounds({
-      minLat: 40.3,
-      maxLat: 40.5,
-      minLng: -3.8,
-      maxLng: -3.6,
+      minLat: 43.3,
+      maxLat: 43.4,
+      minLng: -5.9,
+      maxLng: -5.8,
     });
     expect(all.length).toBe(DEMO_PLACES.length);
 
     const none = demoPlacesInBounds({
-      minLat: 41,
-      maxLat: 41.1,
-      minLng: -4,
-      maxLng: -3.9,
+      minLat: 40.3,
+      maxLat: 40.5,
+      minLng: -3.8,
+      maxLng: -3.6,
     });
     expect(none).toHaveLength(0);
   });

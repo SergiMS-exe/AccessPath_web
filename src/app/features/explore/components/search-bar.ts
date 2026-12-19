@@ -354,10 +354,18 @@ export class SearchBar {
     });
   }
 
-  /** Permite a la página cerrar el foco al tocar el mapa. */
-  blur(): void {
+  /** Cierra el desplegable sin mover el foco del control que abrió el menú. */
+  deactivate(): void {
     this.active.set(false);
     this.activeChange.emit(false);
+    this.catalogMode.set(false);
+    this.suggestions.set([]);
+    this.catalogError.set(null);
+  }
+
+  /** Permite a la página cerrar el foco al tocar el mapa. */
+  blur(): void {
+    this.deactivate();
     (document.activeElement as HTMLElement | null)?.blur();
   }
 

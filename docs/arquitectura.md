@@ -212,18 +212,23 @@ móvil. Las páginas móviles aportan su cabecera (`app-mobile-header`).
 
 ## 8. Tailwind y tokens
 
-Los tokens están en `src/styles.css` y son un port literal de `Theme.kt`:
+Los tokens están en `src/styles.css` y son un port de `Theme.kt`. La tabla
+completa de colores, contrastes y reglas de uso vive en
+[`../../docs/REGLAS_UI.md`](../../docs/REGLAS_UI.md):
 
 ```css
 :root {
   --ap-primary: #6200ee;
+  --ap-ink-2: #5c5c5c;
+  --ap-success: #157347;
+  --ap-warning: #a34600;
   --ap-access-green: #1b5e20;
-  --ap-access-yellow: #e65100;
+  --ap-access-yellow: #b34700;
   --ap-access-red: #c62828;
   --ap-access-grey: #616161;
 }
 .dark {
-  /* paleta oscura de Theme.kt */
+  /* paleta oscura de Theme.kt: no es una inversión */
 }
 @theme inline {
   --color-primary: var(--ap-primary);
@@ -238,6 +243,9 @@ Los tokens están en `src/styles.css` y son un port literal de `Theme.kt`:
 - Nunca se usan clases dinámicas construidas con strings: las variantes de
   color viven en mapas estáticos (`ACCESSIBILITY_STATE_META`) para que Tailwind
   las detecte.
+- Los tokens corregidos (`textSecondary`, `success`, `warning`,
+  `access-yellow`, `secondary`) cumplen WCAG AA en claro y oscuro; si se
+  cambia uno, se actualiza también `Theme.kt` y `WcagContrastTest`.
 
 ---
 
@@ -248,10 +256,15 @@ Los tokens están en `src/styles.css` y son un port literal de `Theme.kt`:
 - Colores de marcador equivalentes a Google Maps: verde, naranja, rojo; azul
   para «sin datos».
 - `moveend` emite `MapBounds` → `ExploreStore.loadArea()`.
+- `click` emite `mapClick` → cierra la ficha seleccionada. Leaflet solo dispara
+  `click` en un clic/toque sin arrastre ni zoom; los marcadores usan
+  `bubblingMouseEvents: false` para no propagar el clic al mapa.
 - «Buscar en esta zona» aparece si el centro se ha movido ≥30 % o el zoom
   cambió lo suficiente.
 - El contenedor de Leaflet crea su propio contexto de apilado para que el
   buscador, los controles y el sheet queden siempre por encima.
+- La ficha (`app-place-sheet`) mide como máximo `max-w-xl` (576 px) y entra/sale
+  con `animate.enter` / `animate.leave` (`sheet-enter` / `sheet-leave`).
 
 ---
 
@@ -261,14 +274,21 @@ Los tokens están en `src/styles.css` y son un port literal de `Theme.kt`:
   backend Go y lanzan `ApiError` normalizado.
 - `mappers.ts` convierte DTOs snake_case a dominio.
 - Si el backend no responde y `APP_CONFIG.demoFallback` está activo, el mapa y
-  el detalle usan el catálogo de Madrid (`demo-places.ts`). La UI lo marca:
-  snackbar, chip «Modo demo» en topbar/lista y aviso en contribución.
+  el detalle usan el catálogo demo de Oviedo/Asturias (`demo-places.ts`): 14
+  sitios reales extraídos de Overture Maps (`overture_oviedo.parquet`) con
+  datos de accesibilidad sintéticos. La UI lo marca siempre: snackbar, chip
+  «Modo demo», badge «Demo · Oviedo», aviso en contribución y atribución
+  «© Overture Maps Foundation (CDLA-Permissive 2.0)».
+- En modo demo el mapa se centra en Oviedo (`DEFAULT_MAP_CENTER`, zoom 14)
+  aunque el GPS esté en otra ciudad.
 - El modo demo nunca llama a endpoints de escritura reales: guardados, perfil
   y valoraciones se simulan o persisten en `localStorage`.
 
 ---
 
 ## 11. Accesibilidad
+
+Reglas completas en [`../../docs/REGLAS_UI.md`](../../docs/REGLAS_UI.md).
 
 - Contraste WCAG AA en ambos temas (misma paleta corregida que la app móvil).
 - El color nunca es la única señal: los chips llevan texto.

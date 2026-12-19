@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
+import { FocusTrap } from '../../../shared/ui/focus-trap/focus-trap';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { PhotoPlaceholder } from './photo-placeholder';
 
 /** Visor a pantalla completa con navegación y contador, como `PhotoLightbox`. */
 @Component({
   selector: 'app-photo-lightbox',
-  imports: [Icon, PhotoPlaceholder],
+  imports: [Icon, PhotoPlaceholder, FocusTrap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'closeLightbox()',
@@ -19,6 +20,8 @@ import { PhotoPlaceholder } from './photo-placeholder';
         class="fixed inset-0 z-[70] flex flex-col bg-black/90 animate-fade-in"
         role="dialog"
         aria-modal="true"
+        tabindex="-1"
+        appFocusTrap
         aria-label="Visor de fotos"
       >
         <div class="flex items-center justify-between px-3 py-2 pt-safe">

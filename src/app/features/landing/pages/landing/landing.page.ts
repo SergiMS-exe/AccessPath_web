@@ -3,19 +3,19 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { ThemeService } from '../../../../core/config/theme.service';
-import { Button } from '../../../../shared/ui/button/button';
 import { Icon } from '../../../../shared/ui/icon/icon';
 
 type DemoTab = 'aspectos' | 'comentario' | 'foto';
 
 /**
- * Landing publica del proyecto. Presenta AccessPath, explica como funciona el
- * semaforo y las tres formas opcionales de aportar (aspectos, comentario y
- * foto) y enlaza con la web app y el acceso.
+ * Landing publica del proyecto. Un solo objetivo: explorar el mapa. Presenta
+ * AccessPath, explica como funciona el semaforo por dimensiones y las tres
+ * formas opcionales de aportar (aspectos, comentario y foto), y repite la misma
+ * llamada a la accion principal en cada tramo de la pagina.
  */
 @Component({
   selector: 'app-landing-page',
-  imports: [RouterLink, Icon, Button],
+  imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     summary::-webkit-details-marker {
@@ -34,10 +34,10 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
       <header
         class="sticky top-0 z-40 border-b border-line/70 bg-canvas/85 pt-safe backdrop-blur"
       >
-        <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+        <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2 sm:px-6">
           <a
             routerLink="/"
-            class="flex items-center gap-2.5 rounded-xl"
+            class="inline-flex min-h-12 items-center gap-2.5 rounded-xl"
             aria-label="AccessPath, inicio"
           >
             <span
@@ -50,30 +50,30 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
             </span>
           </a>
 
-          <nav class="ml-6 hidden flex-1 items-center gap-1 lg:flex" aria-label="Secciones">
+          <nav class="ml-4 hidden flex-1 items-center gap-0.5 lg:flex" aria-label="Secciones">
             <a
               href="#como-funciona"
-              class="rounded-lg px-3 py-2 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
+              class="inline-flex min-h-12 items-center rounded-lg px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
               >Cómo funciona</a
             >
             <a
               href="#aportar"
-              class="rounded-lg px-3 py-2 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
+              class="inline-flex min-h-12 items-center rounded-lg px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
               >Aportar</a
             >
             <a
-              href="#funciones"
-              class="rounded-lg px-3 py-2 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
-              >Funciones</a
+              href="#por-que"
+              class="inline-flex min-h-12 items-center rounded-lg px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
+              >Por qué AccessPath</a
             >
             <a
               href="#accesibilidad"
-              class="rounded-lg px-3 py-2 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
+              class="inline-flex min-h-12 items-center rounded-lg px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
               >Accesibilidad</a
             >
             <a
               href="#preguntas"
-              class="rounded-lg px-3 py-2 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
+              class="inline-flex min-h-12 items-center rounded-lg px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
               >Preguntas</a
             >
           </nav>
@@ -81,38 +81,33 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
           <div class="ml-auto flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              class="grid size-10 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-surface-variant"
+              class="grid size-12 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-surface-variant"
               [attr.aria-label]="theme.dark() ? 'Activar modo claro' : 'Activar modo oscuro'"
               (click)="theme.toggle()"
             >
               <app-icon [name]="theme.dark() ? 'light_mode' : 'dark_mode'" [size]="21" />
             </button>
 
-            @if (auth.isAuthenticated()) {
-              <a
-                routerLink="/mapa"
-                class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-semibold text-on-primary shadow-e1 hover:brightness-110"
-              >
-                <app-icon name="map" [size]="18" /> Abrir la web
-              </a>
-            } @else {
+            @if (!auth.isAuthenticated()) {
               <a
                 routerLink="/auth"
-                class="hidden min-h-10 items-center rounded-xl px-3 text-[13px] font-semibold text-ink-2 transition-colors hover:bg-surface-variant sm:inline-flex"
+                data-cta="header-login"
+                class="hidden min-h-12 items-center rounded-xl px-3 text-[13px] font-semibold text-ink-2 transition-colors hover:bg-surface-variant sm:inline-flex"
                 >Entrar</a
               >
-              <a
-                routerLink="/mapa"
-                class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-[13px] font-semibold text-on-primary shadow-e1 hover:brightness-110 sm:px-4"
-              >
-                Abrir la web <app-icon name="arrow_forward" [size]="17" />
-              </a>
             }
+            <a
+              routerLink="/mapa"
+              data-cta="header"
+              class="hidden min-h-12 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-[13px] font-semibold text-on-primary shadow-e1 transition hover:brightness-110 sm:inline-flex sm:px-4"
+            >
+              Explorar el mapa <app-icon name="arrow_forward" [size]="17" />
+            </a>
           </div>
         </div>
       </header>
 
-      <main id="contenido">
+      <main id="contenido" tabindex="-1" class="outline-none">
         <!-- Hero -->
         <section class="relative overflow-hidden">
           <div
@@ -125,7 +120,7 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
           ></div>
 
           <div
-            class="relative mx-auto grid max-w-6xl items-center gap-14 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-24"
+            class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-24"
           >
             <div>
               <p
@@ -135,38 +130,38 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                 Accesibilidad contada por la comunidad
               </p>
               <h1
-                class="mt-5 text-[38px] font-bold leading-[1.05] tracking-tight text-ink sm:text-[52px] lg:text-[58px]"
+                class="mt-4 text-balance text-[34px] font-bold leading-[1.06] tracking-tight text-ink sm:mt-5 sm:text-[50px] lg:text-[58px]"
               >
                 Encuentra sitios
                 <span class="text-primary">accesibles</span>
                 antes de ir.
               </h1>
-              <p class="mt-5 max-w-xl text-[16px] leading-relaxed text-ink-2 sm:text-[18px]">
+              <p class="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-2 sm:mt-5 sm:text-[18px]">
                 AccessPath reúne información real sobre la accesibilidad de cada lugar, contada por
-                quienes la viven: la entrada, el baño, la rampa, la iluminación, el ruido y mucho
-                más.
+                quienes la viven: la entrada, el baño, la rampa, la iluminación o el ruido.
               </p>
 
-              <div class="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+              <div class="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap">
                 <a
                   routerLink="/mapa"
-                  class="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-[15px] font-semibold text-on-primary shadow-e2 transition hover:brightness-110"
+                  data-cta="hero"
+                  class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-[15px] font-semibold text-on-primary shadow-e2 transition hover:brightness-110 sm:w-auto"
                 >
-                  <app-icon name="explore" [size]="20" /> Abrir la web app
+                  <app-icon name="explore" [size]="20" /> Explorar el mapa
                 </a>
                 @if (!auth.isAuthenticated()) {
-                  <app-button
-                    size="lg"
-                    variant="outlined"
-                    icon="play_arrow"
+                  <button
+                    type="button"
+                    data-cta="demo"
+                    class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-6 text-[15px] font-semibold text-primary shadow-e1 transition-colors hover:bg-surface-variant sm:w-auto"
                     (click)="enterDemo()"
                   >
-                    Probar demo sin cuenta
-                  </app-button>
+                    <app-icon name="play_arrow" [size]="20" /> Probar demo sin cuenta
+                  </button>
                 }
               </div>
 
-              <ul class="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-2">
+              <ul class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-2 sm:mt-8">
                 <li class="flex items-center gap-2">
                   <app-icon name="check_circle" [size]="18" class="text-success" />
                   Sin medias opacas
@@ -174,6 +169,10 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                 <li class="flex items-center gap-2">
                   <app-icon name="check_circle" [size]="18" class="text-success" />
                   Perfil funcional opcional
+                </li>
+                <li class="flex items-center gap-2">
+                  <app-icon name="check_circle" [size]="18" class="text-success" />
+                  Sin cuenta para explorar
                 </li>
                 <li class="flex items-center gap-2">
                   <app-icon name="check_circle" [size]="18" class="text-success" />
@@ -265,7 +264,7 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                         </span>
                       </div>
                       <div
-                        class="mt-3 flex min-h-9 items-center justify-center rounded-xl bg-primary text-[12px] font-semibold text-on-primary"
+                        class="mt-3 flex min-h-10 items-center justify-center rounded-xl bg-primary text-[12px] font-semibold text-on-primary"
                       >
                         Ver detalle
                       </div>
@@ -299,13 +298,20 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
         </section>
 
         <!-- Cómo funciona -->
-        <section id="como-funciona" class="scroll-mt-24 border-t border-line bg-surface py-16">
+        <section
+          id="como-funciona"
+          aria-labelledby="como-funciona-title"
+          class="scroll-mt-20 border-t border-line bg-surface py-16 sm:py-20"
+        >
           <div class="mx-auto max-w-6xl px-4 sm:px-6">
             <div class="max-w-2xl">
               <p class="text-[12px] font-bold uppercase tracking-wider text-primary">
                 Cómo funciona
               </p>
-              <h2 class="mt-2 text-[30px] font-bold leading-tight tracking-tight text-ink sm:text-[38px]">
+              <h2
+                id="como-funciona-title"
+                class="mt-2 text-balance text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[38px]"
+              >
                 Decide con información real, no con suposiciones.
               </h2>
               <p class="mt-4 text-[16px] leading-relaxed text-ink-2">
@@ -315,7 +321,9 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
             </div>
 
             <ol class="mt-10 grid gap-4 md:grid-cols-3">
-              <li class="rounded-3xl bg-canvas p-6 shadow-e1">
+              <li
+                class="rounded-3xl border border-line/70 bg-canvas p-6 shadow-e1 transition-shadow hover:shadow-e2"
+              >
                 <span
                   class="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"
                 >
@@ -324,13 +332,15 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                 <p class="mt-5 text-[12px] font-bold uppercase tracking-wide text-ink-3">
                   Paso 1
                 </p>
-                <h3 class="mt-1 text-[18px] font-bold text-ink">Busca y explora</h3>
+                <h3 class="mt-1 text-[18px] font-bold text-ink">Encuentra el sitio</h3>
                 <p class="mt-2 text-[14px] leading-relaxed text-ink-2">
-                  Encuentra un sitio en el mapa o búscalo por nombre. Filtra por categoría o por
-                  estado de accesibilidad.
+                  Busca en el mapa o por nombre y filtra por categoría o por estado de
+                  accesibilidad.
                 </p>
               </li>
-              <li class="rounded-3xl bg-canvas p-6 shadow-e1">
+              <li
+                class="rounded-3xl border border-line/70 bg-canvas p-6 shadow-e1 transition-shadow hover:shadow-e2"
+              >
                 <span
                   class="grid size-12 place-items-center rounded-2xl bg-access-green-bg text-access-green"
                 >
@@ -345,7 +355,9 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                   Consulta el detalle de cada dimensión.
                 </p>
               </li>
-              <li class="rounded-3xl bg-canvas p-6 shadow-e1">
+              <li
+                class="rounded-3xl border border-line/70 bg-canvas p-6 shadow-e1 transition-shadow hover:shadow-e2"
+              >
                 <span
                   class="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"
                 >
@@ -365,14 +377,17 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
         </section>
 
         <!-- Así se valora: tres aportes opcionales -->
-        <section id="aportar" class="scroll-mt-24 py-16">
+        <section id="aportar" aria-labelledby="aportar-title" class="scroll-mt-20 py-16 sm:py-20">
           <div class="mx-auto max-w-6xl px-4 sm:px-6">
             <div class="grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
               <div>
                 <p class="text-[12px] font-bold uppercase tracking-wider text-primary">
                   Así se valora
                 </p>
-                <h2 class="mt-2 text-[30px] font-bold leading-tight tracking-tight text-ink sm:text-[38px]">
+                <h2
+                  id="aportar-title"
+                  class="mt-2 text-balance text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[38px]"
+                >
                   Tres formas de ayudar. Ninguna es obligatoria.
                 </h2>
                 <p class="mt-4 text-[16px] leading-relaxed text-ink-2">
@@ -397,24 +412,24 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                 <div class="mt-7">
                   <a
                     routerLink="/mapa"
-                    class="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-primary px-5 text-[14px] font-semibold text-on-primary shadow-e1 hover:brightness-110"
+                    data-cta="aportar"
+                    class="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-primary px-5 text-[14px] font-semibold text-on-primary shadow-e1 transition hover:brightness-110"
                   >
-                    <app-icon name="rate_review" [size]="19" /> Probar la valoración en la web
+                    <app-icon name="explore" [size]="19" /> Explorar el mapa
                   </a>
                 </div>
               </div>
 
-              <div class="rounded-3xl border border-line bg-surface p-4 shadow-e2 sm:p-6">
+              <div class="rounded-3xl border border-line/70 bg-surface p-4 shadow-e2 sm:p-6">
                 <div
                   class="flex flex-wrap gap-1.5 rounded-2xl bg-surface-variant p-1"
-                  role="tablist"
+                  role="group"
                   aria-label="Formas de aportar"
                 >
                   <button
                     type="button"
-                    role="tab"
-                    [attr.aria-selected]="demoTab() === 'aspectos'"
-                    class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[12px] font-semibold transition-colors sm:text-[13px]"
+                    [attr.aria-pressed]="demoTab() === 'aspectos'"
+                    class="inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[12px] font-semibold transition-colors sm:text-[13px]"
                     [class]="
                       demoTab() === 'aspectos'
                         ? 'bg-primary text-on-primary shadow-e1'
@@ -426,9 +441,8 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                   </button>
                   <button
                     type="button"
-                    role="tab"
-                    [attr.aria-selected]="demoTab() === 'comentario'"
-                    class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[12px] font-semibold transition-colors sm:text-[13px]"
+                    [attr.aria-pressed]="demoTab() === 'comentario'"
+                    class="inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[12px] font-semibold transition-colors sm:text-[13px]"
                     [class]="
                       demoTab() === 'comentario'
                         ? 'bg-primary text-on-primary shadow-e1'
@@ -440,9 +454,8 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                   </button>
                   <button
                     type="button"
-                    role="tab"
-                    [attr.aria-selected]="demoTab() === 'foto'"
-                    class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[12px] font-semibold transition-colors sm:text-[13px]"
+                    [attr.aria-pressed]="demoTab() === 'foto'"
+                    class="inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[12px] font-semibold transition-colors sm:text-[13px]"
                     [class]="
                       demoTab() === 'foto'
                         ? 'bg-primary text-on-primary shadow-e1'
@@ -454,7 +467,11 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                   </button>
                 </div>
 
-                <div class="mt-4 rounded-2xl bg-canvas p-4 sm:p-5" role="tabpanel">
+                <div
+                  class="mt-4 rounded-2xl bg-canvas p-4 sm:p-5"
+                  role="region"
+                  aria-label="Ejemplo de aportación"
+                >
                   @switch (demoTab()) {
                     @case ('aspectos') {
                       <p class="text-[12px] font-semibold text-ink-3">Valoración</p>
@@ -538,89 +555,175 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
           </div>
         </section>
 
-        <!-- Funciones -->
-        <section id="funciones" class="scroll-mt-24 border-t border-line bg-surface py-16">
+        <!-- Por qué AccessPath: beneficios (resultado primero, función después) -->
+        <section
+          id="por-que"
+          aria-labelledby="por-que-title"
+          class="scroll-mt-20 border-t border-line bg-surface py-16 sm:py-20"
+        >
           <div class="mx-auto max-w-6xl px-4 sm:px-6">
             <div class="max-w-2xl">
               <p class="text-[12px] font-bold uppercase tracking-wider text-primary">
-                Funciones
+                Por qué AccessPath
               </p>
-              <h2 class="mt-2 text-[30px] font-bold leading-tight tracking-tight text-ink sm:text-[38px]">
-                Pensado para decidir mejor y compartir lo que sabes.
+              <h2
+                id="por-que-title"
+                class="mt-2 text-balance text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[38px]"
+              >
+                Decide mejor sin depender de suposiciones.
               </h2>
+              <p class="mt-4 text-[16px] leading-relaxed text-ink-2">
+                Tres cosas que cambian cómo eliges dónde ir y cómo ayudas a la próxima persona.
+              </p>
             </div>
 
-            <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <article class="rounded-3xl bg-canvas p-6 shadow-e1">
-                <span
-                  class="grid size-11 place-items-center rounded-2xl bg-access-green-bg text-access-green"
-                >
-                  <app-icon name="traffic" [size]="22" />
-                </span>
-                <h3 class="mt-4 text-[16px] font-bold text-ink">Semáforo por dimensiones</h3>
-                <p class="mt-2 text-[13px] leading-relaxed text-ink-2">
-                  Movilidad física, entorno sensorial, accesibilidad cognitiva y más. Cada dimensión
-                  conserva su estado, su confianza y sus valoraciones.
+            <div class="mt-10 grid gap-4 lg:grid-cols-3">
+              <article
+                class="flex flex-col rounded-3xl border border-line/70 bg-canvas p-6 shadow-e1 transition-shadow hover:shadow-e2"
+              >
+                <div class="h-[240px] overflow-hidden rounded-2xl bg-surface p-4 shadow-e1" aria-hidden="true">
+                  <p class="text-[11px] font-semibold uppercase tracking-wide text-ink-3">
+                    Semáforo por dimensión
+                  </p>
+                  <div class="mt-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="flex items-center gap-2 text-[12px] font-medium text-ink">
+                        <span class="size-2 rounded-full bg-access-green"></span> Movilidad
+                      </span>
+                      <span
+                        class="rounded-full bg-access-green-bg px-2.5 py-1 text-[11px] font-semibold text-access-green"
+                        >Accesible</span
+                      >
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="flex items-center gap-2 text-[12px] font-medium text-ink">
+                        <span class="size-2 rounded-full bg-access-yellow"></span> Sensorial
+                      </span>
+                      <span
+                        class="rounded-full bg-access-yellow-bg px-2.5 py-1 text-[11px] font-semibold text-access-yellow"
+                        >Con salvedades</span
+                      >
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="flex items-center gap-2 text-[12px] font-medium text-ink">
+                        <span class="size-2 rounded-full bg-access-red"></span> Cognitiva
+                      </span>
+                      <span
+                        class="rounded-full bg-access-red-bg px-2.5 py-1 text-[11px] font-semibold text-access-red"
+                        >No accesible</span
+                      >
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="flex items-center gap-2 text-[12px] font-medium text-ink">
+                        <span class="size-2 rounded-full bg-access-grey"></span> Auditiva
+                      </span>
+                      <span
+                        class="rounded-full bg-access-grey-bg px-2.5 py-1 text-[11px] font-semibold text-access-grey"
+                        >Sin datos</span
+                      >
+                    </div>
+                  </div>
+                </div>
+                <h3 class="mt-5 text-[19px] font-bold text-ink">Llega sin sorpresas</h3>
+                <p class="mt-2 text-[14px] leading-relaxed text-ink-2">
+                  Consulta el estado de cada dimensión —movilidad, entorno sensorial, accesibilidad
+                  cognitiva— antes de salir. Sin notas medias que escondan problemas.
                 </p>
               </article>
-              <article class="rounded-3xl bg-canvas p-6 shadow-e1">
-                <span
-                  class="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary"
-                >
-                  <app-icon name="accessibility_new" [size]="22" />
-                </span>
-                <h3 class="mt-4 text-[16px] font-bold text-ink">Perfil funcional opt-in</h3>
-                <p class="mt-2 text-[13px] leading-relaxed text-ink-2">
-                  Cuéntanos qué necesidades te importan y prioriza las preguntas relevantes para
-                  ti. Es opcional y puedes borrarlo cuando quieras.
+
+              <article
+                class="flex flex-col rounded-3xl border border-line/70 bg-canvas p-6 shadow-e1 transition-shadow hover:shadow-e2"
+              >
+                <div class="h-[240px] overflow-hidden rounded-2xl bg-surface p-4 shadow-e1" aria-hidden="true">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-ink-3">
+                      Perfil funcional
+                    </p>
+                    <span
+                      class="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary"
+                      >Opcional</span
+                    >
+                  </div>
+                  <div class="mt-3 flex flex-col gap-2">
+                    <div
+                      class="flex items-center justify-between rounded-xl bg-primary/10 px-3 py-2 text-[12px] font-semibold text-primary"
+                    >
+                      Movilidad
+                      <span class="grid size-4 place-items-center rounded-full bg-primary text-on-primary">
+                        <app-icon name="check" [size]="11" />
+                      </span>
+                    </div>
+                    <div
+                      class="flex items-center justify-between rounded-xl bg-primary/10 px-3 py-2 text-[12px] font-semibold text-primary"
+                    >
+                      Visión
+                      <span class="grid size-4 place-items-center rounded-full bg-primary text-on-primary">
+                        <app-icon name="check" [size]="11" />
+                      </span>
+                    </div>
+                    <div
+                      class="flex items-center justify-between rounded-xl bg-surface-variant px-3 py-2 text-[12px] font-medium text-ink-2"
+                    >
+                      Audición
+                      <span
+                        class="size-4 rounded-full border border-line-strong"
+                      ></span>
+                    </div>
+                  </div>
+                  <p class="mt-3 text-[11px] leading-snug text-ink-3">
+                    Puedes borrarlo cuando quieras.
+                  </p>
+                </div>
+                <h3 class="mt-5 text-[19px] font-bold text-ink">Prioriza lo que te importa</h3>
+                <p class="mt-2 text-[14px] leading-relaxed text-ink-2">
+                  Cuéntanos tus necesidades una sola vez y AccessPath ordena preguntas y sitios
+                  según lo que más te afecta. El perfil es opcional y puedes borrarlo cuando
+                  quieras.
                 </p>
               </article>
-              <article class="rounded-3xl bg-canvas p-6 shadow-e1">
-                <span
-                  class="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary"
-                >
-                  <app-icon name="rate_review" [size]="22" />
-                </span>
-                <h3 class="mt-4 text-[16px] font-bold text-ink">Valorar en un minuto</h3>
-                <p class="mt-2 text-[13px] leading-relaxed text-ink-2">
-                  Una pregunta cada vez, opciones grandes, “No lo sé” siempre disponible y
-                  deshacer. Sin gamificación ni culpa.
-                </p>
-              </article>
-              <article class="rounded-3xl bg-canvas p-6 shadow-e1">
-                <span
-                  class="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary"
-                >
-                  <app-icon name="photo_camera" [size]="22" />
-                </span>
-                <h3 class="mt-4 text-[16px] font-bold text-ink">Comentario y foto opcionales</h3>
-                <p class="mt-2 text-[13px] leading-relaxed text-ink-2">
-                  Añade un comentario o una foto en su propio paso, solo si quieres. La valoración
-                  de aspectos funciona sin ellos.
-                </p>
-              </article>
-              <article class="rounded-3xl bg-canvas p-6 shadow-e1">
-                <span
-                  class="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary"
-                >
-                  <app-icon name="bookmark" [size]="22" />
-                </span>
-                <h3 class="mt-4 text-[16px] font-bold text-ink">Guarda tus sitios</h3>
-                <p class="mt-2 text-[13px] leading-relaxed text-ink-2">
-                  Marca los lugares que te importan y consúltalos cuando los necesites desde
-                  cualquier dispositivo.
-                </p>
-              </article>
-              <article class="rounded-3xl bg-canvas p-6 shadow-e1">
-                <span
-                  class="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary"
-                >
-                  <app-icon name="devices" [size]="22" />
-                </span>
-                <h3 class="mt-4 text-[16px] font-bold text-ink">Web y móvil</h3>
-                <p class="mt-2 text-[13px] leading-relaxed text-ink-2">
-                  La misma experiencia en la web y en Android: mapa, detalle, valoración y tus
-                  sitios guardados.
+
+              <article
+                class="flex flex-col rounded-3xl border border-line/70 bg-canvas p-6 shadow-e1 transition-shadow hover:shadow-e2"
+              >
+                <div class="h-[240px] overflow-hidden rounded-2xl bg-surface p-4 shadow-e1" aria-hidden="true">
+                  <p class="text-[11px] font-semibold uppercase tracking-wide text-ink-3">
+                    Valoración en un minuto
+                  </p>
+                  <p class="mt-2 text-[13px] font-semibold leading-snug text-ink">
+                    ¿La entrada principal es accesible sin escalones?
+                  </p>
+                  <div class="mt-3 flex flex-col gap-1.5">
+                    <div class="rounded-lg bg-canvas px-3 py-2 text-[11px] font-medium text-ink">
+                      Sí, sin problemas
+                    </div>
+                    <div class="rounded-lg bg-canvas px-3 py-2 text-[11px] font-medium text-ink">
+                      Sí, pero con dificultades
+                    </div>
+                    <div
+                      class="rounded-lg bg-surface-variant px-3 py-2 text-[11px] font-medium text-ink-2"
+                    >
+                      No lo sé
+                    </div>
+                  </div>
+                  <div class="mt-3 flex flex-wrap gap-1.5">
+                    <span
+                      class="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary"
+                      >Comentario</span
+                    >
+                    <span
+                      class="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary"
+                      >Foto</span
+                    >
+                    <span
+                      class="rounded-full bg-surface-variant px-2.5 py-1 text-[11px] font-semibold text-ink-2"
+                      >Guardar sitio</span
+                    >
+                  </div>
+                </div>
+                <h3 class="mt-5 text-[19px] font-bold text-ink">Ayuda en un minuto</h3>
+                <p class="mt-2 text-[14px] leading-relaxed text-ink-2">
+                  Responde una pregunta cada vez, con opciones grandes y «No lo sé» siempre
+                  disponible. Comenta, añade una foto o guarda el sitio solo si te apetece.
                 </p>
               </article>
             </div>
@@ -628,16 +731,23 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
         </section>
 
         <!-- Accesibilidad -->
-        <section id="accesibilidad" class="scroll-mt-24 py-16">
+        <section
+          id="accesibilidad"
+          aria-labelledby="accesibilidad-title"
+          class="scroll-mt-20 py-16 sm:py-20"
+        >
           <div class="mx-auto max-w-6xl px-4 sm:px-6">
             <div
               class="grid gap-8 overflow-hidden rounded-3xl bg-primary p-7 text-on-primary shadow-e2 sm:p-10 lg:grid-cols-[1fr_1fr] lg:items-center"
             >
               <div>
-                <p class="text-[12px] font-bold uppercase tracking-wider text-on-primary/75">
+                <p class="text-[12px] font-bold uppercase tracking-wider text-on-primary/80">
                   Accesibilidad
                 </p>
-                <h2 class="mt-2 text-[30px] font-bold leading-tight tracking-tight sm:text-[36px]">
+                <h2
+                  id="accesibilidad-title"
+                  class="mt-2 text-balance text-[28px] font-bold leading-tight tracking-tight sm:text-[36px]"
+                >
                   La accesibilidad no es un extra: es el producto.
                 </h2>
                 <p class="mt-4 max-w-xl text-[15px] leading-relaxed text-on-primary/85">
@@ -646,25 +756,26 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                 </p>
                 <a
                   routerLink="/mapa"
-                  class="mt-6 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-white px-5 text-[14px] font-semibold text-primary shadow-e1 transition hover:bg-white/90"
+                  data-cta="accesibilidad"
+                  class="mt-6 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-surface px-5 text-[14px] font-semibold text-primary shadow-e1 transition hover:bg-surface-variant"
                 >
-                  <app-icon name="map" [size]="19" /> Explorar el mapa
+                  <app-icon name="explore" [size]="19" /> Explorar el mapa
                 </a>
               </div>
               <ul class="grid gap-3 text-[14px]">
-                <li class="flex items-start gap-3 rounded-2xl bg-white/10 p-4">
+                <li class="flex items-start gap-3 rounded-2xl bg-on-primary/10 p-4">
                   <app-icon name="keyboard" [size]="21" class="mt-0.5 flex-none" />
                   <span>Navegación completa con teclado y foco visible en todos los controles.</span>
                 </li>
-                <li class="flex items-start gap-3 rounded-2xl bg-white/10 p-4">
+                <li class="flex items-start gap-3 rounded-2xl bg-on-primary/10 p-4">
                   <app-icon name="contrast" [size]="21" class="mt-0.5 flex-none" />
                   <span>Contraste alto, modo claro y modo oscuro, y respeto por “reducir movimiento”.</span>
                 </li>
-                <li class="flex items-start gap-3 rounded-2xl bg-white/10 p-4">
+                <li class="flex items-start gap-3 rounded-2xl bg-on-primary/10 p-4">
                   <app-icon name="touch_app" [size]="21" class="mt-0.5 flex-none" />
                   <span>Objetivos táctiles amplios, opciones claras y salida sin culpa en cada paso.</span>
                 </li>
-                <li class="flex items-start gap-3 rounded-2xl bg-white/10 p-4">
+                <li class="flex items-start gap-3 rounded-2xl bg-on-primary/10 p-4">
                   <app-icon name="privacy_tip" [size]="21" class="mt-0.5 flex-none" />
                   <span>Tu perfil funcional es opcional y puedes borrarlo cuando quieras.</span>
                 </li>
@@ -674,17 +785,26 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
         </section>
 
         <!-- Preguntas frecuentes -->
-        <section id="preguntas" class="scroll-mt-24 border-t border-line bg-surface py-16">
+        <section
+          id="preguntas"
+          aria-labelledby="preguntas-title"
+          class="scroll-mt-20 border-t border-line bg-surface py-16 sm:py-20"
+        >
           <div class="mx-auto max-w-3xl px-4 sm:px-6">
             <p class="text-[12px] font-bold uppercase tracking-wider text-primary">Preguntas</p>
-            <h2 class="mt-2 text-[30px] font-bold leading-tight tracking-tight text-ink sm:text-[36px]">
+            <h2
+              id="preguntas-title"
+              class="mt-2 text-balance text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[36px]"
+            >
               Antes de empezar
             </h2>
 
             <div class="mt-8 flex flex-col gap-3">
-              <details class="group rounded-2xl bg-canvas p-5 shadow-e1">
+              <details
+                class="group rounded-2xl border border-line/70 bg-canvas p-5 shadow-e1 open:shadow-e2"
+              >
                 <summary
-                  class="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
+                  class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
                 >
                   ¿Necesito cuenta para usar AccessPath?
                   <app-icon
@@ -699,9 +819,11 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                   experiencia sin registrarte.
                 </p>
               </details>
-              <details class="group rounded-2xl bg-canvas p-5 shadow-e1">
+              <details
+                class="group rounded-2xl border border-line/70 bg-canvas p-5 shadow-e1 open:shadow-e2"
+              >
                 <summary
-                  class="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
+                  class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
                 >
                   ¿Qué significa el semáforo?
                   <app-icon
@@ -716,9 +838,11 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                   el estado global es siempre el peor resultado con datos, nunca una media.
                 </p>
               </details>
-              <details class="group rounded-2xl bg-canvas p-5 shadow-e1">
+              <details
+                class="group rounded-2xl border border-line/70 bg-canvas p-5 shadow-e1 open:shadow-e2"
+              >
                 <summary
-                  class="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
+                  class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
                 >
                   ¿Tengo que responder todas las preguntas?
                   <app-icon
@@ -733,9 +857,11 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                   añadir nada más.
                 </p>
               </details>
-              <details class="group rounded-2xl bg-canvas p-5 shadow-e1">
+              <details
+                class="group rounded-2xl border border-line/70 bg-canvas p-5 shadow-e1 open:shadow-e2"
+              >
                 <summary
-                  class="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
+                  class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
                 >
                   ¿Puedo añadir solo un comentario o solo una foto?
                   <app-icon
@@ -750,9 +876,11 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
                   foto) son opcionales e independientes.
                 </p>
               </details>
-              <details class="group rounded-2xl bg-canvas p-5 shadow-e1">
+              <details
+                class="group rounded-2xl border border-line/70 bg-canvas p-5 shadow-e1 open:shadow-e2"
+              >
                 <summary
-                  class="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
+                  class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink"
                 >
                   ¿De dónde sale la información?
                   <app-icon
@@ -772,9 +900,11 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
         </section>
 
         <!-- CTA final -->
-        <section class="border-t border-line py-16">
+        <section class="border-t border-line py-16 sm:py-20">
           <div class="mx-auto max-w-4xl px-4 text-center sm:px-6">
-            <h2 class="text-[30px] font-bold leading-tight tracking-tight text-ink sm:text-[38px]">
+            <h2
+              class="text-balance text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[38px]"
+            >
               Tu experiencia puede ayudar a la próxima persona.
             </h2>
             <p class="mx-auto mt-4 max-w-2xl text-[16px] leading-relaxed text-ink-2">
@@ -784,25 +914,32 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
             <div class="mt-7 flex flex-col justify-center gap-2.5 sm:flex-row">
               <a
                 routerLink="/mapa"
-                class="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-[15px] font-semibold text-on-primary shadow-e2 transition hover:brightness-110"
+                data-cta="final"
+                class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-[15px] font-semibold text-on-primary shadow-e2 transition hover:brightness-110 sm:w-auto"
               >
-                <app-icon name="explore" [size]="20" /> Abrir la web app
+                <app-icon name="explore" [size]="20" /> Explorar el mapa
               </a>
               @if (!auth.isAuthenticated()) {
                 <a
                   routerLink="/auth"
-                  class="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-6 text-[15px] font-semibold text-ink shadow-e1 transition hover:bg-surface-variant"
+                  data-cta="login"
+                  class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-6 text-[15px] font-semibold text-ink shadow-e1 transition-colors hover:bg-surface-variant sm:w-auto"
                 >
                   <app-icon name="login" [size]="20" /> Entrar o crear cuenta
                 </a>
               }
             </div>
+            <p class="mt-4 text-[12px] text-ink-3">
+              Sin cuenta para explorar · Modo demo sin registro
+            </p>
           </div>
         </section>
       </main>
 
       <footer class="border-t border-line bg-surface py-10">
-        <div class="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
+        <div
+          class="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-start lg:justify-between"
+        >
           <div class="max-w-sm">
             <div class="flex items-center gap-2.5">
               <span
@@ -817,25 +954,54 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
             </p>
           </div>
 
-          <nav class="flex flex-wrap gap-x-8 gap-y-4" aria-label="Enlaces del pie">
-            <div class="flex flex-col gap-2">
+          <nav class="flex flex-wrap gap-x-10 gap-y-4" aria-label="Enlaces del pie">
+            <div class="flex min-w-[160px] flex-col">
               <p class="text-[12px] font-bold uppercase tracking-wide text-ink-3">Web app</p>
-              <a routerLink="/mapa" class="text-[13px] text-ink-2 hover:text-primary">Mapa</a>
-              <a routerLink="/auth" class="text-[13px] text-ink-2 hover:text-primary">Entrar</a>
-              <a routerLink="/perfil" class="text-[13px] text-ink-2 hover:text-primary"
+              <a
+                routerLink="/mapa"
+                class="inline-flex min-h-12 items-center text-[13px] text-ink-2 hover:text-primary"
+                >Explorar el mapa</a
+              >
+              @if (!auth.isAuthenticated()) {
+                <a
+                  routerLink="/auth"
+                  class="inline-flex min-h-12 items-center text-[13px] text-ink-2 hover:text-primary"
+                  >Entrar</a
+                >
+              }
+              <a
+                routerLink="/perfil"
+                class="inline-flex min-h-12 items-center text-[13px] text-ink-2 hover:text-primary"
                 >Perfil de accesibilidad</a
               >
             </div>
-            <div class="flex flex-col gap-2">
+            <div class="flex min-w-[160px] flex-col">
               <p class="text-[12px] font-bold uppercase tracking-wide text-ink-3">Proyecto</p>
-              <a href="#como-funciona" class="text-[13px] text-ink-2 hover:text-primary"
+              <a
+                href="#como-funciona"
+                class="inline-flex min-h-12 items-center text-[13px] text-ink-2 hover:text-primary"
                 >Cómo funciona</a
               >
-              <a href="#aportar" class="text-[13px] text-ink-2 hover:text-primary">Aportar</a>
-              <a href="#accesibilidad" class="text-[13px] text-ink-2 hover:text-primary"
+              <a
+                href="#aportar"
+                class="inline-flex min-h-12 items-center text-[13px] text-ink-2 hover:text-primary"
+                >Aportar</a
+              >
+              <a
+                href="#por-que"
+                class="inline-flex min-h-12 items-center text-[13px] text-ink-2 hover:text-primary"
+                >Por qué AccessPath</a
+              >
+              <a
+                href="#accesibilidad"
+                class="inline-flex min-h-12 items-center text-[13px] text-ink-2 hover:text-primary"
                 >Accesibilidad</a
               >
-              <a href="#preguntas" class="text-[13px] text-ink-2 hover:text-primary">Preguntas</a>
+              <a
+                href="#preguntas"
+                class="inline-flex min-h-12 items-center text-[13px] text-ink-2 hover:text-primary"
+                >Preguntas</a
+              >
             </div>
           </nav>
         </div>

@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ProfileStore } from '../../data-access/profile.store';
 import { MobileHeader } from '../../../../core/layout/mobile-header/mobile-header';
 import { Button } from '../../../../shared/ui/button/button';
 import { Icon } from '../../../../shared/ui/icon/icon';
-import { Spinner } from '../../../../shared/ui/spinner/spinner';
+import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
+import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { FUNCTIONAL_NEEDS } from '../../../places';
 
 /**
@@ -14,12 +15,18 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
  */
 @Component({
   selector: 'app-profile-page',
-  imports: [RouterLink, MobileHeader, Button, Icon, Spinner],
+  imports: [RouterLink, MobileHeader, Button, Icon, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {{ loadingStatus() }}
+    </p>
     <app-mobile-header title="Mi perfil de accesibilidad" [back]="true" />
 
-    <div class="mx-auto w-full max-w-2xl px-4 pb-12 lg:px-6 lg:py-8">
+    <div
+      class="mx-auto w-full max-w-2xl px-4 pb-12 lg:px-6 lg:py-8"
+      [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
+    >
       <header class="mb-5 hidden lg:block">
         <h1 class="text-[28px] font-bold tracking-tight text-ink">Mi perfil de accesibilidad</h1>
         <p class="mt-1 text-[14px] text-ink-2">
@@ -27,9 +34,43 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
         </p>
       </header>
 
-      @if (store.loading()) {
-        <div class="flex justify-center py-16">
-          <app-spinner [size]="30" class="text-primary" />
+      @if (store.loading() || loadingSkeleton()) {
+        <div
+          class="transition-opacity duration-150"
+          [class.opacity-0]="!loadingSkeleton()"
+          [class.ap-skeleton-group]="loadingSkeleton()"
+          aria-hidden="true"
+        >
+          <div class="rounded-2xl bg-surface-variant p-4">
+            <app-skeleton class="h-5 w-48 rounded-md"></app-skeleton>
+            <div class="mt-2.5 space-y-2">
+              <app-skeleton class="h-3 w-full rounded-md"></app-skeleton>
+              <app-skeleton class="h-3 w-full rounded-md"></app-skeleton>
+              <app-skeleton class="h-3 w-3/4 rounded-md"></app-skeleton>
+            </div>
+          </div>
+
+          <app-skeleton class="mt-5 h-5 w-40 rounded-md"></app-skeleton>
+
+          <div class="mt-3 flex flex-col gap-2.5">
+            @for (need of needs; track need.key) {
+              <div
+                class="flex min-h-14 w-full items-center rounded-2xl bg-surface px-4 py-2.5 shadow-e1"
+              >
+                <div class="min-w-0 flex-1">
+                  <app-skeleton class="h-4 w-1/2 rounded-md"></app-skeleton>
+                  <app-skeleton class="mt-1.5 h-3 w-2/3 rounded-md"></app-skeleton>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="mt-5 space-y-2">
+            <app-skeleton class="h-3 w-full rounded-md"></app-skeleton>
+            <app-skeleton class="h-3 w-4/5 rounded-md"></app-skeleton>
+          </div>
+
+          <app-skeleton class="mt-3 block h-14 w-full rounded-xl"></app-skeleton>
         </div>
       } @else {
         <div class="rounded-2xl bg-surface-variant p-4">
@@ -125,6 +166,12 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
 export class ProfilePage {
   protected readonly store = inject(ProfileStore);
   protected readonly needs = FUNCTIONAL_NEEDS;
+  protected readonly loadingSkeleton = delayedLoading(() => this.store.loading());
+  protected readonly loadingStatus = computed(() =>
+    this.store.loading() || this.loadingSkeleton()
+      ? 'Cargando perfil de accesibilidad…'
+      : 'Perfil de accesibilidad cargado',
+  );
 
   constructor() {
     void this.store.load();

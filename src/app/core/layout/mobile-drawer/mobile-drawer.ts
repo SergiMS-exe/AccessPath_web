@@ -4,6 +4,7 @@ import { filter } from 'rxjs';
 
 import { AuthStore } from '../../auth/auth.store';
 import { ThemeService } from '../../config/theme.service';
+import { FocusTrap } from '../../../shared/ui/focus-trap/focus-trap';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Switch } from '../../../shared/ui/switch/switch';
 import { NavigationCountsService } from '../navigation-counts.service';
@@ -35,7 +36,7 @@ const ITEMS: readonly DrawerItem[] = [
  */
 @Component({
   selector: 'app-mobile-drawer',
-  imports: [Icon, Switch],
+  imports: [Icon, Switch, FocusTrap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'close()',
@@ -53,6 +54,8 @@ const ITEMS: readonly DrawerItem[] = [
           class="relative flex h-full w-[300px] animate-drawer-in flex-col overflow-y-auto rounded-r-3xl bg-surface px-6 pb-6 pt-safe shadow-e3 thin-scroll"
           role="dialog"
           aria-modal="true"
+          tabindex="-1"
+          appFocusTrap
           aria-label="Menú de navegación"
         >
           <div class="mt-[30px] flex items-center gap-4 pb-2">

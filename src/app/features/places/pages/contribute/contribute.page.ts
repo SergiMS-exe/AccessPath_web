@@ -6,7 +6,8 @@ import { PlaceDetailStore } from '../../data-access/place-detail.store';
 import { ReviewsStore } from '../../../reviews';
 import { Button } from '../../../../shared/ui/button/button';
 import { Icon } from '../../../../shared/ui/icon/icon';
-import { Spinner } from '../../../../shared/ui/spinner/spinner';
+import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
+import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { AccessibilityChip } from '../../components/accessibility-chip';
 import { CommentDetail } from '../../components/comment-detail';
 import { PhotoDetail } from '../../components/photo-detail';
@@ -23,10 +24,13 @@ type ContributeView = 'rating' | 'comment' | 'photo';
  */
 @Component({
   selector: 'app-contribute-page',
-  imports: [Button, Icon, Spinner, AccessibilityChip, CommentDetail, PhotoDetail],
+  imports: [Button, Icon, Skeleton, AccessibilityChip, CommentDetail, PhotoDetail],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-[100dvh] bg-canvas lg:min-h-0">
+      <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {{ loadingStatus() }}
+      </p>
       @switch (view()) {
         @case ('comment') {
           <app-comment-detail
@@ -117,48 +121,63 @@ type ContributeView = 'rating' | 'comment' | 'photo';
             }
 
             <!-- Zona de pregunta -->
-            @if (store.loading()) {
-              <div class="flex justify-center py-16">
-                <app-spinner [size]="30" class="text-primary" />
-              </div>
-            } @else if (noMoreQuestions()) {
-              <div class="rounded-2xl bg-surface-variant px-5 py-5">
-                <p class="text-[15px] font-semibold text-ink">
-                  {{
-                    store.answeredCount() > 0
-                      ? '¡Gracias por tu ayuda!'
-                      : 'Este sitio ya está muy valorado'
-                  }}
-                </p>
-                <p class="mt-1 text-[13px] text-ink-2">
-                  No hay más preguntas pendientes. Si quieres, añade un comentario o una foto.
-                </p>
-              </div>
-            } @else if (store.question()?.criterion; as criterion) {
-              <div class="flex flex-col gap-4">
-                <h2 class="py-2 text-[26px] font-bold leading-tight tracking-tight text-ink">
-                  {{ criterion.prompt }}
-                </h2>
-
-                <div class="flex flex-col gap-3">
-                  @for (option of store.question()?.options ?? []; track option.id) {
-                    <button
-                      type="button"
-                      class="min-h-14 w-full rounded-2xl px-5 text-[15px] font-medium shadow-e1 transition-transform active:scale-[0.99] disabled:opacity-60"
-                      [class]="
-                        option.isUnsure
-                          ? 'bg-surface-variant text-ink-2'
-                          : 'bg-surface text-ink hover:bg-surface-variant'
-                      "
-                      [disabled]="store.saving()"
-                      (click)="store.answer(option)"
-                    >
-                      {{ option.label }}
-                    </button>
-                  }
+            <div [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'">
+              @if (store.loading() || loadingSkeleton()) {
+                <div
+                  class="transition-opacity duration-150"
+                  [class.opacity-0]="!loadingSkeleton()"
+                  [class.ap-skeleton-group]="loadingSkeleton()"
+                  aria-hidden="true"
+                >
+                  <div class="py-2">
+                    <app-skeleton class="h-7 w-11/12 rounded-lg"></app-skeleton>
+                    <app-skeleton class="mt-2.5 h-7 w-2/3 rounded-lg"></app-skeleton>
+                  </div>
+                  <div class="mt-4 flex flex-col gap-3">
+                    @for (option of [1, 2, 3, 4]; track option) {
+                      <app-skeleton class="h-14 w-full rounded-2xl"></app-skeleton>
+                    }
+                  </div>
                 </div>
-              </div>
-            }
+              } @else if (noMoreQuestions()) {
+                <div class="rounded-2xl bg-surface-variant px-5 py-5">
+                  <p class="text-[15px] font-semibold text-ink">
+                    {{
+                      store.answeredCount() > 0
+                        ? '¡Gracias por tu ayuda!'
+                        : 'Este sitio ya está muy valorado'
+                    }}
+                  </p>
+                  <p class="mt-1 text-[13px] text-ink-2">
+                    No hay más preguntas pendientes. Si quieres, añade un comentario o una foto.
+                  </p>
+                </div>
+              } @else if (store.question()?.criterion; as criterion) {
+                <div class="flex flex-col gap-4">
+                  <h2 class="py-2 text-[26px] font-bold leading-tight tracking-tight text-ink">
+                    {{ criterion.prompt }}
+                  </h2>
+
+                  <div class="flex flex-col gap-3">
+                    @for (option of store.question()?.options ?? []; track option.id) {
+                      <button
+                        type="button"
+                        class="min-h-14 w-full rounded-2xl px-5 text-[15px] font-medium shadow-e1 transition-transform active:scale-[0.99] disabled:opacity-60"
+                        [class]="
+                          option.isUnsure
+                            ? 'bg-surface-variant text-ink-2'
+                            : 'bg-surface text-ink hover:bg-surface-variant'
+                        "
+                        [disabled]="store.saving()"
+                        (click)="store.answer(option)"
+                      >
+                        {{ option.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
 
             <div class="mt-6 flex flex-col gap-2.5">
               <h2 class="text-[14px] font-semibold text-ink">
@@ -212,6 +231,16 @@ export class ContributePage {
   protected readonly noMoreQuestions = computed(
     () => !this.store.loading() && this.store.question()?.criterion === null,
   );
+  protected readonly loadingSkeleton = delayedLoading(() => this.store.loading());
+  protected readonly loadingStatus = computed(() => {
+    if (this.store.loading() || this.loadingSkeleton()) {
+      return 'Cargando pregunta…';
+    }
+    if (this.noMoreQuestions()) {
+      return 'No hay más preguntas pendientes';
+    }
+    return 'Pregunta lista';
+  });
 
   constructor() {
     this.store.reset();

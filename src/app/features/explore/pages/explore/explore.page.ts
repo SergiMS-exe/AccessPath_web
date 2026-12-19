@@ -1,11 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { Icon } from '../../../../shared/ui/icon/icon';
-import { Spinner } from '../../../../shared/ui/spinner/spinner';
+import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
+import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import {
   AccessibilityLegend,
   ACCESSIBILITY_STATE_META,
+  DEFAULT_MAP_CENTER,
   PLACE_CATEGORY_META,
   type Place,
 } from '../../../places';
@@ -24,17 +26,21 @@ import { SearchBar } from '../../components/search-bar';
  */
 @Component({
   selector: 'app-explore-page',
-  imports: [Icon, Spinner, AccessibilityLegend, MapCanvas, MapControls, PlaceSheet, SearchBar],
+  imports: [Icon, AccessibilityLegend, MapCanvas, MapControls, PlaceSheet, SearchBar, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="relative h-[100dvh] w-full overflow-hidden bg-canvas lg:h-full">
+      <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {{ loadingStatus() }}
+      </p>
       <app-map-canvas
         class="absolute inset-0"
-        [center]="store.mapCenter() ?? { latitude: 40.4168, longitude: -3.7038 }"
+        [center]="store.mapCenter() ?? defaultCenter"
         [zoom]="store.zoom()"
         [places]="store.visiblePlaces()"
         [dark]="theme.dark()"
         (placeClick)="selectPlace($event)"
+        (mapClick)="onMapClick()"
         (boundsChange)="store.onCameraIdle($event)"
       />
 
@@ -114,51 +120,77 @@ import { SearchBar } from '../../components/search-bar';
 
       <!-- Lista lateral de escritorio -->
       <aside
-        class="absolute bottom-6 left-6 top-28 z-20 hidden w-[360px] flex-col overflow-hidden rounded-3xl bg-surface shadow-e2 lg:flex"
+        class="absolute bottom-6 left-6 top-28 z-20 hidden w-[380px] flex-col overflow-hidden rounded-[28px] border border-line/70 bg-surface/95 shadow-e2 backdrop-blur lg:flex"
         aria-label="Lugares en la zona"
       >
         <header class="border-b border-line px-5 py-4">
           <div class="flex items-center justify-between gap-3">
-            <h2 class="text-[16px] font-bold text-ink">Lugares en esta zona</h2>
-            @if (store.loading()) {
-              <app-spinner [size]="18" class="text-primary" />
+            <h2 class="text-[17px] font-bold tracking-tight text-ink">Lugares en esta zona</h2>
+            @if (loadingSkeleton() || (store.loading() && store.visiblePlaces().length === 0)) {
+              <app-skeleton class="h-6 w-10 rounded-full"></app-skeleton>
             } @else {
               <span
-                class="rounded-full bg-surface-variant px-2.5 py-1 text-[11px] font-semibold text-ink-2"
+                class="min-w-8 rounded-full bg-surface-variant px-2.5 py-1 text-center text-[11px] font-semibold tabular-nums text-ink-2"
               >
                 {{ store.visiblePlaces().length }}
               </span>
             }
           </div>
           <div class="mt-2 flex items-center justify-between gap-2">
-            <p class="text-[12px] text-ink-3">Toca un lugar para ver su ficha.</p>
+            <p class="text-[12px] text-ink-2">Selecciona un lugar para ver su ficha.</p>
             @if (store.demoMode()) {
               <span
-                class="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase text-warning"
+                class="inline-flex flex-none items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-warning"
               >
-                Demo
+                <span class="size-1.5 rounded-full bg-warning"></span>
+                Demo · Oviedo
               </span>
             }
           </div>
         </header>
 
-        <div class="min-h-0 flex-1 overflow-y-auto thin-scroll">
-          @if (store.loading() && store.visiblePlaces().length === 0) {
-            <div class="flex justify-center py-10">
-              <app-spinner [size]="24" class="text-primary" />
+        <div
+          class="min-h-0 flex-1 overflow-y-auto thin-scroll"
+          [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
+        >
+          @if (loadingSkeleton() || (store.loading() && store.visiblePlaces().length === 0)) {
+            <div
+              class="transition-opacity duration-150"
+              [class.opacity-0]="!loadingSkeleton()"
+              [class.ap-skeleton-group]="loadingSkeleton()"
+              aria-hidden="true"
+            >
+              @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+                <div class="border-b border-line/70 px-5 py-4">
+                  <div class="flex items-start gap-3">
+                    <app-skeleton class="mt-1.5 size-2.5 flex-none rounded-full"></app-skeleton>
+                    <div class="min-w-0 flex-1 space-y-2">
+                      <app-skeleton class="h-4 w-2/3 rounded-md"></app-skeleton>
+                      <app-skeleton class="h-3 w-11/12 rounded-md"></app-skeleton>
+                      <div class="flex items-center gap-2 pt-0.5">
+                        <app-skeleton class="h-3 w-16 rounded-md"></app-skeleton>
+                        <app-skeleton class="size-1 rounded-full"></app-skeleton>
+                        <app-skeleton class="h-3 w-20 rounded-md"></app-skeleton>
+                      </div>
+                    </div>
+                    <app-skeleton class="mt-2 size-[18px] rounded-md"></app-skeleton>
+                  </div>
+                </div>
+              }
             </div>
           } @else {
             @for (place of store.visiblePlaces(); track place.id) {
               <button
                 type="button"
-                class="flex w-full items-start gap-3 border-b border-line/70 px-5 py-4 text-left transition-colors hover:bg-surface-variant"
+                class="group flex w-full items-start gap-3 border-b border-line/70 px-5 py-4 text-left transition-colors hover:bg-surface-variant focus-visible:-outline-offset-2"
                 [class.bg-primary/6]="store.selectedPlace()?.id === place.id"
+                [attr.aria-pressed]="store.selectedPlace()?.id === place.id"
                 (click)="onPlaceSelected(place)"
               >
                 <span
                   class="mt-1.5 size-2.5 flex-none rounded-full"
                   [class]="stateDot(place)"
-                  [attr.aria-label]="stateLabel(place)"
+                  aria-hidden="true"
                 ></span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-[14px] font-semibold text-ink">{{
@@ -177,7 +209,11 @@ import { SearchBar } from '../../components/search-bar';
                     }}</span>
                   </span>
                 </span>
-                <app-icon name="chevron_right" [size]="18" class="mt-2 text-ink-3" />
+                <app-icon
+                  name="chevron_right"
+                  [size]="18"
+                  class="mt-2 text-ink-3 transition-transform group-hover:translate-x-0.5"
+                />
               </button>
             } @empty {
               <div class="px-5 py-8 text-center">
@@ -191,14 +227,23 @@ import { SearchBar } from '../../components/search-bar';
           }
         </div>
 
-        <footer class="border-t border-line px-5 py-3">
+        <footer class="space-y-2.5 border-t border-line px-5 py-3">
           <app-accessibility-legend />
+          @if (store.demoMode()) {
+            <p class="text-[10px] leading-relaxed text-ink-3">
+              Datos de lugares: © Overture Maps Foundation (CDLA-Permissive 2.0).
+            </p>
+          }
         </footer>
       </aside>
 
-      <!-- Ficha del lugar seleccionado -->
+      <!-- Ficha del lugar seleccionado: entra y sale con animación -->
       @if (store.selectedPlace(); as place) {
-        <div class="absolute inset-x-4 bottom-2 z-30 pb-safe lg:bottom-6">
+        <div
+          class="absolute inset-x-4 bottom-2 z-30 pb-safe lg:bottom-6"
+          animate.enter="sheet-enter"
+          animate.leave="sheet-leave"
+        >
           <app-place-sheet
             [place]="place"
             (dismiss)="store.clearSelection()"
@@ -212,16 +257,28 @@ import { SearchBar } from '../../components/search-bar';
 export class ExplorePage {
   protected readonly store = inject(ExploreStore);
   protected readonly theme = inject(ThemeService);
+  protected readonly defaultCenter = DEFAULT_MAP_CENTER;
   private readonly drawer = inject(DrawerService);
   private readonly router = inject(Router);
   private readonly searchBar = viewChild(SearchBar);
+
+  protected readonly loadingSkeleton = delayedLoading(
+    () => this.store.loading() && this.store.visiblePlaces().length === 0,
+  );
+  protected readonly loadingStatus = computed(() => {
+    if (this.store.loading() || this.loadingSkeleton()) {
+      return 'Cargando lugares…';
+    }
+    const count = this.store.visiblePlaces().length;
+    return count === 1 ? '1 lugar disponible' : `${count} lugares disponibles`;
+  });
 
   constructor() {
     void this.store.bootstrap();
   }
 
   protected openMenu(): void {
-    this.searchBar()?.blur();
+    this.searchBar()?.deactivate();
     this.drawer.show();
   }
 
@@ -237,6 +294,11 @@ export class ExplorePage {
   protected selectPlace(place: Place): void {
     this.store.select(place);
     this.store.centerOn(place);
+  }
+
+  /** Un clic en el mapa (sin arrastrar ni hacer zoom) cierra la ficha. */
+  protected onMapClick(): void {
+    this.store.clearSelection();
   }
 
   protected openDetails(place: Place): void {

@@ -14,7 +14,7 @@ import { Icon } from '../icon/icon';
       <span class="grid size-14 place-items-center rounded-full bg-surface text-ink-3 shadow-e1">
         <app-icon [name]="icon()" [size]="26" />
       </span>
-      <h3 class="text-[16px] font-semibold text-ink">{{ title() }}</h3>
+      <h2 class="text-[16px] font-semibold text-ink">{{ title() }}</h2>
       @if (description()) {
         <p class="max-w-sm text-[13px] leading-relaxed text-ink-3">{{ description() }}</p>
       }

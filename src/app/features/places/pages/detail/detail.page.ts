@@ -7,8 +7,9 @@ import { SavedStore } from '../../../saved';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { Button } from '../../../../shared/ui/button/button';
 import { Icon } from '../../../../shared/ui/icon/icon';
-import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { Modal } from '../../../../shared/ui/modal/modal';
+import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
+import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { CategoryChip } from '../../components/category-chip';
 import { PhotoGallery } from '../../components/photo-gallery';
@@ -36,8 +37,8 @@ const COLLAPSED_THRESHOLD = 4;
     RouterLink,
     Button,
     Icon,
-    Spinner,
     Modal,
+    Skeleton,
     EmptyState,
     CategoryChip,
     PhotoGallery,
@@ -48,6 +49,9 @@ const COLLAPSED_THRESHOLD = 4;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-[100dvh] bg-canvas lg:min-h-0">
+      <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {{ loadingStatus() }}
+      </p>
       <!-- Cabecera móvil 1:1 con la app -->
       <header
         class="sticky top-0 z-20 flex items-center gap-1 bg-canvas/95 px-2 py-2 pt-safe backdrop-blur lg:hidden"
@@ -74,7 +78,10 @@ const COLLAPSED_THRESHOLD = 4;
         </button>
       </header>
 
-      <div class="mx-auto w-full max-w-[920px] px-4 pb-12 lg:px-8 lg:py-8">
+      <div
+        class="mx-auto w-full max-w-[920px] px-4 pb-12 lg:px-8 lg:py-8"
+        [attr.aria-busy]="(store.loading() && !detail()) || loadingSkeleton() ? 'true' : 'false'"
+      >
         <!-- Cabecera de escritorio -->
         <div class="mb-5 hidden items-center justify-between gap-4 lg:flex">
           <a
@@ -99,9 +106,78 @@ const COLLAPSED_THRESHOLD = 4;
           </button>
         </div>
 
-        @if (store.loading() && !detail()) {
-          <div class="flex justify-center py-24">
-            <app-spinner [size]="30" class="text-primary" />
+        @if (loadingSkeleton() || (store.loading() && !detail())) {
+          <div
+            class="transition-opacity duration-150"
+            [class.opacity-0]="!loadingSkeleton()"
+            [class.ap-skeleton-group]="loadingSkeleton()"
+            aria-hidden="true"
+          >
+            <div class="hidden pb-5 lg:block">
+              <div class="flex flex-wrap items-center gap-2">
+                <app-skeleton class="h-6 w-24 rounded-full"></app-skeleton>
+                <app-skeleton class="h-6 w-28 rounded-full"></app-skeleton>
+              </div>
+              <app-skeleton class="mt-3 h-9 w-2/3 rounded-xl"></app-skeleton>
+            </div>
+
+            <app-skeleton class="h-[210px] w-full rounded-[20px]"></app-skeleton>
+            <div class="mt-2 flex gap-2">
+              @for (thumb of [1, 2, 3, 4]; track thumb) {
+                <app-skeleton class="size-[84px] flex-none rounded-[14px]"></app-skeleton>
+              }
+            </div>
+
+            <div class="mt-3 flex items-center gap-3 rounded-2xl bg-surface-variant px-4 py-3.5">
+              <app-skeleton class="h-3.5 w-2/3 rounded-md"></app-skeleton>
+            </div>
+
+            <div class="mt-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1">
+              <div class="flex flex-wrap gap-x-4 gap-y-2">
+                @for (item of [1, 2, 3]; track item) {
+                  <div class="flex items-center gap-1.5">
+                    <app-skeleton class="size-2.5 rounded-full"></app-skeleton>
+                    <app-skeleton class="h-3 w-20 rounded-md"></app-skeleton>
+                    <app-skeleton class="h-3 w-14 rounded-md"></app-skeleton>
+                  </div>
+                }
+              </div>
+              <app-skeleton class="mt-4 h-10 w-full rounded-lg"></app-skeleton>
+            </div>
+
+            <div class="mt-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1">
+              <app-skeleton class="h-3 w-full rounded-md"></app-skeleton>
+              <app-skeleton class="mt-2 h-3 w-4/5 rounded-md"></app-skeleton>
+            </div>
+
+            <app-skeleton class="mt-4 h-14 w-full rounded-2xl"></app-skeleton>
+
+            <div class="mt-6">
+              <app-skeleton class="h-5 w-44 rounded-md"></app-skeleton>
+              <div class="mt-3 flex flex-col gap-3">
+                @for (card of [1, 2]; track card) {
+                  <div class="rounded-2xl bg-surface p-4 shadow-e1">
+                    <div class="flex items-center gap-3">
+                      <app-skeleton class="size-10 flex-none rounded-full"></app-skeleton>
+                      <div class="space-y-1.5">
+                        <app-skeleton class="h-4 w-32 rounded-md"></app-skeleton>
+                        <app-skeleton class="h-3 w-20 rounded-md"></app-skeleton>
+                      </div>
+                    </div>
+                    <div class="mt-3 space-y-2">
+                      <app-skeleton class="h-3.5 w-full rounded-md"></app-skeleton>
+                      <app-skeleton class="h-3.5 w-5/6 rounded-md"></app-skeleton>
+                    </div>
+                    @if (card === 1) {
+                      <div class="mt-3 flex gap-2">
+                        <app-skeleton class="size-[72px] flex-none rounded-xl"></app-skeleton>
+                        <app-skeleton class="size-[72px] flex-none rounded-xl"></app-skeleton>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
           </div>
         } @else if (store.error() && !detail()) {
           <div class="py-10">
@@ -268,8 +344,22 @@ const COLLAPSED_THRESHOLD = 4;
 
               <div class="mt-3 flex flex-col gap-3">
                 @if (store.loading()) {
-                  <div class="flex justify-center py-6">
-                    <app-spinner [size]="24" class="text-primary" />
+                  <div class="ap-skeleton-group flex flex-col gap-3" aria-hidden="true">
+                    @for (card of [1, 2]; track card) {
+                      <div class="rounded-2xl bg-surface p-4 shadow-e1">
+                        <div class="flex items-center gap-3">
+                          <app-skeleton class="size-10 flex-none rounded-full"></app-skeleton>
+                          <div class="space-y-1.5">
+                            <app-skeleton class="h-4 w-32 rounded-md"></app-skeleton>
+                            <app-skeleton class="h-3 w-20 rounded-md"></app-skeleton>
+                          </div>
+                        </div>
+                        <div class="mt-3 space-y-2">
+                          <app-skeleton class="h-3.5 w-full rounded-md"></app-skeleton>
+                          <app-skeleton class="h-3.5 w-5/6 rounded-md"></app-skeleton>
+                        </div>
+                      </div>
+                    }
                   </div>
                 } @else if (submissions().length === 0) {
                   <button
@@ -407,6 +497,18 @@ export class PlaceDetailPage {
   protected readonly submissions = this.store.submissions;
   protected readonly photos = this.store.photos;
   protected readonly shortDate = shortDate;
+  protected readonly loadingSkeleton = delayedLoading(
+    () => this.store.loading() && !this.store.detail(),
+  );
+  protected readonly loadingStatus = computed(() => {
+    if ((this.store.loading() && !this.store.detail()) || this.loadingSkeleton()) {
+      return 'Cargando lugar…';
+    }
+    if (this.store.error() && !this.store.detail()) {
+      return 'No se pudo cargar el lugar';
+    }
+    return this.store.detail() ? 'Detalle del lugar cargado' : '';
+  });
   protected readonly saved = computed(() => this.savedStore.isSaved(this.placeId));
   protected readonly dimensions = computed<readonly DimensionScore[]>(
     () => this.store.detail()?.accessibility.dimensions ?? [],

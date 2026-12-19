@@ -18,6 +18,12 @@ type AuthTab = 'login' | 'register';
   imports: [Button, Icon, TextField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <a
+      href="#auth-form"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-on-primary"
+    >
+      Saltar al formulario
+    </a>
     <div class="grid min-h-dvh bg-canvas lg:grid-cols-[1.05fr_1fr]">
       <!-- Panel de marca (solo escritorio) -->
       <aside
@@ -37,11 +43,11 @@ type AuthTab = 'login' | 'register';
           <h1 class="text-[42px] font-bold leading-[1.08] tracking-tight">
             La accesibilidad de cada sitio, contada por quienes lo viven.
           </h1>
-          <p class="mt-5 text-[16px] leading-relaxed text-white/80">
+          <p class="mt-5 text-[16px] leading-relaxed text-on-primary/80">
             Descubre si un lugar es accesible antes de ir, guarda tus sitios de confianza y comparte
             lo que sabes con la comunidad.
           </p>
-          <ul class="mt-8 flex flex-col gap-3 text-[14px] text-white/90">
+          <ul class="mt-8 flex flex-col gap-3 text-[14px] text-on-primary/90">
             <li class="flex items-center gap-3">
               <app-icon name="check_circle" [size]="20" /> Semáforo por dimensión, sin medias opacas
             </li>
@@ -56,11 +62,15 @@ type AuthTab = 'login' | 'register';
           </ul>
         </div>
 
-        <p class="relative text-[12px] text-white/60">AccessPath · Accesibilidad para todos</p>
+        <p class="relative text-[12px] text-on-primary/80">AccessPath · Accesibilidad para todos</p>
       </aside>
 
       <!-- Formulario -->
-      <main class="flex min-h-dvh flex-col items-center justify-center px-6 py-12 lg:px-10">
+      <main
+        id="auth-form"
+        tabindex="-1"
+        class="flex min-h-dvh flex-col items-center justify-center px-6 py-12 outline-none lg:px-10"
+      >
         <div class="w-full max-w-[420px]">
           <div class="mb-4 flex flex-col items-center lg:hidden">
             <app-icon name="accessibility" [size]="56" class="text-primary" />
@@ -76,12 +86,11 @@ type AuthTab = 'login' | 'register';
           </div>
 
           <!-- Tabs -->
-          <div class="mb-6 rounded-2xl bg-surface-variant p-1" role="tablist" aria-label="Acceso">
+          <div class="mb-6 rounded-2xl bg-surface-variant p-1" role="group" aria-label="Acceso">
             <div class="grid grid-cols-2 gap-1">
               <button
                 type="button"
-                role="tab"
-                [attr.aria-selected]="tab() === 'login'"
+                [attr.aria-pressed]="tab() === 'login'"
                 class="min-h-11 rounded-xl text-[14px] font-medium transition-colors"
                 [class]="tab() === 'login' ? 'bg-primary text-on-primary shadow-e1' : 'text-ink-2'"
                 (click)="switchTab('login')"
@@ -90,8 +99,7 @@ type AuthTab = 'login' | 'register';
               </button>
               <button
                 type="button"
-                role="tab"
-                [attr.aria-selected]="tab() === 'register'"
+                [attr.aria-pressed]="tab() === 'register'"
                 class="min-h-11 rounded-xl text-[14px] font-medium transition-colors"
                 [class]="
                   tab() === 'register' ? 'bg-primary text-on-primary shadow-e1' : 'text-ink-2'

@@ -16,6 +16,12 @@ interface RouteMeta {
   imports: [RouterOutlet, Sidebar, Topbar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-on-primary"
+    >
+      Saltar al contenido
+    </a>
     <div class="flex min-h-dvh bg-canvas">
       <div class="sticky top-0 hidden h-dvh flex-none lg:block">
         <app-sidebar />
@@ -26,7 +32,12 @@ interface RouteMeta {
           <app-topbar [title]="meta().title" />
         </div>
 
-        <main class="min-h-0 flex-1" [class.lg:h-[calc(100dvh-4rem)]]="meta().fullBleed">
+        <main
+          id="main-content"
+          tabindex="-1"
+          class="min-h-0 flex-1 outline-none"
+          [class.lg:h-[calc(100dvh-4rem)]]="meta().fullBleed"
+        >
           <router-outlet />
         </main>
       </div>

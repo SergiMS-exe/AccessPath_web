@@ -89,5 +89,5 @@ export interface GeoPoint {
   readonly longitude: number;
 }
 
-/** Centro de Madrid: mismo fallback que la app móvil. */
-export const MADRID_CENTER: GeoPoint = { latitude: 40.4168, longitude: -3.7038 };
+/** Centro por defecto: Oviedo, Asturias (mismo fallback que la app móvil). */
+export const DEFAULT_MAP_CENTER: GeoPoint = { latitude: 43.3619, longitude: -5.8494 };

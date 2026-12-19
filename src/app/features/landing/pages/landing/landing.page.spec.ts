@@ -31,21 +31,38 @@ describe('LandingPage', () => {
     expect(compiled.textContent).toContain('Ninguna es obligatoria');
   });
 
-  it('cambia entre las tres formas opcionales de aportar', async () => {
+  it('cambia entre las tres formas opcionales de aportar con botones de grupo', async () => {
     const fixture = TestBed.createComponent(LandingPage);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    const tabs = Array.from(compiled.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const group = compiled.querySelector('[role="group"][aria-label="Formas de aportar"]');
+    expect(group).toBeTruthy();
+    const tabs = Array.from(group!.querySelectorAll<HTMLButtonElement>('button'));
     expect(tabs).toHaveLength(3);
+    expect(tabs[0].getAttribute('aria-pressed')).toBe('true');
 
     tabs[1].click();
     fixture.detectChanges();
-    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(tabs[1].getAttribute('aria-pressed')).toBe('true');
+    expect(tabs[0].getAttribute('aria-pressed')).toBe('false');
     expect(compiled.textContent).toContain('Comentario (opcional)');
 
     tabs[2].click();
     fixture.detectChanges();
     expect(compiled.textContent).toContain('Foto (opcional)');
+  });
+
+  it('repite la misma accion principal en los tramos de conversion', async () => {
+    const fixture = TestBed.createComponent(LandingPage);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const primaryCtas = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('a[data-cta]'))
+      .filter((link) => link.getAttribute('href') === '/mapa')
+      .map((link) => link.textContent?.replace(/\s+/g, ' ').trim());
+    expect(primaryCtas.length).toBeGreaterThanOrEqual(4);
+    for (const label of primaryCtas) {
+      expect(label).toContain('Explorar el mapa');
+    }
   });
 
   it('activa la sesion demo desde el boton de probar sin cuenta', async () => {

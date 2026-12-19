@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
+import { FocusTrap } from '../focus-trap/focus-trap';
 import { Icon } from '../icon/icon';
 
 /**
@@ -8,7 +9,7 @@ import { Icon } from '../icon/icon';
  */
 @Component({
   selector: 'app-modal',
-  imports: [Icon],
+  imports: [Icon, FocusTrap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'close()',
@@ -29,6 +30,8 @@ import { Icon } from '../icon/icon';
           class="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-canvas shadow-e3 animate-sheet-in sm:max-h-[85dvh] sm:max-w-lg sm:rounded-3xl sm:animate-page-up"
           role="dialog"
           aria-modal="true"
+          tabindex="-1"
+          appFocusTrap
           [attr.aria-label]="title()"
         >
           <div class="flex items-start justify-between gap-4 px-5 pt-3 sm:pt-4">
@@ -40,7 +43,7 @@ import { Icon } from '../icon/icon';
             </div>
             <button
               type="button"
-              class="grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-ink/6"
+              class="grid size-12 place-items-center rounded-full text-ink transition-colors hover:bg-ink/6"
               aria-label="Cerrar"
               (click)="dismiss.emit()"
             >
