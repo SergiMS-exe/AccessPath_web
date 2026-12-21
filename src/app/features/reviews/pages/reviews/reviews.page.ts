@@ -22,7 +22,7 @@ import { shortDate } from '../../../../shared/domain/format';
     <div class="mx-auto w-full max-w-page px-4 pb-12 lg:px-8 lg:py-8">
       <header class="mb-6 hidden items-end justify-between gap-4 lg:flex">
         <div>
-          <h1 class="text-[28px] font-bold tracking-tight text-ink">Mis valoraciones</h1>
+          <h1 class="text-[28px] font-semibold tracking-tight text-ink">Mis valoraciones</h1>
           <p class="mt-1 text-[14px] text-ink-2">
             Los sitios en los que has aportado información de accesibilidad.
           </p>
@@ -53,10 +53,10 @@ import { shortDate } from '../../../../shared/domain/format';
             <li>
               <a
                 [routerLink]="['/lugares', item.placeId]"
-                class="flex items-center gap-4 rounded-2xl bg-surface p-4 shadow-e1 transition-shadow hover:shadow-e2"
+                class="flex items-center gap-4 rounded-2xl bg-surface p-4 transition-colors hover:bg-surface-variant"
               >
                 <span
-                  class="grid size-11 flex-none place-items-center rounded-xl bg-primary/10 text-primary"
+                  class="grid size-11 flex-none place-items-center rounded-xl bg-surface-variant text-ink-2"
                   aria-hidden="true"
                 >
                   <app-icon name="star" [size]="23" />

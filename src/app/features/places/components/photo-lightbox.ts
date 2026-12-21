@@ -31,7 +31,7 @@ import { PhotoPlaceholder } from './photo-placeholder';
             aria-label="Cerrar visor"
             (click)="close.emit()"
           >
-            <app-icon name="close" [size]="24" />
+            <app-icon name="close" [size]="20" />
           </button>
           <span
             class="rounded-full bg-black/70 px-3 py-1.5 text-[12px] font-semibold text-white"

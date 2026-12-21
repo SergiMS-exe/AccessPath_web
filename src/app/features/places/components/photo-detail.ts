@@ -31,9 +31,9 @@ const JPEG_QUALITY = 0.8;
           aria-label="Volver a valorar"
           (click)="back.emit()"
         >
-          <app-icon name="arrow_back" [size]="24" />
+          <app-icon name="arrow_back" [size]="20" />
         </button>
-        <h1 class="min-w-0 flex-1 truncate text-[20px] font-bold text-ink">Foto (opcional)</h1>
+        <h1 class="min-w-0 flex-1 truncate text-[20px] font-semibold text-ink">Foto (opcional)</h1>
       </header>
 
       @if (placeName()) {
@@ -85,7 +85,7 @@ const JPEG_QUALITY = 0.8;
                 [disabled]="saving()"
                 (click)="remove()"
               >
-                <app-icon name="close" [size]="22" />
+                <app-icon name="close" [size]="18" />
               </button>
             }
           </div>
@@ -104,7 +104,7 @@ const JPEG_QUALITY = 0.8;
 
           <button
             type="button"
-            class="min-h-12 w-full rounded-xl text-[14px] font-semibold text-primary hover:bg-primary/6 disabled:opacity-50"
+            class="min-h-12 w-full rounded-xl text-[14px] font-semibold text-primary hover:bg-surface-variant disabled:opacity-50"
             [disabled]="saving() || processing()"
             (click)="pick()"
           >
@@ -113,7 +113,7 @@ const JPEG_QUALITY = 0.8;
         } @else {
           <button
             type="button"
-            class="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line px-5 text-[15px] font-semibold text-primary transition-colors hover:bg-primary/6 disabled:opacity-50"
+            class="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line px-5 text-[15px] font-semibold text-primary transition-colors hover:bg-surface-variant disabled:opacity-50"
             [disabled]="saving() || processing()"
             (click)="pick()"
           >
@@ -136,7 +136,7 @@ const JPEG_QUALITY = 0.8;
 
         <button
           type="button"
-          class="min-h-14 w-full rounded-xl text-[14px] font-semibold text-primary hover:bg-primary/6 disabled:opacity-50"
+          class="min-h-14 w-full rounded-xl text-[14px] font-semibold text-primary hover:bg-surface-variant disabled:opacity-50"
           [disabled]="saving()"
           (click)="back.emit()"
         >

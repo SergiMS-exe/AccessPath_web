@@ -21,7 +21,7 @@ let nextFieldId = 1;
         [class]="containerClasses()"
       >
         @if (leadingIcon()) {
-          <app-icon [name]="leadingIcon()!" [size]="22" class="text-ink-2" />
+          <app-icon [name]="leadingIcon()!" [size]="18" class="text-ink-2" />
         }
 
         <div class="relative min-w-0 flex-1">
@@ -63,7 +63,7 @@ let nextFieldId = 1;
             [attr.aria-pressed]="trailingPressed()"
             (click)="trailingClick.emit()"
           >
-            <app-icon [name]="trailingIcon()!" [size]="22" />
+            <app-icon [name]="trailingIcon()!" [size]="18" />
           </button>
         }
 

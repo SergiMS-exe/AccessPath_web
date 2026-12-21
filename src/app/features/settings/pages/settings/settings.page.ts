@@ -19,21 +19,21 @@ import { AccessibilityLegend } from '../../../places';
 
     <div class="mx-auto w-full max-w-3xl px-4 pb-12 lg:px-6 lg:py-8">
       <header class="mb-6 hidden lg:block">
-        <h1 class="text-[28px] font-bold tracking-tight text-ink">Configuración</h1>
+        <h1 class="text-[28px] font-semibold tracking-tight text-ink">Configuración</h1>
         <p class="mt-1 text-[14px] text-ink-2">Apariencia, cuenta y privacidad.</p>
       </header>
 
       <div class="flex flex-col gap-4">
         <section class="overflow-hidden rounded-2xl bg-surface shadow-e1">
           <h2
-            class="border-b border-line px-4 py-3 text-[13px] font-bold uppercase tracking-wide text-ink-3"
+            class="border-b border-line px-4 py-3 text-[13px] font-semibold text-ink-3"
           >
             Apariencia
           </h2>
           <div class="flex items-center justify-between gap-4 px-4 py-4">
             <div class="flex items-center gap-3">
-              <span class="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
-                <app-icon [name]="theme.dark() ? 'dark_mode' : 'light_mode'" [size]="22" />
+              <span class="grid size-10 place-items-center rounded-xl bg-surface-variant text-ink-2">
+                <app-icon [name]="theme.dark() ? 'dark_mode' : 'light_mode'" [size]="18" />
               </span>
               <div>
                 <p class="text-[14px] font-medium text-ink">Modo oscuro</p>
@@ -54,14 +54,14 @@ import { AccessibilityLegend } from '../../../places';
 
         <section class="overflow-hidden rounded-2xl bg-surface shadow-e1">
           <h2
-            class="border-b border-line px-4 py-3 text-[13px] font-bold uppercase tracking-wide text-ink-3"
+            class="border-b border-line px-4 py-3 text-[13px] font-semibold text-ink-3"
           >
             Cuenta
           </h2>
           @if (auth.isAuthenticated()) {
             <div class="flex items-center gap-3 px-4 py-4">
               <span
-                class="grid size-11 place-items-center rounded-full bg-primary/15 text-[15px] font-bold text-primary"
+                class="grid size-11 place-items-center rounded-full bg-primary/15 text-[15px] font-semibold text-primary"
                 aria-hidden="true"
                 >{{ auth.initials() }}</span
               >
@@ -91,43 +91,48 @@ import { AccessibilityLegend } from '../../../places';
           }
         </section>
 
-        <section class="overflow-hidden rounded-2xl bg-surface shadow-e1">
-          <h2
-            class="border-b border-line px-4 py-3 text-[13px] font-bold uppercase tracking-wide text-ink-3"
-          >
-            Privacidad y datos
+        <section class="overflow-hidden rounded-2xl border border-line bg-surface">
+          <h2 class="border-b border-line px-4 py-3 text-[13px] font-medium text-ink-3">
+            Accesibilidad
           </h2>
           <a
             routerLink="/perfil"
             class="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-variant"
           >
-            <app-icon name="accessibility_new" [size]="22" class="text-primary" />
+            <app-icon name="accessibility_new" [size]="18" class="text-ink-3" />
             <span class="min-w-0 flex-1">
               <span class="block text-[14px] font-medium text-ink">Perfil de accesibilidad</span>
               <span class="block text-[12px] text-ink-3"
-                >Opcional, editable y borrable en cualquier momento.</span
+                >Elige qué necesidades te importan. Es opcional, editable y borrable cuando
+                quieras.</span
               >
             </span>
-            <app-icon name="chevron_right" [size]="20" class="text-ink-3" />
+            <app-icon name="chevron_right" [size]="18" class="text-ink-3" />
           </a>
+        </section>
+
+        <section class="overflow-hidden rounded-2xl border border-line bg-surface">
+          <h2 class="border-b border-line px-4 py-3 text-[13px] font-medium text-ink-3">
+            Privacidad y datos
+          </h2>
           <a
             routerLink="/guardados"
-            class="flex min-h-14 items-center gap-3 border-t border-line px-4 py-3 transition-colors hover:bg-surface-variant"
+            class="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-variant"
           >
-            <app-icon name="bookmark" [size]="22" class="text-primary" />
+            <app-icon name="bookmark" [size]="18" class="text-ink-3" />
             <span class="min-w-0 flex-1">
               <span class="block text-[14px] font-medium text-ink">Sitios guardados</span>
               <span class="block text-[12px] text-ink-3"
                 >{{ saved.count() }} sitios en este dispositivo o cuenta.</span
               >
             </span>
-            <app-icon name="chevron_right" [size]="20" class="text-ink-3" />
+            <app-icon name="chevron_right" [size]="18" class="text-ink-3" />
           </a>
         </section>
 
         <section class="rounded-2xl bg-surface shadow-e1">
           <h2
-            class="border-b border-line px-4 py-3 text-[13px] font-bold uppercase tracking-wide text-ink-3"
+            class="border-b border-line px-4 py-3 text-[13px] font-semibold text-ink-3"
           >
             Acerca de
           </h2>

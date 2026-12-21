@@ -6,27 +6,29 @@ escritorio se amplía sin alterar esa base.
 
 ## Tokens
 
-| Token Compose                         | Web                                          |
-| ------------------------------------- | -------------------------------------------- |
-| `AppColors.Light.surface` `#FFFFFF`   | `--ap-surface`                               |
-| `surfaceVariant` `#F5F5F5`            | `--ap-surface-variant`                       |
-| `background` `#FAFAFA`                | `--ap-background`                            |
-| `textPrimary` `#1F1F1F`               | `--ap-ink`                                   |
-| `textSecondary` `#5C5C5C`             | `--ap-ink-2`                                 |
-| `textTertiary` `#6E6E6E`              | `--ap-ink-3`                                 |
-| `primary` `#6200EE` / dark `#BB86FC`  | `--ap-primary`                               |
-| `success` `#157347` / dark `#69F0AE`  | `--ap-success`                               |
-| `warning` `#A34600` / dark `#FFB74D`  | `--ap-warning`                               |
-| `secondary` `#00796B` / dark `#03DAC6` | `--ap-secondary`                            |
-| `AccessibilityColors.*`               | `--ap-access-*`                              |
-| Radio tarjetas 16–20, sheet 24, ficha 24 | `rounded-2xl` / `rounded-3xl`             |
-| Altura botones 48–52/56, opciones 56  | `min-h-12` / `min-h-14`                      |
-| Tipografía Roboto                     | `@fontsource/roboto`                         |
-| Iconos Material                       | `material-icons` (misma familia que Compose) |
+| Token Compose                                                   | Web                                            |
+| --------------------------------------------------------------- | ---------------------------------------------- |
+| `AppColors.Light.surface` `#FFFFFF`                             | `--ap-surface`                                 |
+| `surfaceVariant` `#ECEFF4`                                      | `--ap-surface-variant`                         |
+| `background` `#F5F7FA`                                          | `--ap-background`                              |
+| `textPrimary` `#111827` / dark `#EEF0F5`                        | `--ap-ink`                                     |
+| `textSecondary` `#4B5565` / dark `#A3A9B8`                      | `--ap-ink-2`                                   |
+| `textTertiary` `#5C687C` / dark `#838CA4`                       | `--ap-ink-3`                                   |
+| `primary` `#1D4ED8` / dark `#7EA2FF`                            | `--ap-primary`                                 |
+| `primaryVariant` `#1E40AF` / dark `#5B82F0`                     | `--ap-primary-variant`                         |
+| `success` `#157347` / dark `#5FD39A`                            | `--ap-success`                                 |
+| `warning` `#A34600` / dark `#E8B15C`                            | `--ap-warning`                                 |
+| `secondary` `#0F766E` / dark `#5EC8BD`                          | `--ap-secondary`                               |
+| `AccessibilityColors.*` (semáforo)                              | `--ap-access-*`                                |
+| Radio tarjetas 12–16, sheet 16–20                               | `rounded-xl` / `rounded-2xl`                   |
+| Altura botones 40–44, acciones táctiles 48                      | `h-10` / `h-12`                                |
+| Tipografía sans del sistema (400/500/600)                       | Instrument Sans + Geist Mono                   |
+| Iconos vectoriales Material 3                                   | Lucide (mismo trazo 1.5) vía `<app-icon>`      |
 
 Los valores de `textSecondary`, `textTertiary` y de los estados incluyen las
 correcciones WCAG AA (auditoría móvil + revisión de colorimetría del
-2026-12-18). La tabla completa y las reglas de contraste están en
+2026-12-18) y la dirección visual «mapa y señalética» del 2026-12-21 (rampa fría
+tipo tinta + azul señal). La tabla completa y las reglas de contraste están en
 [`../../docs/REGLAS_UI.md`](../../docs/REGLAS_UI.md).
 
 ## Estados de carga

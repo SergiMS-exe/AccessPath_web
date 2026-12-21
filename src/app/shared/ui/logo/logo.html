@@ -1,0 +1,67 @@
+<span class="inline-flex items-center gap-2.5 align-middle">
+  <svg
+    [attr.width]="markSize()"
+    [attr.height]="markSize()"
+    viewBox="0 0 48 44"
+    fill="none"
+    aria-hidden="true"
+    class="flex-none overflow-visible"
+  >
+    <!-- Camino: linea de ruta punteada que sale del suelo y sigue hacia delante -->
+    <path
+      d="M3 39.5C11.5 39.5 13 34.5 22.5 34.5C32 34.5 35 29.5 43.5 22"
+      stroke="var(--ap-primary)"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-dasharray="0.1 5"
+    />
+    <circle cx="3" cy="39.5" r="2.2" fill="var(--ap-primary)" />
+    <circle
+      cx="43.5"
+      cy="22"
+      r="2.8"
+      [attr.fill]="plate()"
+      stroke="var(--ap-primary)"
+      stroke-width="2"
+    />
+    <!-- Persona en silla de ruedas, de perfil mirando hacia el camino -->
+    <g
+      [attr.stroke]="ink()"
+      [attr.fill]="ink()"
+      stroke-width="2.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <circle cx="26" cy="7.2" r="3.3" stroke="none" />
+      <path d="M24.6 12.4 22.4 22.6" fill="none" />
+      <path d="M22.4 22.6H32.4L34.6 29.4H38.6" fill="none" />
+      <path d="M24.4 16.2 30.2 16.6" fill="none" />
+      <path d="M21.2 12.8 18.2 10.8" fill="none" />
+    </g>
+    <circle
+      cx="19.5"
+      cy="26.5"
+      r="7.3"
+      stroke="var(--ap-primary)"
+      stroke-width="2.3"
+      [attr.fill]="plate()"
+    />
+    <circle cx="19.5" cy="26.5" r="2" fill="var(--ap-primary)" />
+    <circle
+      cx="34.2"
+      cy="31.4"
+      r="2.2"
+      stroke="var(--ap-ink)"
+      stroke-width="1.8"
+      [attr.fill]="plate()"
+    />
+  </svg>
+  @if (wordmark()) {
+    <span
+      class="font-semibold leading-none tracking-[-0.015em]"
+      [class]="onInk() ? 'text-canvas' : 'text-ink'"
+      [style.font-size.px]="wordSize()"
+      >AccessPath</span
+    >
+  }
+</span>

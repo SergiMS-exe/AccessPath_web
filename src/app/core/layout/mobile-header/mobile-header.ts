@@ -23,7 +23,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
           aria-label="Volver"
           (click)="goBack()"
         >
-          <app-icon name="arrow_back" [size]="24" />
+          <app-icon name="arrow_back" [size]="20" />
         </button>
       } @else {
         <button
@@ -32,12 +32,12 @@ import { Icon } from '../../../shared/ui/icon/icon';
           aria-label="Abrir menú"
           (click)="drawer.show()"
         >
-          <app-icon name="menu" [size]="24" />
+          <app-icon name="menu" [size]="20" />
         </button>
       }
 
       <div class="min-w-0 flex-1">
-        <h1 class="truncate text-[20px] font-bold leading-tight text-ink">{{ title() }}</h1>
+        <h1 class="truncate text-[20px] font-semibold leading-tight text-ink">{{ title() }}</h1>
         @if (subtitle()) {
           <p class="truncate text-[11px] text-ink-3">{{ subtitle() }}</p>
         }

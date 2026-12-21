@@ -9,7 +9,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span
-      class="inline-flex items-center gap-1.5 rounded-lg bg-primary/12 px-2 py-1 text-[11px] font-medium text-primary"
+      class="inline-flex items-center gap-1.5 rounded-lg bg-surface-variant px-2 py-1 text-[11px] font-medium text-ink-2"
     >
       <app-icon [name]="meta().icon" [size]="14" />
       {{ meta().label }}

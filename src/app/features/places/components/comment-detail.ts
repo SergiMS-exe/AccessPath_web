@@ -20,9 +20,9 @@ import { Icon } from '../../../shared/ui/icon/icon';
           aria-label="Volver a valorar"
           (click)="back.emit()"
         >
-          <app-icon name="arrow_back" [size]="24" />
+          <app-icon name="arrow_back" [size]="20" />
         </button>
-        <h1 class="min-w-0 flex-1 truncate text-[20px] font-bold text-ink">
+        <h1 class="min-w-0 flex-1 truncate text-[20px] font-semibold text-ink">
           Comentario (opcional)
         </h1>
       </header>
@@ -86,7 +86,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
 
         <button
           type="button"
-          class="min-h-14 w-full rounded-xl text-[14px] font-semibold text-primary hover:bg-primary/6 disabled:opacity-50"
+          class="min-h-14 w-full rounded-xl text-[14px] font-semibold text-primary hover:bg-surface-variant disabled:opacity-50"
           [disabled]="saving()"
           (click)="back.emit()"
         >

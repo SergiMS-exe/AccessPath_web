@@ -59,11 +59,11 @@ import { PhotoPlaceholder } from './photo-placeholder';
           }
           <button
             type="button"
-            class="flex size-[84px] flex-none flex-col items-center justify-center gap-1 rounded-[14px] border border-dashed border-primary/60 bg-surface-variant px-1 text-primary transition-colors hover:bg-primary/6"
+            class="flex size-[84px] flex-none flex-col items-center justify-center gap-1 rounded-[14px] border border-dashed border-primary/60 bg-surface-variant px-1 text-primary transition-colors hover:bg-surface-variant"
             aria-label="Añadir una foto"
             (click)="addPhoto.emit()"
           >
-            <app-icon name="photo_camera" [size]="22" />
+            <app-icon name="photo_camera" [size]="18" />
             <span class="text-center text-[10px] font-semibold leading-tight">Añadir foto</span>
           </button>
         </div>

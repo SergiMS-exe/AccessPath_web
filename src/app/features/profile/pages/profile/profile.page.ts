@@ -28,7 +28,7 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
       [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
     >
       <header class="mb-5 hidden lg:block">
-        <h1 class="text-[28px] font-bold tracking-tight text-ink">Mi perfil de accesibilidad</h1>
+        <h1 class="text-[28px] font-semibold tracking-tight text-ink">Mi perfil de accesibilidad</h1>
         <p class="mt-1 text-[14px] text-ink-2">
           Opcional. Nos ayuda a preguntarte primero lo que más te afecta.
         </p>
@@ -82,13 +82,13 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
           </p>
         </div>
 
-        <h2 class="mt-5 text-[16px] font-bold text-ink">Mis necesidades</h2>
+        <h2 class="mt-5 text-[16px] font-semibold text-ink">Mis necesidades</h2>
 
         <div class="mt-3 flex flex-col gap-2.5" role="group" aria-label="Mis necesidades">
           @for (need of needs; track need.key) {
             <button
               type="button"
-              class="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-left shadow-e1 transition-colors"
+              class="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-left transition-colors"
               [class]="
                 store.selectedNeeds().has(need.key)
                   ? 'bg-primary/12 text-primary'
@@ -108,7 +108,7 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
                 }}</span>
               </span>
               @if (store.selectedNeeds().has(need.key)) {
-                <app-icon name="check" [size]="22" label="Seleccionado" />
+                <app-icon name="check" [size]="18" label="Seleccionado" />
               }
             </button>
           }

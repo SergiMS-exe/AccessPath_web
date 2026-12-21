@@ -50,6 +50,7 @@ export class MapCanvas {
   readonly placeClick = output<Place>();
   readonly mapClick = output<void>();
   readonly boundsChange = output<MapBounds>();
+  readonly zoomChange = output<number>();
 
   private readonly initialized = signal(false);
   private map: L.Map | null = null;
@@ -110,6 +111,11 @@ export class MapCanvas {
     // justo cuando queremos cerrar la ficha del lugar seleccionado.
     this.map.on('click', () => this.mapClick.emit());
     this.map.on('moveend', () => this.emitBounds());
+    this.map.on('zoomend', () => {
+      if (this.map) {
+        this.zoomChange.emit(this.map.getZoom());
+      }
+    });
     this.map.whenReady(() => {
       this.initialized.set(true);
       this.renderMarkers(this.places());

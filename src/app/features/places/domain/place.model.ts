@@ -34,7 +34,7 @@ export type PlaceCategory =
 
 export interface PlaceCategoryMeta {
   readonly label: string;
-  /** Nombre del icono en `material-icons`. */
+  /** Nombre lógico del icono (se traduce al set Lucide en `<app-icon>`). */
   readonly icon: string;
 }
 

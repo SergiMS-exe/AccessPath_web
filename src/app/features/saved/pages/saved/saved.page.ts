@@ -40,7 +40,7 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
       @if (canCreate()) {
         <button
           type="button"
-          class="grid size-11 place-items-center rounded-full text-primary hover:bg-primary/8"
+          class="grid size-11 place-items-center rounded-full text-primary hover:bg-surface-variant"
           aria-label="Nueva colección"
           (click)="showCreate.set(true)"
         >
@@ -56,7 +56,7 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
       <!-- Cabecera escritorio -->
       <header class="mb-6 hidden items-end justify-between gap-4 lg:flex">
         <div>
-          <h1 class="text-[28px] font-bold tracking-tight text-ink">Sitios guardados</h1>
+          <h1 class="text-[28px] font-semibold tracking-tight text-ink">Sitios guardados</h1>
           <p class="mt-1 text-[14px] text-ink-2">
             Tus lugares de confianza para volver cuando los necesites.
           </p>
@@ -165,11 +165,11 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
           @for (place of store.places(); track place.id) {
             <li>
               <article
-                class="group flex h-full flex-col rounded-2xl bg-surface p-4 shadow-e1 transition-shadow hover:shadow-e2"
+                class="group flex h-full flex-col rounded-2xl bg-surface p-4 transition-colors hover:bg-surface-variant"
               >
                 <div class="flex items-start gap-3">
                   <span
-                    class="grid size-11 flex-none place-items-center rounded-xl bg-primary/10 text-primary"
+                    class="grid size-11 flex-none place-items-center rounded-xl bg-surface-variant text-ink-2"
                     aria-hidden="true"
                   >
                     <app-icon [name]="categoryIcon(place)" [size]="23" />
@@ -184,11 +184,11 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
                   </div>
                   <button
                     type="button"
-                    class="grid size-9 flex-none place-items-center rounded-full text-primary hover:bg-primary/8"
+                    class="grid size-9 flex-none place-items-center rounded-full text-primary hover:bg-surface-variant"
                     [attr.aria-label]="'Quitar ' + place.name + ' de guardados'"
                     (click)="remove(place)"
                   >
-                    <app-icon name="bookmark" [size]="21" />
+                    <app-icon name="bookmark" [size]="18" />
                   </button>
                 </div>
 
@@ -201,7 +201,7 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
                 <div class="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
                   <a
                     [routerLink]="['/lugares', place.id]"
-                    class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-primary hover:bg-primary/6"
+                    class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-primary hover:bg-surface-variant"
                   >
                     Ver detalle
                     <app-icon name="arrow_forward" [size]="16" />

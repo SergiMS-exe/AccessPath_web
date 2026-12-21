@@ -62,9 +62,9 @@ const COLLAPSED_THRESHOLD = 4;
           aria-label="Volver"
           (click)="back()"
         >
-          <app-icon name="arrow_back" [size]="24" />
+          <app-icon name="arrow_back" [size]="20" />
         </button>
-        <h1 class="min-w-0 flex-1 truncate text-[20px] font-bold text-ink">{{ title() }}</h1>
+        <h1 class="min-w-0 flex-1 truncate text-[20px] font-semibold text-ink">{{ title() }}</h1>
         <button
           type="button"
           class="grid size-11 flex-none place-items-center rounded-full"
@@ -74,7 +74,7 @@ const COLLAPSED_THRESHOLD = 4;
           [attr.aria-pressed]="saved()"
           (click)="toggleSaved()"
         >
-          <app-icon [name]="saved() ? 'bookmark' : 'bookmark_border'" [size]="24" />
+          <app-icon [name]="saved() ? 'bookmark' : 'bookmark_border'" [size]="20" />
         </button>
       </header>
 
@@ -95,7 +95,7 @@ const COLLAPSED_THRESHOLD = 4;
             class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-4 text-[13px] font-semibold transition-colors"
             [class]="
               saved()
-                ? 'border-primary/40 bg-primary/10 text-primary'
+                ? 'border-primary/40 bg-surface-variant text-ink-2'
                 : 'border-line text-ink-2 hover:bg-surface-variant'
             "
             [attr.aria-pressed]="saved()"
@@ -200,13 +200,13 @@ const COLLAPSED_THRESHOLD = 4;
                 <app-category-chip [category]="category()" />
                 @if (store.demoMode()) {
                   <span
-                    class="rounded-full bg-warning/15 px-2.5 py-1 text-[10px] font-bold uppercase text-warning"
+                    class="font-mono text-[11px] text-warning"
                   >
                     Datos de ejemplo
                   </span>
                 }
               </div>
-              <h1 class="mt-2 text-[30px] font-bold leading-tight tracking-tight text-ink">
+              <h1 class="mt-2 text-[30px] font-semibold leading-tight tracking-tight text-ink">
                 {{ place.name }}
               </h1>
             </div>
@@ -265,7 +265,7 @@ const COLLAPSED_THRESHOLD = 4;
                 @if (collapsible()) {
                   <button
                     type="button"
-                    class="mt-1 min-h-10 w-full rounded-lg text-[13px] font-semibold text-primary hover:bg-primary/6"
+                    class="mt-1 min-h-10 w-full rounded-lg text-[13px] font-semibold text-primary hover:bg-surface-variant"
                     (click)="expanded.set(!expanded())"
                   >
                     {{ expanded() ? 'Ver menos' : 'Ver más (' + hiddenCount() + ')' }}
@@ -335,7 +335,7 @@ const COLLAPSED_THRESHOLD = 4;
             </div>
 
             <section class="mt-6" aria-labelledby="submissions-title">
-              <h2 id="submissions-title" class="text-[16px] font-bold text-ink">
+              <h2 id="submissions-title" class="text-[16px] font-semibold text-ink">
                 Qué cuenta la gente
                 @if (submissions().length > 0) {
                   ({{ submissions().length }})
@@ -388,12 +388,12 @@ const COLLAPSED_THRESHOLD = 4;
                 } @else {
                   <button
                     type="button"
-                    class="flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 text-left shadow-e1 transition-shadow hover:shadow-e2"
+                    class="flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-variant"
                     aria-label="Añadir un comentario"
                     (click)="contributeTo('comentario')"
                   >
                     <span
-                      class="grid size-10 flex-none place-items-center rounded-xl bg-primary/10 text-primary"
+                      class="grid size-10 flex-none place-items-center rounded-xl bg-surface-variant text-ink-2"
                     >
                       <app-icon name="edit" [size]="20" />
                     </span>

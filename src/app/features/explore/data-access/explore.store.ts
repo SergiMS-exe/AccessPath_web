@@ -199,6 +199,12 @@ export class ExploreStore {
     this._zoom.update((zoom) => Math.max(5, zoom - 1));
   }
 
+  onZoomChange(zoom: number): void {
+    if (Number.isFinite(zoom)) {
+      this._zoom.set(zoom);
+    }
+  }
+
   select(place: Place): void {
     this._selectedPlace.set(place);
   }
@@ -211,8 +217,14 @@ export class ExploreStore {
     this._mapCenter.set({ latitude: place.latitude, longitude: place.longitude });
   }
 
-  selectFromSearch(place: Place): void {
+  /** Centra el mapa en el lugar y acerca lo suficiente para leer su entorno. */
+  focusOn(place: Pick<Place, 'latitude' | 'longitude'>): void {
     this.centerOn(place);
+    this._zoom.update((zoom) => Math.max(zoom, 17));
+  }
+
+  selectFromSearch(place: Place): void {
+    this.focusOn(place);
     this._filter.update((filter) => ({ ...filter, query: '' }));
   }
 
@@ -221,7 +233,7 @@ export class ExploreStore {
       places.some((item) => item.id === place.id) ? places : [...places, place],
     );
     this._demoMode.set(false);
-    this.centerOn(place);
+    this.focusOn(place);
     this._filter.update((filter) => ({ ...filter, query: '' }));
   }
 

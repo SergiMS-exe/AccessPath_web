@@ -56,11 +56,11 @@ export class Button {
       lg: 'min-h-14 px-5 text-[15px]',
     };
     const variants: Record<ButtonVariant, string> = {
-      filled: 'bg-primary text-on-primary shadow-e1 hover:brightness-110',
-      outlined: 'border border-line text-primary bg-transparent hover:bg-primary/6',
-      text: 'text-primary bg-transparent hover:bg-primary/6 px-3',
-      surface: 'bg-surface text-ink border border-line shadow-e1 hover:bg-surface-variant',
-      danger: 'bg-error text-white shadow-e1 hover:brightness-110',
+      filled: 'bg-primary text-on-primary hover:bg-primary-variant',
+      outlined: 'border border-line text-primary bg-transparent hover:bg-surface-variant',
+      text: 'text-primary bg-transparent hover:bg-surface-variant px-3',
+      surface: 'bg-surface text-ink border border-line hover:bg-surface-variant',
+      danger: 'bg-error text-white hover:bg-primary-variant',
     };
     const radius: Record<'md' | 'lg' | 'full', string> = {
       md: 'rounded-xl',

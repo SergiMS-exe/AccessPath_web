@@ -27,7 +27,7 @@ import { Icon } from '../icon/icon';
         ></div>
 
         <div
-          class="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-canvas shadow-e3 animate-sheet-in sm:max-h-[85dvh] sm:max-w-lg sm:rounded-3xl sm:animate-page-up"
+          class="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-canvas shadow-e3 animate-sheet-in sm:max-h-[85dvh] sm:max-w-lg sm:rounded-2xl sm:animate-page-up"
           role="dialog"
           aria-modal="true"
           tabindex="-1"
@@ -36,7 +36,7 @@ import { Icon } from '../icon/icon';
         >
           <div class="flex items-start justify-between gap-4 px-5 pt-3 sm:pt-4">
             <div class="min-w-0 pt-2">
-              <h2 class="text-[17px] font-bold leading-tight text-ink">{{ title() }}</h2>
+              <h2 class="text-[17px] font-semibold leading-tight text-ink">{{ title() }}</h2>
               @if (subtitle()) {
                 <p class="mt-1 text-[12px] text-ink-3">{{ subtitle() }}</p>
               }
@@ -47,7 +47,7 @@ import { Icon } from '../icon/icon';
               aria-label="Cerrar"
               (click)="dismiss.emit()"
             >
-              <app-icon name="close" [size]="22" />
+              <app-icon name="close" [size]="18" />
             </button>
           </div>
 

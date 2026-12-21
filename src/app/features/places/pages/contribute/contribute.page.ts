@@ -59,7 +59,7 @@ type ContributeView = 'rating' | 'comment' | 'photo';
             <!-- Cabecera -->
             <header class="flex items-center gap-3 py-2">
               <div class="min-w-0 flex-1">
-                <h1 class="truncate text-[20px] font-bold text-ink">{{ placeName() }}</h1>
+                <h1 class="truncate text-[20px] font-semibold text-ink">{{ placeName() }}</h1>
                 @if (store.answeredCount() > 0) {
                   <p class="text-[12px] text-ink-3">
                     {{ store.answeredCount() }}
@@ -75,7 +75,7 @@ type ContributeView = 'rating' | 'comment' | 'photo';
                 aria-label="Salir"
                 (click)="close()"
               >
-                <app-icon name="close" [size]="24" />
+                <app-icon name="close" [size]="20" />
               </button>
             </header>
 
@@ -105,7 +105,7 @@ type ContributeView = 'rating' | 'comment' | 'photo';
                 </div>
                 <button
                   type="button"
-                  class="inline-flex min-h-10 flex-none items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-primary hover:bg-primary/6 disabled:opacity-50"
+                  class="inline-flex min-h-10 flex-none items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-primary hover:bg-surface-variant disabled:opacity-50"
                   [disabled]="store.saving()"
                   (click)="store.undo()"
                 >
@@ -154,7 +154,7 @@ type ContributeView = 'rating' | 'comment' | 'photo';
                 </div>
               } @else if (store.question()?.criterion; as criterion) {
                 <div class="flex flex-col gap-4">
-                  <h2 class="py-2 text-[26px] font-bold leading-tight tracking-tight text-ink">
+                  <h2 class="py-2 text-[26px] font-semibold leading-tight tracking-tight text-ink">
                     {{ criterion.prompt }}
                   </h2>
 
@@ -162,7 +162,7 @@ type ContributeView = 'rating' | 'comment' | 'photo';
                     @for (option of store.question()?.options ?? []; track option.id) {
                       <button
                         type="button"
-                        class="min-h-14 w-full rounded-2xl px-5 text-[15px] font-medium shadow-e1 transition-transform active:scale-[0.99] disabled:opacity-60"
+                        class="min-h-14 w-full rounded-2xl px-5 text-[15px] font-medium transition-transform active:scale-[0.99] disabled:opacity-60"
                         [class]="
                           option.isUnsure
                             ? 'bg-surface-variant text-ink-2'
@@ -185,7 +185,7 @@ type ContributeView = 'rating' | 'comment' | 'photo';
               </h2>
               <button
                 type="button"
-                class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line px-5 text-[15px] font-semibold transition-colors hover:bg-primary/6"
+                class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line px-5 text-[15px] font-semibold transition-colors hover:bg-surface-variant"
                 [class]="store.commentSaved() ? 'text-success' : 'text-primary'"
                 (click)="openDetail('comment')"
               >
@@ -198,7 +198,7 @@ type ContributeView = 'rating' | 'comment' | 'photo';
               </button>
               <button
                 type="button"
-                class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line px-5 text-[15px] font-semibold transition-colors hover:bg-primary/6"
+                class="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line px-5 text-[15px] font-semibold transition-colors hover:bg-surface-variant"
                 [class]="store.photoSaved() ? 'text-success' : 'text-primary'"
                 (click)="openDetail('photo')"
               >

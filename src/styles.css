@@ -6,33 +6,33 @@
    AccessPath design tokens — portados 1:1 desde `ui/theme/Theme.kt`
    ========================================================================== */
 
-/* Tokens semánticos (revisión de colorimetría WCAG AA):
-   - ink-2 sobre surface/bg >= 6.1:1; ink-3 >= 4.68:1 en los tres fondos claros.
-   - success/warning/error como texto/icono >= 5.8:1 sobre surface y bg.
-   - access-yellow #b34700: 5.02:1 sobre su fondo y 5.50:1 con texto blanco.
-   - Los estados nunca dependen solo del color: siempre llevan texto/icono. */
+/* Tokens semánticos — dirección "mapa y señalética":
+   - Rampa fría tipo tinta (papel claro / noche azulada) para superficies y texto.
+   - Un solo acento: azul señal #1d4ed8 (oscuro #7ea2ff) para acción, selección y firma.
+   - El semáforo por dimensión (verde/ámbar/rojo/gris) se reserva para el estado real.
+   - Contrastes AA comprobados: ink-2 >= 7:1; ink-3 >= 4.6:1 en claro y >= 4.9:1 en oscuro. */
 :root {
-  --ap-background: #fafafa;
+  --ap-background: #f5f7fa;
   --ap-surface: #ffffff;
-  --ap-surface-variant: #f5f5f5;
-  --ap-line: #e4e4e4;
-  --ap-line-strong: #757575;
+  --ap-surface-variant: #eceff4;
+  --ap-line: #d8dee8;
+  --ap-line-strong: #78859a;
 
-  --ap-ink: #1f1f1f;
-  --ap-ink-2: #5c5c5c;
-  --ap-ink-3: #6e6e6e;
+  --ap-ink: #111827;
+  --ap-ink-2: #4b5565;
+  --ap-ink-3: #5c687c;
 
-  --ap-primary: #6200ee;
-  --ap-primary-variant: #3700b3;
+  --ap-primary: #1d4ed8;
+  --ap-primary-variant: #1e40af;
   --ap-on-primary: #ffffff;
-  --ap-secondary: #00796b;
+  --ap-secondary: #0f766e;
   --ap-success: #157347;
   --ap-warning: #a34600;
   --ap-error: #b00020;
   --ap-error-container: #fdecea;
   --ap-on-error-container: #8c1d18;
-  --ap-icon: #1f1f1f;
-  --ap-star: #ffc107;
+  --ap-icon: #111827;
+  --ap-star: #b45309;
 
   --ap-access-green: #1b5e20;
   --ap-access-green-bg: #e8f5e9;
@@ -40,36 +40,37 @@
   --ap-access-yellow-bg: #fff3e0;
   --ap-access-red: #c62828;
   --ap-access-red-bg: #ffebee;
-  --ap-access-grey: #616161;
-  --ap-access-grey-bg: #f5f5f5;
+  --ap-access-grey: #526071;
+  --ap-access-grey-bg: #eef1f5;
 
-  --ap-scrim: rgb(0 0 0 / 45%);
-  --ap-shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
-  --ap-shadow-2: 0 8px 24px rgb(16 24 40 / 8%), 0 2px 6px rgb(16 24 40 / 6%);
-  --ap-shadow-3: 0 24px 60px rgb(16 24 40 / 18%), 0 4px 12px rgb(16 24 40 / 8%);
+  --ap-scrim: rgb(11 13 20 / 45%);
+  --ap-shadow-1: 0 1px 2px rgb(17 24 39 / 5%);
+  --ap-shadow-2: 0 6px 18px rgb(17 24 39 / 7%);
+  --ap-shadow-3: 0 18px 44px rgb(17 24 39 / 12%);
 }
 
 .dark {
-  --ap-background: #121212;
-  --ap-surface: #1e1e1e;
-  --ap-surface-variant: #2d2d2d;
-  --ap-line: #3d3d3d;
-  --ap-line-strong: #5a5a5a;
+  --ap-background: #0b0d14;
+  --ap-surface: #11141c;
+  --ap-surface-variant: #1a1e28;
+  --ap-line: #262b36;
+  --ap-line-strong: #4b5565;
 
-  --ap-ink: #e1e1e1;
-  --ap-ink-2: #b0b0b0;
-  --ap-ink-3: #a0a0a0;
+  --ap-ink: #eef0f5;
+  --ap-ink-2: #a3a9b8;
+  --ap-ink-3: #838ca4;
 
-  --ap-primary: #bb86fc;
-  --ap-primary-variant: #3700b3;
-  --ap-on-primary: #000000;
-  --ap-success: #69f0ae;
-  --ap-warning: #ffb74d;
-  --ap-error: #cf6679;
-  --ap-error-container: #3d141c;
+  --ap-primary: #7ea2ff;
+  --ap-primary-variant: #5b82f0;
+  --ap-on-primary: #0b1020;
+  --ap-secondary: #5ec8bd;
+  --ap-success: #5fd39a;
+  --ap-warning: #e8b15c;
+  --ap-error: #f08080;
+  --ap-error-container: #3a1a1f;
   --ap-on-error-container: #ffb4ab;
-  --ap-icon: #e1e1e1;
-  --ap-star: #ffd54f;
+  --ap-icon: #eef0f5;
+  --ap-star: #e8b15c;
 
   --ap-access-green: #81c784;
   --ap-access-green-bg: #1b3d1f;
@@ -77,13 +78,13 @@
   --ap-access-yellow-bg: #4a2800;
   --ap-access-red: #e57373;
   --ap-access-red-bg: #4a1c1c;
-  --ap-access-grey: #bdbdbd;
-  --ap-access-grey-bg: #424242;
+  --ap-access-grey: #a3adbd;
+  --ap-access-grey-bg: #232834;
 
   --ap-scrim: rgb(0 0 0 / 60%);
-  --ap-shadow-1: 0 1px 2px rgb(0 0 0 / 40%);
-  --ap-shadow-2: 0 8px 24px rgb(0 0 0 / 45%);
-  --ap-shadow-3: 0 24px 60px rgb(0 0 0 / 60%);
+  --ap-shadow-1: 0 1px 0 rgb(255 255 255 / 4%);
+  --ap-shadow-2: 0 8px 24px rgb(0 0 0 / 35%);
+  --ap-shadow-3: 0 24px 56px rgb(0 0 0 / 50%);
 }
 
 @theme inline {
@@ -118,7 +119,8 @@
   --color-access-grey: var(--ap-access-grey);
   --color-access-grey-bg: var(--ap-access-grey-bg);
 
-  --font-sans: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --container-page: 88rem;
 
@@ -149,12 +151,13 @@ body {
   background: var(--ap-background);
   color: var(--ap-ink);
   font-family:
-    'Roboto',
+    'Instrument Sans',
     ui-sans-serif,
     system-ui,
     -apple-system,
     'Segoe UI',
     sans-serif;
+  font-feature-settings: 'ss01' on;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overscroll-behavior-y: none;
@@ -182,12 +185,9 @@ button:disabled {
   background: color-mix(in srgb, var(--ap-primary) 26%, transparent);
 }
 
-/* Material icons vienen de `material-icons` (mismas familias que Compose). */
-.material-icons {
-  font-size: inherit;
-  line-height: 1;
-  vertical-align: middle;
-  user-select: none;
+/* Mesetas numéricas y meta en mono con cifras tabulares. */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Scroll fino para paneles de escritorio. */
@@ -355,12 +355,12 @@ button:disabled {
 }
 
 .sheet-enter {
-  animation: ap-sheet-enter 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: ap-sheet-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
 .sheet-leave {
-  animation: ap-sheet-leave 220ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: ap-sheet-leave 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
@@ -405,11 +405,11 @@ button:disabled {
 }
 
 .animate-sheet-in {
-  animation: ap-sheet-in 280ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: ap-sheet-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-drawer-in {
-  animation: ap-drawer-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: ap-drawer-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-fade-in {
@@ -417,7 +417,7 @@ button:disabled {
 }
 
 .animate-page-up {
-  animation: ap-page-up 240ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: ap-page-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-slide-in-right {

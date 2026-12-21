@@ -13,7 +13,7 @@ import { PhotoPlaceholder } from './photo-placeholder';
     <article class="rounded-2xl bg-surface p-4 shadow-e1">
       <header class="flex items-center gap-3">
         <span
-          class="grid size-10 flex-none place-items-center rounded-full bg-primary/15 text-[16px] font-bold text-primary"
+          class="grid size-10 flex-none place-items-center rounded-full bg-primary/15 text-[16px] font-semibold text-primary"
           aria-hidden="true"
         >
           {{ submission().authorName.slice(0, 1).toUpperCase() }}

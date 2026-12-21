@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 
 import { ThemeService } from '../../../core/config/theme.service';
+import { Icon } from '../../../shared/ui/icon/icon';
 
 /**
  * Placeholder visual de foto: degradado determinista derivado del seed, igual
@@ -9,6 +10,7 @@ import { ThemeService } from '../../../core/config/theme.service';
  */
 @Component({
   selector: 'app-photo-placeholder',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="relative h-full w-full overflow-hidden" [style.background]="gradient()">
@@ -21,8 +23,8 @@ import { ThemeService } from '../../../core/config/theme.service';
           (error)="failed.set(true)"
         />
       } @else {
-        <span class="absolute inset-0 grid place-items-center text-white/55">
-          <span class="material-icons" style="font-size: 36px" aria-hidden="true">image</span>
+        <span class="absolute inset-0 grid place-items-center text-white/60">
+          <app-icon name="image" [size]="32" />
         </span>
       }
     </div>

@@ -27,7 +27,7 @@ import {
     >
       <div class="flex flex-col gap-2.5">
         @if (userNeeds().length > 0 && relevant().length > 0) {
-          <p class="text-[12px] font-bold uppercase tracking-wide text-primary">Para ti</p>
+          <p class="text-[12px] font-semibold text-primary">Para ti</p>
         }
 
         @for (dimension of relevant(); track dimension.dimensionId) {
@@ -38,13 +38,13 @@ import {
           @if (!showOthers()) {
             <button
               type="button"
-              class="min-h-12 w-full rounded-xl text-[14px] font-semibold text-primary transition-colors hover:bg-primary/6"
+              class="min-h-12 w-full rounded-xl text-[14px] font-semibold text-primary transition-colors hover:bg-surface-variant"
               (click)="showOthers.set(true)"
             >
               Ver el resto ({{ others().length }})
             </button>
           } @else {
-            <p class="mt-2 text-[12px] font-bold uppercase tracking-wide text-ink-2">
+            <p class="mt-2 text-[12px] font-semibold text-ink-2">
               Resto de dimensiones
             </p>
             @for (dimension of others(); track dimension.dimensionId) {
@@ -89,7 +89,7 @@ import {
           </span>
           <app-icon
             [name]="expanded().has(dimension.dimensionId) ? 'expand_less' : 'expand_more'"
-            [size]="22"
+            [size]="18"
             class="text-icon"
           />
         </button>
