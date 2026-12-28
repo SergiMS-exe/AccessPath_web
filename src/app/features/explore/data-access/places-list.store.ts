@@ -1,0 +1,240 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+
+import { AuthStore } from '../../../core/auth/auth.store';
+import { apiErrorMessage } from '../../../core/http/api-error';
+import {
+  DEMO_PLACES,
+  FitStore,
+  NO_SERVER_FILTERS,
+  PlacesHttp,
+  type Place,
+  type ServerFilters,
+} from '../../places';
+
+const PAGE_SIZE = 20;
+
+/**
+ * Estado de la pantalla de lista: filtros de servidor (criterios, parciales,
+ * confirmados y categorías), búsqueda por texto, paginación y filtro local
+ * «Apto para mí» (los resultados se piden por lotes a /me/fit).
+ */
+@Injectable({ providedIn: 'root' })
+export class PlacesListStore {
+  private readonly auth = inject(AuthStore);
+  private readonly http = inject(PlacesHttp);
+  readonly fit = inject(FitStore);
+
+  private readonly _places = signal<readonly Place[]>([]);
+  private readonly _total = signal(0);
+  private readonly _loading = signal(false);
+  private readonly _loadingMore = signal(false);
+  private readonly _error = signal<string | null>(null);
+  private readonly _query = signal('');
+  private readonly _criteria = signal<ReadonlySet<string>>(new Set());
+  private readonly _includePartial = signal(false);
+  private readonly _confirmedOnly = signal(false);
+  private readonly _categories = signal<ReadonlySet<Place['category']>>(new Set());
+  private readonly _demoMode = signal(false);
+
+  private requestSeq = 0;
+
+  readonly places = this._places.asReadonly();
+  readonly total = this._total.asReadonly();
+  readonly loading = this._loading.asReadonly();
+  readonly loadingMore = this._loadingMore.asReadonly();
+  readonly error = this._error.asReadonly();
+  readonly query = this._query.asReadonly();
+  readonly criteria = this._criteria.asReadonly();
+  readonly includePartial = this._includePartial.asReadonly();
+  readonly confirmedOnly = this._confirmedOnly.asReadonly();
+  readonly categories = this._categories.asReadonly();
+  readonly demoMode = this._demoMode.asReadonly();
+
+  readonly serverFilters = computed<ServerFilters>(() => {
+    const criteria = [...this._criteria()];
+    const categories = [...this._categories()];
+    if (criteria.length === 0 && categories.length === 0) {
+      return NO_SERVER_FILTERS;
+    }
+    return {
+      criteria,
+      includePartial: this._includePartial(),
+      confirmedOnly: this._confirmedOnly(),
+      categories,
+    };
+  });
+
+  readonly visiblePlaces = computed(() =>
+    this._places().filter((place) => this.fit.matches(place.id)),
+  );
+
+  readonly activeFilterCount = computed(
+    () =>
+      this._criteria().size +
+      (this._categories().size > 0 ? 1 : 0) +
+      (this._confirmedOnly() && this._criteria().size > 0 ? 1 : 0) +
+      (this.fit.filterActive() ? 1 : 0),
+  );
+
+  readonly hasMore = computed(
+    () => this._places().length < this._total() && !this._loading() && !this._loadingMore(),
+  );
+
+  /** Filtros iniciales leídos de la URL. */
+  init(filters: ServerFilters, query: string): void {
+    this._criteria.set(new Set(filters.criteria));
+    this._includePartial.set(filters.includePartial);
+    this._confirmedOnly.set(filters.confirmedOnly);
+    this._categories.set(new Set(filters.categories as Place['category'][]));
+    this._query.set(query);
+    void this.load();
+  }
+
+  setQuery(query: string): void {
+    if (this._query() === query) {
+      return;
+    }
+    this._query.set(query);
+    void this.load();
+  }
+
+  setIncludePartial(value: boolean): void {
+    this._includePartial.set(value);
+    void this.load();
+  }
+
+  setConfirmedOnly(value: boolean): void {
+    this._confirmedOnly.set(value);
+    void this.load();
+  }
+
+  toggleCriterion(token: string): void {
+    const next = new Set(this._criteria());
+    if (next.has(token)) {
+      next.delete(token);
+    } else {
+      next.add(token);
+    }
+    this._criteria.set(next);
+    void this.load();
+  }
+
+  toggleCategory(category: Place['category']): void {
+    const next = new Set(this._categories());
+    if (next.has(category)) {
+      next.delete(category);
+    } else {
+      next.add(category);
+    }
+    this._categories.set(next);
+    void this.load();
+  }
+
+  setCategories(categories: ReadonlySet<Place['category']>): void {
+    this._categories.set(new Set(categories));
+    void this.load();
+  }
+
+  clearFilters(): void {
+    this.fit.clearFilter();
+    this._query.set('');
+    this._criteria.set(new Set());
+    this._includePartial.set(false);
+    this._confirmedOnly.set(false);
+    this._categories.set(new Set());
+    void this.load();
+  }
+
+  async load(): Promise<void> {
+    const seq = ++this.requestSeq;
+    this._loading.set(true);
+    this._loadingMore.set(false);
+    this._error.set(null);
+
+    if (this.auth.isDemo()) {
+      const query = this._query().trim().toLowerCase();
+      const categories = this._categories();
+      const filtered = DEMO_PLACES.filter((place) => {
+        if (
+          query &&
+          !place.name.toLowerCase().includes(query) &&
+          !place.address.toLowerCase().includes(query)
+        ) {
+          return false;
+        }
+        return categories.size === 0 || categories.has(place.category);
+      });
+      this._places.set(filtered);
+      this._total.set(filtered.length);
+      this._demoMode.set(true);
+      this._loading.set(false);
+      return;
+    }
+
+    try {
+      const page = await this.http.list({
+        search: this._query(),
+        limit: PAGE_SIZE,
+        offset: 0,
+        filters: this.serverFilters(),
+      });
+      if (seq !== this.requestSeq) {
+        return;
+      }
+      this._places.set(page.places);
+      this._total.set(page.total);
+      this._demoMode.set(false);
+      void this.fit.ensureLoaded(page.places.map((place) => place.id));
+    } catch (error) {
+      if (seq !== this.requestSeq) {
+        return;
+      }
+      this._error.set(apiErrorMessage(error, 'No se pudieron cargar los lugares.'));
+    } finally {
+      if (seq === this.requestSeq) {
+        this._loading.set(false);
+      }
+    }
+  }
+
+  async loadMore(): Promise<void> {
+    if (!this.hasMore() || this._loadingMore() || this._loading()) {
+      return;
+    }
+    if (this.auth.isDemo()) {
+      return;
+    }
+    const seq = this.requestSeq;
+    this._loadingMore.set(true);
+    this._error.set(null);
+    try {
+      const page = await this.http.list({
+        search: this._query(),
+        limit: PAGE_SIZE,
+        offset: this._places().length,
+        filters: this.serverFilters(),
+      });
+      if (seq !== this.requestSeq) {
+        return;
+      }
+      const existing = new Set(this._places().map((place) => place.id));
+      const appended = page.places.filter((place) => !existing.has(place.id));
+      this._places.update((list) => [...list, ...appended]);
+      this._total.set(page.total);
+      void this.fit.ensureLoaded(page.places.map((place) => place.id));
+    } catch (error) {
+      if (seq !== this.requestSeq) {
+        return;
+      }
+      this._error.set(apiErrorMessage(error, 'No se pudieron cargar más lugares.'));
+    } finally {
+      if (seq === this.requestSeq) {
+        this._loadingMore.set(false);
+      }
+    }
+  }
+
+  retry(): Promise<void> {
+    return this.load();
+  }
+}

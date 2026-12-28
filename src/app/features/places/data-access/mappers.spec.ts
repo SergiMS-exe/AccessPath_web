@@ -1,4 +1,10 @@
-import { mapAnswerOption, mapDimension, mapPlaceDetail, mapPlacePins } from './mappers';
+import {
+  mapAnswerOption,
+  mapDimension,
+  mapPlaceDetail,
+  mapPlaceList,
+  mapPlacePins,
+} from './mappers';
 import type { DimensionScoreDto, PlaceDetailDto } from './api.types';
 
 describe('mappers de API a dominio', () => {
@@ -19,6 +25,65 @@ describe('mappers de API a dominio', () => {
     expect(places[0].id).toBe('7');
     expect(places[0].overallState).toBe('green');
     expect(places[0].category).toBe('other');
+  });
+
+  it('conserva la categoría del lugar en pines, listas y sitios guardados', () => {
+    const [pin] = mapPlacePins([
+      {
+        id: 8,
+        name: 'Café',
+        latitude: 40.4,
+        longitude: -3.7,
+        category: 'cafe',
+        overall_state: 'green',
+      },
+    ]);
+    expect(pin.category).toBe('cafe');
+
+    const list = mapPlaceList({
+      places: [
+        {
+          id: 9,
+          code: 'p9',
+          name: 'Museo',
+          latitude: 40.4,
+          longitude: -3.7,
+          category: 'museum',
+        },
+      ],
+      total: 23,
+      limit: 20,
+      offset: 0,
+    });
+    expect(list.places[0].category).toBe('museum');
+    expect(list.total).toBe(23);
+  });
+
+  it('mapea el resumen de respuestas públicas si el servidor lo envía', () => {
+    const dto: PlaceDetailDto = {
+      id: 9,
+      name: 'Café',
+      latitude: 40.4,
+      longitude: -3.7,
+      submissions: [
+        {
+          id: 1,
+          username: 'Marta',
+          answers: [
+            {
+              contribution_id: 3,
+              criterion_id: 4,
+              criterion_key: 'acceso.entrada',
+              answer_option_id: 5,
+              label: 'Sí',
+              outcome: 'favorable',
+            },
+          ],
+        },
+      ],
+    };
+    const detail = mapPlaceDetail(dto);
+    expect(detail.submissions[0].answers?.[0].outcome).toBe('favorable');
   });
 
   it('deriva nContributions de la confianza si el backend no lo envía', () => {

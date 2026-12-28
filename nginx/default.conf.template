@@ -15,7 +15,7 @@ map $uri $uri_class {
     ~^/media/.+-[A-Za-z0-9_-]+\.(woff2?|ttf|otf|svg|png|jpe?g|webp|avif|gif|ico)$       asset;
     ~*\.(png|svg|ico|webmanifest|txt)$                               static;
     ~^/(auth|perfil|ajustes|guardados|mis-valoraciones|moderacion|recuperar-contrasena|restablecer-contrasena|verificar-email)(/|$)   private;
-    ~^/lugares/[^/]+/valorar                                         private;
+    ~^/lugares/[^/]+/(valorar|experiencia)                           private;
     ~^/lugares/[^/]+/?$                                              place;
 }
 

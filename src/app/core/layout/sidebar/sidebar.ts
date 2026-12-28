@@ -16,6 +16,7 @@ interface NavItem {
 
 const NAV: readonly NavItem[] = [
   { label: 'Mapa', icon: 'map', route: '/mapa' },
+  { label: 'Lugares', icon: 'list', route: '/lista' },
   { label: 'Inicio', icon: 'dashboard', route: '/inicio' },
   { label: 'Sitios guardados', icon: 'favorite', route: '/guardados' },
   { label: 'Mis valoraciones', icon: 'star', route: '/mis-valoraciones' },

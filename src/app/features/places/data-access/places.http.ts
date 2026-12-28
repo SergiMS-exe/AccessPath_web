@@ -1,19 +1,21 @@
+import { NO_SERVER_FILTERS, type ServerFilters } from '../domain/place-filters';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { apiErrorFrom } from '../../../core/http/api-error';
-import type { Place, MapBounds } from '../domain/place.model';
+import type { MapBounds, Place, PlaceListPage } from '../domain/place.model';
 import type { PlaceDetail } from '../domain/accessibility.models';
 import type {
   ApiResponse,
   AutocompleteItemDto,
   PlaceDetailDto,
   PlaceDto,
+  PlaceListResultDto,
   PlaceMapItemDto,
 } from './api.types';
-import { mapCreatedPlace, mapPlaceDetail, mapPlacePins } from './mappers';
+import { mapCreatedPlace, mapPlaceDetail, mapPlaceList, mapPlacePins } from './mappers';
 
 export interface CatalogSuggestion {
   readonly placeId: string;
@@ -29,13 +31,14 @@ export class PlacesHttp {
   private readonly config = inject(APP_CONFIG);
   private readonly http = inject(HttpClient);
 
-  async mapPins(bounds: MapBounds): Promise<Place[]> {
+  async mapPins(bounds: MapBounds, filters: ServerFilters = NO_SERVER_FILTERS): Promise<Place[]> {
     try {
-      const params = new HttpParams()
+      let params = new HttpParams()
         .set('min_lat', bounds.minLat)
         .set('max_lat', bounds.maxLat)
         .set('min_lng', bounds.minLng)
         .set('max_lng', bounds.maxLng);
+      params = this.applyFilterParams(params, filters);
       const response = await firstValueFrom(
         this.http.get<ApiResponse<PlaceMapItemDto[]>>(`${this.config.apiBaseUrl}/places/map`, {
           params,
@@ -44,6 +47,62 @@ export class PlacesHttp {
       return mapPlacePins(response.data);
     } catch (error) {
       throw apiErrorFrom(error, 'No se pudo cargar la zona.');
+    }
+  }
+
+  /**
+   * Lista paginada de lugares con filtros aplicados en el servidor
+   * (GET /places). Mismos parámetros de criterio/categoría que el mapa.
+   */
+  async list(options: {
+    readonly search?: string;
+    readonly limit?: number;
+    readonly offset?: number;
+    readonly filters?: ServerFilters;
+  }): Promise<PlaceListPage> {
+    try {
+      const filters = options.filters ?? NO_SERVER_FILTERS;
+      let params = new HttpParams();
+      const search = options.search?.trim() ?? '';
+      if (search) {
+        params = params.set('search', search);
+      }
+      if (options.limit !== undefined) {
+        params = params.set('limit', options.limit);
+      }
+      if (options.offset !== undefined) {
+        params = params.set('offset', options.offset);
+      }
+      params = this.applyFilterParams(params, filters);
+      const response = await firstValueFrom(
+        this.http.get<ApiResponse<PlaceListResultDto>>(`${this.config.apiBaseUrl}/places`, {
+          params,
+        }),
+      );
+      return mapPlaceList(response.data);
+    } catch (error) {
+      throw apiErrorFrom(error, 'No se pudieron cargar los lugares.');
+    }
+  }
+
+  /** Catálogo de criterios para «Más filtros» (GET /dimensions). */
+  async criteriaCatalog(): Promise<readonly { token: string; label: string; group: string }[]> {
+    try {
+      const response = await firstValueFrom(
+        this.http.get<
+          ApiResponse<
+            readonly {
+              name: string;
+              criteria?: readonly { key: string; prompt: string }[];
+            }[]
+          >
+        >(`${this.config.apiBaseUrl}/dimensions`),
+      );
+      return (response.data ?? []).flatMap((d) =>
+        (d.criteria ?? []).map((c) => ({ token: c.key, label: c.prompt, group: d.name })),
+      );
+    } catch (error) {
+      throw apiErrorFrom(error, 'No se pudieron cargar más filtros.');
     }
   }
 
@@ -128,5 +187,21 @@ export class PlacesHttp {
     } catch (error) {
       throw apiErrorFrom(error, 'No se pudo crear el lugar.');
     }
+  }
+  private applyFilterParams(params: HttpParams, filters: ServerFilters): HttpParams {
+    let next = params;
+    if (filters.criteria.length > 0) {
+      next = next.set('criteria', [...filters.criteria].sort().join(','));
+    }
+    if (filters.categories.length > 0) {
+      next = next.set('category', [...filters.categories].sort().join(','));
+    }
+    if (filters.includePartial) {
+      next = next.set('include_partial', 'true');
+    }
+    if (filters.confirmedOnly) {
+      next = next.set('confirmed_only', 'true');
+    }
+    return next;
   }
 }

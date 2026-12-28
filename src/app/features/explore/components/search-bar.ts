@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -41,7 +42,7 @@ const SELECTED_STATE_CLASS: Record<AccessibilityState, string> = {
  */
 @Component({
   selector: 'app-search-bar',
-  imports: [Icon, Spinner],
+  imports: [Icon, Spinner, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onEscape()',

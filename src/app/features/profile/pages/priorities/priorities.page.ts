@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { MobileHeader } from '../../../../core/layout/mobile-header/mobile-header';
 import { apiErrorMessage } from '../../../../core/http/api-error';
 import { Button } from '../../../../shared/ui/button/button';
-import { FitHttp, type Priority } from '../../../places/data-access/fit.http';
+import { FitHttp, FitStore, type Priority } from '../../../places';
 
 const OPTIONS: readonly { value: Priority['level']; text: string }[] = [
   { value: 'imprescindible', text: 'Imprescindible' },
@@ -78,6 +78,7 @@ const OPTIONS: readonly { value: Priority['level']; text: string }[] = [
 })
 export class PrioritiesPage {
   private readonly http = inject(FitHttp);
+  private readonly fit = inject(FitStore);
   protected readonly options = OPTIONS;
   protected readonly items = signal<readonly Priority[]>([]);
   protected readonly loading = signal(true);
@@ -103,6 +104,7 @@ export class PrioritiesPage {
     this.error.set(null);
     try {
       await this.http.setPriority(item.criterion_key, level);
+      this.fit.invalidate();
       this.items.update((list) =>
         list.map((i) =>
           i.criterion_key === item.criterion_key ? { ...i, level, custom: level !== i.default } : i,
@@ -117,6 +119,7 @@ export class PrioritiesPage {
     this.busy.set(true);
     try {
       await this.http.reset();
+      this.fit.invalidate();
       await this.load();
     } catch (e) {
       this.error.set(apiErrorMessage(e, 'No se pudo restablecer.'));

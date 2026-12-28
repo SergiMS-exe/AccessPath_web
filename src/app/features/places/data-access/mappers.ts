@@ -5,20 +5,28 @@ import {
   type DimensionScore,
   type NextQuestion,
   type PlaceDetail,
+  type MyAnswer,
+  type MySubmission,
   type PlaceSubmission,
+  type SubmissionPhoto,
   type UserProfile,
   type AnswerOption,
+  type AnswerOutcome,
 } from '../domain/accessibility.models';
-import { placeCategoryFromApi, type Place } from '../domain/place.model';
+import { placeCategoryFromApi, type Place, type PlaceListPage } from '../domain/place.model';
 import type {
   AnswerOptionDto,
   AutocompleteItemDto,
   CriterionDto,
   CriterionScoreDto,
+  MyAnswerDto,
+  MySubmissionDto,
+  PhotoDto,
   DimensionScoreDto,
   NextQuestionDto,
   PlaceDetailDto,
   PlaceDto,
+  PlaceListResultDto,
   PlaceMapItemDto,
   ProfileDto,
   SavedPlaceDto,
@@ -39,7 +47,7 @@ export function mapPlacePin(dto: PlaceMapItemDto): Place {
     address: dto.address ?? '',
     latitude: dto.latitude,
     longitude: dto.longitude,
-    category: placeCategoryFromApi(null),
+    category: placeCategoryFromApi(dto.category),
     imageUrl: null,
     description: dto.description ?? null,
     overallState: accessibilityStateFromApi(dto.overall_state),
@@ -47,19 +55,23 @@ export function mapPlacePin(dto: PlaceMapItemDto): Place {
   };
 }
 
-export function mapCreatedPlace(dto: PlaceDto): Place {
+export function mapPlaceFromDto(dto: PlaceDto): Place {
   return {
     id: String(dto.id),
     name: dto.name,
     address: dto.address ?? '',
     latitude: dto.latitude,
     longitude: dto.longitude,
-    category: placeCategoryFromApi(null),
+    category: placeCategoryFromApi(dto.category),
     imageUrl: null,
     description: dto.description ?? null,
     overallState: 'no_data',
     dimensions: [],
   };
+}
+
+export function mapCreatedPlace(dto: PlaceDto): Place {
+  return mapPlaceFromDto(dto);
 }
 
 export function mapSavedPlace(dto: SavedPlaceDto): Place {
@@ -69,11 +81,22 @@ export function mapSavedPlace(dto: SavedPlaceDto): Place {
     address: dto.address ?? '',
     latitude: dto.latitude,
     longitude: dto.longitude,
-    category: placeCategoryFromApi(null),
+    category: placeCategoryFromApi(dto.category),
     imageUrl: null,
     description: dto.description ?? null,
     overallState: 'no_data',
     dimensions: [],
+  };
+}
+
+/** Lista paginada del buscador (GET /places). */
+export function mapPlaceList(dto: PlaceListResultDto | null | undefined): PlaceListPage {
+  const places = (dto?.places ?? []).map(mapPlaceFromDto);
+  return {
+    places,
+    total: dto?.total ?? places.length,
+    limit: dto?.limit ?? places.length,
+    offset: dto?.offset ?? 0,
   };
 }
 
@@ -106,6 +129,9 @@ export function mapCriterionScore(dto: CriterionScoreDto): CriterionScore {
     nNo: dto.n_no ?? 0,
     nUnsure: dto.n_unsure ?? 0,
     qualityP50: dto.quality_p50 ?? null,
+    nFavorable: dto.n_favorable ?? 0,
+    nParcial: dto.n_parcial ?? 0,
+    nDesfavorable: dto.n_desfavorable ?? 0,
     confidence: {
       level: dto.confidence?.level ?? 'none',
       nDefined: dto.confidence?.n_defined ?? 0,
@@ -130,21 +156,58 @@ export function mapPlaceDetail(dto: PlaceDetailDto): PlaceDetail {
     },
     submissions: (dto.submissions ?? []).map(mapSubmission),
     hasMySubmission: dto.has_my_submission ?? false,
+    mySubmission: dto.my_submission ? mapMySubmission(dto.my_submission) : null,
+  };
+}
+
+function mapPhoto(photo: PhotoDto): SubmissionPhoto {
+  return {
+    id: photo.id,
+    url: photo.url,
+    thumbUrl: photo.thumb_url ?? null,
+    contributionId: photo.contribution_id ?? null,
+    suggestedSlot: photo.suggested_slot ?? null,
+    description: photo.description ?? null,
+    createdAt: photo.created_at ?? null,
+  };
+}
+
+function mapAnswer(answer: MyAnswerDto): MyAnswer {
+  return {
+    contributionId: answer.contribution_id,
+    criterionId: answer.criterion_id,
+    criterionKey: answer.criterion_key,
+    answerOptionId: answer.answer_option_id,
+    label: answer.label,
+    outcome:
+      answer.outcome === 'favorable' ||
+      answer.outcome === 'parcial' ||
+      answer.outcome === 'desfavorable'
+        ? answer.outcome
+        : ('sin_dato' as const),
+  };
+}
+
+export function mapMySubmission(dto: MySubmissionDto): MySubmission {
+  return {
+    id: dto.id,
+    comment: dto.comment ?? null,
+    createdAt: dto.created_at ?? null,
+    answers: (dto.answers ?? []).map(mapAnswer),
+    photos: (dto.photos ?? []).map(mapPhoto),
   };
 }
 
 export function mapSubmission(dto: SubmissionDto): PlaceSubmission {
   return {
     id: dto.id,
+    userId: dto.user_id ?? null,
     authorName: dto.username || 'Anónimo',
     comment: dto.comment ?? null,
+    isMine: dto.is_mine ?? false,
     createdAt: dto.created_at ?? null,
-    photos: (dto.photos ?? []).map((photo) => ({
-      id: photo.id,
-      url: photo.url,
-      contributionId: photo.contribution_id ?? null,
-      suggestedSlot: photo.suggested_slot ?? null,
-    })),
+    photos: (dto.photos ?? []).map(mapPhoto),
+    answers: (dto.answers ?? []).map(mapAnswer),
   };
 }
 
@@ -167,6 +230,7 @@ export function mapAnswerOption(dto: AnswerOptionDto): AnswerOption {
     existsValue: dto.exists_value ?? null,
     qualityValue: dto.quality_value ?? null,
     isUnsure: dto.is_unsure ?? false,
+    outcome: outcomeFromApi(dto.outcome, dto),
   };
 }
 
@@ -187,4 +251,25 @@ export function mapProfile(dto: ProfileDto | null | undefined): UserProfile {
 
 export function mapAutocompleteItem(dto: AutocompleteItemDto): AutocompleteItemDto {
   return dto;
+}
+
+/**
+ * Resultado de una opción. Los servidores antiguos no lo envían: se deduce con la
+ * regla general (la excepción de «desnivel» solo la conoce el servidor nuevo).
+ */
+export function outcomeFromApi(raw: string | undefined, dto: AnswerOptionDto): AnswerOutcome {
+  if (raw === 'favorable' || raw === 'parcial' || raw === 'desfavorable' || raw === 'sin_dato') {
+    return raw;
+  }
+  if (dto.is_unsure || dto.exists_value == null) {
+    return 'sin_dato';
+  }
+  if (dto.exists_value === false) {
+    return 'desfavorable';
+  }
+  const q = dto.quality_value;
+  if (q == null || q >= 4) {
+    return 'favorable';
+  }
+  return q >= 2 ? 'parcial' : 'desfavorable';
 }

@@ -15,7 +15,8 @@ import {
 import { Icon } from '../../../shared/ui/icon/icon';
 import { AccessibilityChip } from '../../places/components/accessibility-chip';
 import { CategoryChip } from '../../places/components/category-chip';
-import { PLACE_CATEGORY_META, type Place } from '../../places/domain/place.model';
+import { FitBadge } from '../../places/components/fit-badge';
+import { PLACE_CATEGORY_META, type Fit, type Place } from '../../places';
 
 /**
  * Bottom sheet del lugar seleccionado, 1:1 con `PlaceBottomSheet.kt`:
@@ -26,7 +27,7 @@ import { PLACE_CATEGORY_META, type Place } from '../../places/domain/place.model
  */
 @Component({
   selector: 'app-place-sheet',
-  imports: [Icon, AccessibilityChip, CategoryChip],
+  imports: [Icon, AccessibilityChip, CategoryChip, FitBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'dismiss.emit()',
@@ -35,6 +36,8 @@ import { PLACE_CATEGORY_META, type Place } from '../../places/domain/place.model
 })
 export class PlaceSheet {
   readonly place = input.required<Place>();
+  /** Resultado de «Apto para mí» si hay sesión real con perfil y consentimiento. */
+  readonly fit = input<Fit | null>(null);
   readonly dismiss = output<void>();
   readonly details = output<void>();
 

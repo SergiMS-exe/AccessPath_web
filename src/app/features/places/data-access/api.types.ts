@@ -17,6 +17,7 @@ export interface PlaceMapItemDto {
   readonly latitude: number;
   readonly longitude: number;
   readonly description?: string | null;
+  readonly category?: string | null;
   readonly dimensions?: readonly DimensionScoreDto[];
   readonly overall_state?: string | null;
 }
@@ -41,6 +42,9 @@ export interface CriterionScoreDto {
   readonly n_no?: number;
   readonly n_unsure?: number;
   readonly quality_p50?: number | null;
+  readonly n_favorable?: number;
+  readonly n_parcial?: number;
+  readonly n_desfavorable?: number;
   readonly confidence?: ConfidenceDto;
 }
 
@@ -64,14 +68,34 @@ export interface PhotoDto {
   readonly url: string;
   readonly contribution_id?: number | null;
   readonly suggested_slot?: string | null;
+  readonly thumb_url?: string | null;
+  readonly description?: string | null;
+  readonly created_at?: string | null;
+}
+
+export interface MyAnswerDto {
+  readonly contribution_id: number;
+  readonly criterion_id: number;
+  readonly criterion_key: string;
+  readonly answer_option_id: number;
+  readonly label: string;
+  readonly outcome?: string;
+}
+
+export interface MySubmissionDto extends SubmissionDto {
+  readonly answers?: readonly MyAnswerDto[];
 }
 
 export interface SubmissionDto {
   readonly id: number;
+  readonly user_id?: number;
   readonly comment?: string | null;
   readonly username?: string | null;
+  readonly is_mine?: boolean;
   readonly created_at?: string | null;
   readonly photos?: readonly PhotoDto[];
+  /** Resumen de respuestas del autor, si el servidor lo expone. */
+  readonly answers?: readonly MyAnswerDto[];
 }
 
 export interface PlaceDetailDto {
@@ -84,6 +108,7 @@ export interface PlaceDetailDto {
   readonly accessibility?: PlaceAccessibilityDto;
   readonly submissions?: readonly SubmissionDto[];
   readonly has_my_submission?: boolean;
+  readonly my_submission?: MySubmissionDto | null;
 }
 
 export interface AnswerOptionDto {
@@ -93,6 +118,8 @@ export interface AnswerOptionDto {
   readonly exists_value?: boolean | null;
   readonly quality_value?: number | null;
   readonly is_unsure?: boolean;
+  /** favorable | parcial | desfavorable | sin_dato (el servidor lo define por opción). */
+  readonly outcome?: string;
 }
 
 export interface CriterionDto {
@@ -148,12 +175,20 @@ export interface PlaceDto {
   readonly latitude: number;
   readonly longitude: number;
   readonly description?: string | null;
+  readonly category?: string | null;
   readonly source?: string;
   readonly published?: boolean;
   readonly moderation_status?: string;
   readonly created_by?: number;
   readonly created_at?: string;
   readonly updated_at?: string;
+}
+
+export interface PlaceListResultDto {
+  readonly places?: readonly PlaceDto[];
+  readonly total?: number;
+  readonly limit?: number;
+  readonly offset?: number;
 }
 
 export interface SavedPlaceDto {
@@ -164,6 +199,7 @@ export interface SavedPlaceDto {
   readonly latitude: number;
   readonly longitude: number;
   readonly description?: string | null;
+  readonly category?: string | null;
   readonly published?: boolean;
 }
 
@@ -188,6 +224,8 @@ export interface AuthUserDto {
   readonly code: string;
   readonly username: string;
   readonly email: string;
+  readonly email_verified_at?: string | null;
+  readonly alias_needs_review?: boolean;
   readonly created_at: string;
 }
 

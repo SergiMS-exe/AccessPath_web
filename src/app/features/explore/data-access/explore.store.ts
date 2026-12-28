@@ -8,21 +8,31 @@ import {
   DEFAULT_MAP_CENTER,
   demoPlacesInBounds,
   findDemoPlace,
+  FitStore,
   PlacesHttp,
+  NO_SERVER_FILTERS,
   type MapBounds,
   type Place,
+  type ServerFilters,
 } from '../../places';
 
 export interface ExploreFilter {
   readonly query: string;
   readonly categories: ReadonlySet<Place['category']>;
   readonly states: ReadonlySet<Place['overallState']>;
+  /** Filtros por criterio (los aplica el servidor en SQL). */
+  readonly criteria: ReadonlySet<string>;
+  readonly includePartial: boolean;
+  readonly confirmedOnly: boolean;
 }
 
 const EMPTY_FILTER: ExploreFilter = {
   query: '',
   categories: new Set(),
   states: new Set(),
+  criteria: new Set(),
+  includePartial: false,
+  confirmedOnly: false,
 };
 
 /** Estado de la pantalla del mapa. Espejo de `LandingViewModel.kt`. */
@@ -31,6 +41,7 @@ export class ExploreStore {
   private readonly config = inject(APP_CONFIG);
   private readonly auth = inject(AuthStore);
   private readonly http = inject(PlacesHttp);
+  private readonly fit = inject(FitStore);
   private readonly toasts = inject(ToastService);
 
   private readonly _places = signal<readonly Place[]>([]);
@@ -63,8 +74,31 @@ export class ExploreStore {
 
   readonly activeFilterCount = computed(() => {
     const filter = this._filter();
-    return (filter.categories.size > 0 ? 1 : 0) + (filter.states.size > 0 ? 1 : 0);
+    return (
+      (filter.categories.size > 0 ? 1 : 0) +
+      (filter.states.size > 0 ? 1 : 0) +
+      filter.criteria.size +
+      (filter.confirmedOnly && filter.criteria.size > 0 ? 1 : 0) +
+      (this.fit.filterActive() ? 1 : 0)
+    );
   });
+
+  /** Filtros que viajan al servidor (compartibles en la URL; nunca necesidades). */
+  readonly serverFilters = computed<ServerFilters>(() => {
+    const f = this._filter();
+    if (f.criteria.size === 0 && f.categories.size === 0) {
+      return NO_SERVER_FILTERS;
+    }
+    return {
+      criteria: [...f.criteria],
+      includePartial: f.includePartial,
+      confirmedOnly: f.confirmedOnly,
+      categories: [...f.categories],
+    };
+  });
+
+  /** Numero de peticion vigente: una respuesta de una peticion anterior se descarta. */
+  private requestSeq = 0;
 
   readonly visiblePlaces = computed(() => {
     const filter = this._filter();
@@ -83,7 +117,7 @@ export class ExploreStore {
       if (filter.states.size > 0 && !filter.states.has(place.overallState)) {
         return false;
       }
-      return true;
+      return this.fit.matches(place.id);
     });
   });
 
@@ -121,6 +155,7 @@ export class ExploreStore {
     if (this._loadedBounds() === bounds) {
       return;
     }
+    const seq = ++this.requestSeq;
     this._loading.set(true);
     this._error.set(null);
 
@@ -133,11 +168,18 @@ export class ExploreStore {
     }
 
     try {
-      const pins = await this.http.mapPins(bounds);
+      const pins = await this.http.mapPins(bounds, this.serverFilters());
+      if (seq !== this.requestSeq) {
+        return; // respuesta obsoleta: se cambió de filtros o de zona mientras tanto
+      }
       this._places.set(pins);
       this._loadedBounds.set(bounds);
       this._demoMode.set(false);
+      void this.fit.ensureLoaded(pins.map((place) => place.id));
     } catch (error) {
+      if (seq !== this.requestSeq) {
+        return;
+      }
       const demo = this.config.demoFallback ? demoPlacesInBounds(bounds) : [];
       if (demo.length > 0) {
         this._places.set(demo);
@@ -148,8 +190,54 @@ export class ExploreStore {
         this._error.set(apiErrorMessage(error, 'No se pudo cargar la zona.'));
       }
     } finally {
-      this._loading.set(false);
+      if (seq === this.requestSeq) {
+        this._loading.set(false);
+      }
     }
+  }
+
+  /** Recarga la zona con los filtros vigentes (los filtros por criterio no se aplican sobre lo ya cargado). */
+  private reloadWithFilters(): void {
+    const bounds = this._mapBounds() ?? this._loadedBounds();
+    if (bounds) {
+      this._loadedBounds.set(null);
+      void this.loadArea(bounds);
+    }
+  }
+
+  toggleCriterion(token: string): void {
+    this._filter.update((filter) => {
+      const criteria = new Set(filter.criteria);
+      if (criteria.has(token)) {
+        criteria.delete(token);
+      } else {
+        criteria.add(token);
+      }
+      return { ...filter, criteria };
+    });
+    this.reloadWithFilters();
+  }
+
+  setIncludePartial(value: boolean): void {
+    this._filter.update((filter) => ({ ...filter, includePartial: value }));
+    this.reloadWithFilters();
+  }
+
+  setConfirmedOnly(value: boolean): void {
+    this._filter.update((filter) => ({ ...filter, confirmedOnly: value }));
+    this.reloadWithFilters();
+  }
+
+  /** Aplica filtros leídos de la URL (una sola recarga). */
+  applyServerFilters(f: ServerFilters): void {
+    this._filter.update((filter) => ({
+      ...filter,
+      criteria: new Set(f.criteria),
+      includePartial: f.includePartial,
+      confirmedOnly: f.confirmedOnly,
+      categories: new Set(f.categories as Place['category'][]),
+    }));
+    this.reloadWithFilters();
   }
 
   async bootstrap(): Promise<void> {
@@ -235,6 +323,7 @@ export class ExploreStore {
     this._demoMode.set(false);
     this.focusOn(place);
     this._filter.update((filter) => ({ ...filter, query: '' }));
+    void this.fit.ensureLoaded([place.id]);
   }
 
   setQuery(query: string): void {
@@ -266,11 +355,18 @@ export class ExploreStore {
   }
 
   clearFilters(): void {
+    this.fit.clearFilter();
+    const hadServerFilters =
+      this.serverFilters() !== NO_SERVER_FILTERS || this._filter().includePartial;
     this._filter.set(EMPTY_FILTER);
+    if (hadServerFilters) {
+      this.reloadWithFilters();
+    }
   }
 
   setCategories(categories: ReadonlySet<Place['category']>): void {
     this._filter.update((filter) => ({ ...filter, categories: new Set(categories) }));
+    this.reloadWithFilters();
   }
 
   setStates(states: ReadonlySet<Place['overallState']>): void {

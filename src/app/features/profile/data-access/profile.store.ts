@@ -5,7 +5,7 @@ import { AuthStore } from '../../../core/auth/auth.store';
 import { NavigationCountsService } from '../../../core/layout/navigation-counts.service';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { apiErrorMessage } from '../../../core/http/api-error';
-import { ProfileHttp } from '../../places';
+import { FitStore, ProfileHttp } from '../../places';
 
 const KEY_DEMO_PROFILE = 'ap_demo_profile';
 
@@ -14,6 +14,7 @@ const KEY_DEMO_PROFILE = 'ap_demo_profile';
 export class ProfileStore {
   private readonly http = inject(ProfileHttp);
   private readonly auth = inject(AuthStore);
+  private readonly fit = inject(FitStore);
   private readonly config = inject(APP_CONFIG);
   private readonly counts = inject(NavigationCountsService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -76,11 +77,12 @@ export class ProfileStore {
     this._error.set(null);
     const needs = [...this._needs()];
 
-    if (!this.auth.isAuthenticated() || this.auth.isDemo() || !this.config.demoFallback) {
+    if (!this.auth.isAuthenticated() || this.auth.isDemo()) {
       this.saveDemo(needs);
       this._saving.set(false);
       this._saved.set(true);
       this._hasConsent.set(true);
+      this.fit.invalidate();
       return;
     }
 
@@ -89,6 +91,7 @@ export class ProfileStore {
       this._needs.set(new Set(profile.needs));
       this._hasConsent.set(profile.hasConsent);
       this._saved.set(true);
+      this.fit.invalidate();
     } catch (error) {
       this._error.set(apiErrorMessage(error, 'No se pudo guardar.'));
     } finally {
@@ -117,6 +120,7 @@ export class ProfileStore {
     this._needs.set(new Set());
     this._hasConsent.set(false);
     this._saved.set(false);
+    this.fit.invalidate();
   }
 
   private loadDemo(): void {

@@ -77,6 +77,14 @@ export function placeCategoryFromApi(value: string | null | undefined): PlaceCat
     : 'other';
 }
 
+/** Página de la pantalla de lista (GET /places). */
+export interface PlaceListPage {
+  readonly places: readonly Place[];
+  readonly total: number;
+  readonly limit: number;
+  readonly offset: number;
+}
+
 export interface MapBounds {
   readonly minLat: number;
   readonly maxLat: number;

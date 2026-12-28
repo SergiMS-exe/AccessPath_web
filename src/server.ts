@@ -93,6 +93,7 @@ app.get('/robots.txt', (_req, res) => {
     'Disallow: /restablecer-contrasena',
     'Disallow: /verificar-email',
     'Disallow: /lugares/*/valorar',
+    'Disallow: /lugares/*/experiencia',
     'Allow: /',
   ];
   if (SITE_URL) {

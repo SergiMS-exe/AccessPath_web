@@ -91,6 +91,10 @@ export interface CriterionScore {
   readonly nNo: number;
   readonly nUnsure: number;
   readonly qualityP50: number | null;
+  /** Recuentos por resultado (respuestas definidas). */
+  readonly nFavorable: number;
+  readonly nParcial: number;
+  readonly nDesfavorable: number;
   readonly confidence: Confidence;
 }
 
@@ -110,19 +114,71 @@ export interface PlaceAccessibility {
   readonly overallState: AccessibilityState;
 }
 
+export type PhotoLabel = 'entrada' | 'aseo' | 'rampa' | 'ascensor' | 'interior' | 'otra';
+
+export const PHOTO_LABELS: readonly { readonly value: PhotoLabel; readonly text: string }[] = [
+  { value: 'entrada', text: 'Entrada' },
+  { value: 'aseo', text: 'Aseo' },
+  { value: 'rampa', text: 'Rampa' },
+  { value: 'ascensor', text: 'Ascensor' },
+  { value: 'interior', text: 'Interior' },
+  { value: 'otra', text: 'Otra' },
+];
+
 export interface SubmissionPhoto {
   readonly id: number;
   readonly url: string;
+  /** Miniatura; las fotos antiguas no la tienen (usar `url`). */
+  readonly thumbUrl: string | null;
   readonly contributionId: number | null;
+  /** Etiqueta (entrada, aseo, rampa, ascensor, interior, otra). */
   readonly suggestedSlot: string | null;
+  readonly description: string | null;
+  readonly createdAt: string | null;
+}
+
+/** Foto enriquecida para la galería y el visor (autor, fecha y etiqueta). */
+export interface GalleryPhoto {
+  /** Clave estable para listas y animaciones. */
+  readonly id: string;
+  readonly url: string;
+  readonly thumbUrl: string | null;
+  readonly description: string | null;
+  readonly label: string | null;
+  readonly authorName: string | null;
+  readonly createdAt: string | null;
+  readonly contributionId: number | null;
+}
+
+export interface MyAnswer {
+  readonly contributionId: number;
+  readonly criterionId: number;
+  readonly criterionKey: string;
+  readonly answerOptionId: number;
+  readonly label: string;
+  readonly outcome: AnswerOutcome;
+}
+
+/** Valoración del usuario autenticado, identificada por user_id en el servidor. */
+export interface MySubmission {
+  readonly id: number;
+  readonly comment: string | null;
+  readonly createdAt: string | null;
+  readonly answers: readonly MyAnswer[];
+  readonly photos: readonly SubmissionPhoto[];
 }
 
 export interface PlaceSubmission {
   readonly id: number;
+  readonly userId: number | null;
   readonly authorName: string;
   readonly comment: string | null;
   readonly createdAt: string | null;
   readonly photos: readonly SubmissionPhoto[];
+  /** Resumen de respuestas públicas si el servidor las incluye. */
+  readonly answers?: readonly MyAnswer[];
+  /** La valoración es del usuario autenticado (el servidor no publica su id). */
+  readonly isMine?: boolean;
 }
 
 export interface PlaceDetail {
@@ -135,6 +191,7 @@ export interface PlaceDetail {
   readonly accessibility: PlaceAccessibility;
   readonly submissions: readonly PlaceSubmission[];
   readonly hasMySubmission: boolean;
+  readonly mySubmission: MySubmission | null;
 }
 
 export interface Criterion {
@@ -146,6 +203,8 @@ export interface Criterion {
   readonly isStarter: boolean;
 }
 
+export type AnswerOutcome = 'favorable' | 'parcial' | 'desfavorable' | 'sin_dato';
+
 export interface AnswerOption {
   readonly id: number;
   readonly criterionId: number;
@@ -153,6 +212,8 @@ export interface AnswerOption {
   readonly existsValue: boolean | null;
   readonly qualityValue: number | null;
   readonly isUnsure: boolean;
+  /** Resultado de la respuesta; no depende de si `existsValue` es true o false. */
+  readonly outcome: AnswerOutcome;
 }
 
 export interface NextQuestion {

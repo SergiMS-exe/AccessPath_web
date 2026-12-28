@@ -76,13 +76,15 @@ npm test
 | `/`                    | Landing pública del proyecto                   | Público         |
 | `/auth`                | Acceso y registro                              | Público         |
 | `/mapa`                | Mapa (1:1 móvil) + lista lateral en escritorio | Público         |
+| `/lista`               | Lista de lugares con filtros de servidor y «Apto para mí» | Público |
 | `/inicio`              | Panel personal de escritorio                   | Público         |
 | `/guardados`           | Sitios guardados y colecciones                 | Requiere sesión |
 | `/mis-valoraciones`    | Historial de sitios valorados                  | Requiere sesión |
 | `/lugares/:id`         | Detalle de lugar                               | Público         |
-| `/lugares/:id/valorar` | Bucle de contribución (aspectos + comentario/foto opcionales) | Requiere sesión |
-| `/lugares/:id/valorar?seccion=comentario` | Paso opcional de comentario | Requiere sesión |
-| `/lugares/:id/valorar?seccion=foto` | Paso opcional de foto | Requiere sesión |
+| `/lugares/:id/experiencia` | Flujo unificado: preguntas, comentario y fotos | Requiere sesión |
+| `/lugares/:id/experiencia?seccion=comentario` | Salta al bloque de comentario | Requiere sesión |
+| `/lugares/:id/experiencia?seccion=foto` | Salta al bloque de fotos | Requiere sesión |
+| `/lugares/:id/valorar` | Redirección compatible a la experiencia | Requiere sesión |
 | `/perfil`              | Perfil funcional opt-in                        | Requiere sesión |
 | `/ajustes`             | Apariencia, cuenta y privacidad                | Público         |
 

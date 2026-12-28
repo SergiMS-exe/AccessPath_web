@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { SavedStore } from '../../data-access/saved.store';
@@ -12,7 +20,13 @@ import { Modal } from '../../../../shared/ui/modal/modal';
 import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { TextField } from '../../../../shared/ui/text-field/text-field';
-import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../places';
+import {
+  AccessibilityChip,
+  FitBadge,
+  FitStore,
+  PLACE_CATEGORY_META,
+  type Place,
+} from '../../../places';
 
 /**
  * Sitios guardados: colecciones del backend y fallback local. En móvil es una
@@ -30,6 +44,7 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
     Skeleton,
     TextField,
     AccessibilityChip,
+    FitBadge,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -196,7 +211,12 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
                   {{ place.address || 'Dirección no disponible' }}
                 </p>
 
-                <div class="mt-3"><app-accessibility-chip [state]="place.overallState" /></div>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                  <app-accessibility-chip [state]="place.overallState" />
+                  @if (fit.resultFor(place.id); as placeFit) {
+                    <app-fit-badge [fit]="placeFit" />
+                  }
+                </div>
 
                 <div class="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
                   <a
@@ -246,6 +266,7 @@ import { AccessibilityChip, PLACE_CATEGORY_META, type Place } from '../../../pla
 export class SavedPage {
   protected readonly store = inject(SavedStore);
   protected readonly auth = inject(AuthStore);
+  protected readonly fit = inject(FitStore);
   private readonly toasts = inject(ToastService);
 
   protected readonly showCreate = signal(false);
@@ -276,6 +297,11 @@ export class SavedPage {
 
   constructor() {
     void this.store.refresh();
+    effect(() => {
+      const places = this.store.places();
+      this.auth.user();
+      untracked(() => void this.fit.ensureLoaded(places.map((place) => place.id)));
+    });
   }
 
   protected categoryIcon(place: Place): string {

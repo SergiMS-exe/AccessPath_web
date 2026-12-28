@@ -67,6 +67,14 @@ export const routes: Routes = [
           import('./features/explore/pages/explore/explore.page').then((m) => m.ExplorePage),
       },
       {
+        path: 'lista',
+        title: 'Lugares · AccessPath',
+        data: { title: 'Lugares' },
+        loadComponent: () =>
+          import('./features/explore/pages/list/list.page').then((m) => m.PlacesListPage),
+      },
+      { path: 'explorar', redirectTo: 'lista' },
+      {
         path: 'inicio',
         title: 'Inicio · AccessPath',
         data: { title: 'Inicio' },
@@ -101,7 +109,9 @@ export const routes: Routes = [
         data: { title: 'Contar mi experiencia' },
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./features/places/pages/experience/experience.page').then((m) => m.ExperiencePage),
+          import('./features/places/pages/experience/experience.page').then(
+            (m) => m.ExperiencePage,
+          ),
       },
       // Rutas antiguas (?seccion=comentario|foto): ahora todo es un solo flujo.
       { path: 'lugares/:id/valorar', redirectTo: 'lugares/:id/experiencia' },
@@ -119,7 +129,9 @@ export const routes: Routes = [
         data: { title: 'Mis prioridades' },
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./features/profile/pages/priorities/priorities.page').then((m) => m.PrioritiesPage),
+          import('./features/profile/pages/priorities/priorities.page').then(
+            (m) => m.PrioritiesPage,
+          ),
       },
       {
         path: 'ajustes',
