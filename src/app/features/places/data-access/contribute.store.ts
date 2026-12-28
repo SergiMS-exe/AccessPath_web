@@ -25,6 +25,7 @@ const DEMO_OPTIONS: readonly AnswerOption[] = [
     existsValue: true,
     qualityValue: 4,
     isUnsure: false,
+    outcome: 'favorable',
   },
   {
     id: 2,
@@ -33,8 +34,17 @@ const DEMO_OPTIONS: readonly AnswerOption[] = [
     existsValue: true,
     qualityValue: 2,
     isUnsure: false,
+    outcome: 'parcial',
   },
-  { id: 3, criterionId: 0, label: 'No', existsValue: false, qualityValue: null, isUnsure: false },
+  {
+    id: 3,
+    criterionId: 0,
+    label: 'No',
+    existsValue: false,
+    qualityValue: null,
+    isUnsure: false,
+    outcome: 'desfavorable',
+  },
   {
     id: 4,
     criterionId: 0,
@@ -42,6 +52,7 @@ const DEMO_OPTIONS: readonly AnswerOption[] = [
     existsValue: null,
     qualityValue: null,
     isUnsure: true,
+    outcome: 'sin_dato',
   },
 ];
 
@@ -111,7 +122,7 @@ export class ContributeStore {
     this._error.set(null);
 
     if (this.auth.isDemo()) {
-      const demo = this.config.demoFallback ? this.buildDemoSteps(placeId) : [];
+      const demo = this.buildDemoSteps(placeId); // demo elegida por la persona
       if (demo.length > 0) {
         this.demoSteps = demo;
         this.demoIndex = 0;
@@ -278,13 +289,16 @@ export class ContributeStore {
 }
 
 function demoResult(criterion: Criterion, option: AnswerOption): ContributionResult {
-  const state = option.isUnsure
-    ? 'no_data'
-    : option.existsValue === false
-      ? 'red'
-      : option.qualityValue === 4
-        ? 'green'
-        : 'yellow';
+  // El color sale del resultado de la opción, no de exists (p. ej. «Todo a un
+  // mismo nivel» tiene exists=false y es favorable).
+  const state =
+    option.outcome === 'favorable'
+      ? 'green'
+      : option.outcome === 'desfavorable'
+        ? 'red'
+        : option.outcome === 'parcial'
+          ? 'yellow'
+          : 'no_data';
   const dimensionName =
     criterion.dimensionId === 1
       ? 'Movilidad física'
@@ -314,6 +328,9 @@ function demoResult(criterion: Criterion, option: AnswerOption): ContributionRes
       nNo: option.existsValue === false ? 1 : 0,
       nUnsure: option.isUnsure ? 1 : 0,
       qualityP50: option.qualityValue ?? null,
+      nFavorable: option.outcome === 'favorable' ? 1 : 0,
+      nParcial: option.outcome === 'parcial' ? 1 : 0,
+      nDesfavorable: option.outcome === 'desfavorable' ? 1 : 0,
       confidence: {
         level: 'low',
         nDefined: 1,

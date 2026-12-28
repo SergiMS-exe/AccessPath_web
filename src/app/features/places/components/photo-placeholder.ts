@@ -17,7 +17,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
       @if (isUrl() && !failed()) {
         <img
           [src]="seed()"
-          alt=""
+          [alt]="alt()"
           loading="lazy"
           class="h-full w-full object-cover"
           (error)="failed.set(true)"
@@ -34,6 +34,8 @@ export class PhotoPlaceholder {
   private readonly theme = inject(ThemeService);
 
   readonly seed = input('');
+  /** Texto alternativo; vacío = decorativa. */
+  readonly alt = input('');
   readonly failed = signal(false);
 
   protected readonly isUrl = computed(() => /^(https?:)?\/\//.test(this.seed()));

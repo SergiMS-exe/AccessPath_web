@@ -1,4 +1,4 @@
-import { mapDimension, mapPlaceDetail, mapPlacePins } from './mappers';
+import { mapAnswerOption, mapDimension, mapPlaceDetail, mapPlacePins } from './mappers';
 import type { DimensionScoreDto, PlaceDetailDto } from './api.types';
 
 describe('mappers de API a dominio', () => {
@@ -76,5 +76,32 @@ describe('mappers de API a dominio', () => {
     expect(detail.accessibility.overallState).toBe('red');
     expect(detail.submissions[0].authorName).toBe('Anónimo');
     expect(detail.submissions[0].photos[0].url).toBe('foto-1');
+  });
+});
+
+describe('outcome de las respuestas', () => {
+  it('usa el outcome del servidor, aunque exists sea false', () => {
+    const o = mapAnswerOption({
+      id: 63,
+      criterion_id: 9,
+      label: 'Todo a un mismo nivel',
+      exists_value: false,
+      quality_value: null,
+      is_unsure: false,
+      outcome: 'favorable',
+    });
+    expect(o.outcome).toBe('favorable');
+  });
+
+  it('deduce el outcome con la regla general si el servidor es antiguo', () => {
+    const f = (e: boolean | null, q: number | null, u = false) =>
+      mapAnswerOption({ id: 1, label: 'x', exists_value: e, quality_value: q, is_unsure: u })
+        .outcome;
+    expect(f(true, null)).toBe('favorable');
+    expect(f(true, 5)).toBe('favorable');
+    expect(f(true, 3)).toBe('parcial');
+    expect(f(true, 1)).toBe('desfavorable');
+    expect(f(false, null)).toBe('desfavorable');
+    expect(f(null, null, true)).toBe('sin_dato');
   });
 });

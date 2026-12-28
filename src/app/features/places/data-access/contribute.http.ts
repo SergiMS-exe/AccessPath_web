@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { LEGAL_VERSION } from '../../../core/legal/legal-version';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { apiErrorFrom } from '../../../core/http/api-error';
 import type {
@@ -126,6 +127,7 @@ export class ProfileHttp {
         this.http.put<ApiResponse<ProfileDto>>(`${this.config.apiBaseUrl}/me/profile`, {
           needs,
           consent: true,
+          consent_version: LEGAL_VERSION,
         }),
       );
       return mapProfile(response.data);

@@ -6,6 +6,8 @@ export interface AppConfig {
   readonly apiBaseUrl: string;
   /** Si el backend no responde, muestra el catálogo de ejemplo de Asturias (Oviedo). */
   readonly demoFallback: boolean;
+  /** URL pública del sitio (SITE_URL en el servidor SSR); vacío = origen del navegador. */
+  readonly siteUrl: string;
 }
 
 export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {
@@ -13,6 +15,9 @@ export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {
   factory: () => ({
     appName: 'AccessPath',
     apiBaseUrl: '/api/v1',
-    demoFallback: true,
+    // Los datos de ejemplo solo aparecen en el modo demo elegido por la persona; si el
+    // servidor real falla se muestra un error con la opción de reintentar.
+    demoFallback: false,
+    siteUrl: '',
   }),
 });
