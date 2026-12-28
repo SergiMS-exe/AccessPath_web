@@ -7,7 +7,11 @@ import {
   ACCESSIBILITY_STATE_META,
   type CriterionScore,
   type DimensionScore,
+  type GalleryPhoto,
+  type MyAnswer,
 } from '../domain/accessibility.models';
+import { photoAltText, photosForCriterion } from '../domain/photo-labels';
+import { PhotoPlaceholder } from './photo-placeholder';
 
 /**
  * Desglose completo por dimensiones. Si el usuario tiene perfil funcional,
@@ -16,7 +20,7 @@ import {
  */
 @Component({
   selector: 'app-accessibility-detail-modal',
-  imports: [Modal, Icon, NgTemplateOutlet],
+  imports: [Modal, Icon, NgTemplateOutlet, PhotoPlaceholder],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal
@@ -44,9 +48,7 @@ import {
               Ver el resto ({{ others().length }})
             </button>
           } @else {
-            <p class="mt-2 text-[12px] font-semibold text-ink-2">
-              Resto de dimensiones
-            </p>
+            <p class="mt-2 text-[12px] font-semibold text-ink-2">Resto de dimensiones</p>
             @for (dimension of others(); track dimension.dimensionId) {
               <ng-container *ngTemplateOutlet="dimensionCard; context: { $implicit: dimension }" />
             }
@@ -112,6 +114,29 @@ import {
                 @if (confidence(criterion); as detail) {
                   <p class="mt-1.5 text-[11px] leading-relaxed text-ink-3">{{ detail }}</p>
                 }
+                @if (photosFor(criterion); as criterionPhotos) {
+                  @if (criterionPhotos.length > 0) {
+                    <div
+                      class="mt-2 flex flex-wrap gap-2"
+                      role="group"
+                      [attr.aria-label]="'Fotos de ' + criterion.prompt"
+                    >
+                      @for (photo of criterionPhotos; track photo.id) {
+                        <button
+                          type="button"
+                          class="size-12 flex-none overflow-hidden rounded-lg"
+                          [attr.aria-label]="'Abrir ' + photoAlt(photo)"
+                          (click)="photoClick.emit(photo.url)"
+                        >
+                          <app-photo-placeholder
+                            [seed]="photo.thumbUrl || photo.url"
+                            [alt]="photoAlt(photo)"
+                          />
+                        </button>
+                      }
+                    </div>
+                  }
+                }
               </div>
             } @empty {
               <p class="text-[12px] text-ink-3">Sin criterios registrados en esta dimensión.</p>
@@ -126,7 +151,10 @@ export class AccessibilityDetailModal {
   readonly open = input(false);
   readonly dimensions = input<readonly DimensionScore[]>([]);
   readonly userNeeds = input<readonly string[]>([]);
+  readonly photos = input<readonly GalleryPhoto[]>([]);
+  readonly myAnswers = input<readonly MyAnswer[]>([]);
   readonly dismiss = output<void>();
+  readonly photoClick = output<string>();
 
   protected readonly showOthers = signal(false);
   protected readonly expanded = signal<ReadonlySet<number>>(new Set());
@@ -183,6 +211,14 @@ export class AccessibilityDetailModal {
 
   protected criterionText(criterion: CriterionScore): string {
     return ACCESSIBILITY_STATE_META[criterion.state].textClass;
+  }
+
+  protected photosFor(criterion: CriterionScore): readonly GalleryPhoto[] {
+    return photosForCriterion(criterion, this.photos(), this.myAnswers());
+  }
+
+  protected photoAlt(photo: GalleryPhoto): string {
+    return photoAltText(photo);
   }
 
   protected confidence(criterion: CriterionScore): string {

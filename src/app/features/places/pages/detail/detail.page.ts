@@ -1,26 +1,41 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PendingTasks,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { AuthStore } from '../../../../core/auth/auth.store';
 import { PlaceDetailStore } from '../../data-access/place-detail.store';
 import { findDemoPlace } from '../../data-access/demo-places';
 import { SavedStore } from '../../../saved';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { Button } from '../../../../shared/ui/button/button';
 import { Icon } from '../../../../shared/ui/icon/icon';
-import { Modal } from '../../../../shared/ui/modal/modal';
 import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { CategoryChip } from '../../components/category-chip';
+import { FitCard } from '../../components/fit-card';
 import { PhotoGallery } from '../../components/photo-gallery';
 import { PhotoLightbox } from '../../components/photo-lightbox';
 import { SubmissionCard } from '../../components/submission-card';
 import { AccessibilityDetailModal } from '../../components/accessibility-detail-modal';
 import {
   ACCESSIBILITY_STATE_META,
+  type AccessibilityState,
   type DimensionScore,
-  type PlaceSubmission,
+  type MySubmission,
 } from '../../domain/accessibility.models';
+import { answerOutcomeLabel } from '../../domain/answer-summary';
+import { APP_CONFIG } from '../../../../core/config/app-config';
+import { useResponseStatus } from '../../../../core/seo/response-status';
+import { SeoService } from '../../../../core/seo/seo.service';
+import { parsePlaceId } from '../../../../shared/domain/slug';
+import { buildPlaceSeo } from '../../domain/place-seo';
 import { shortDate } from '../../../../shared/domain/format';
 import type { Place } from '../../domain/place.model';
 
@@ -37,10 +52,10 @@ const COLLAPSED_THRESHOLD = 4;
     RouterLink,
     Button,
     Icon,
-    Modal,
     Skeleton,
     EmptyState,
     CategoryChip,
+    FitCard,
     PhotoGallery,
     PhotoLightbox,
     SubmissionCard,
@@ -199,11 +214,7 @@ const COLLAPSED_THRESHOLD = 4;
               <div class="flex flex-wrap items-center gap-2">
                 <app-category-chip [category]="category()" />
                 @if (store.demoMode()) {
-                  <span
-                    class="font-mono text-[11px] text-warning"
-                  >
-                    Datos de ejemplo
-                  </span>
+                  <span class="font-mono text-[11px] text-warning"> Datos de ejemplo </span>
                 }
               </div>
               <h1 class="mt-2 text-[30px] font-semibold leading-tight tracking-tight text-ink">
@@ -214,7 +225,7 @@ const COLLAPSED_THRESHOLD = 4;
             <app-photo-gallery
               [photos]="photos()"
               (photoClick)="lightboxIndex.set($event)"
-              (addPhoto)="contributeTo('foto')"
+              (addPhoto)="contribute()"
             />
 
             <div class="mt-3">
@@ -286,6 +297,10 @@ const COLLAPSED_THRESHOLD = 4;
               </button>
             </section>
 
+            @if (auth.isAuthenticated() && !auth.isDemo()) {
+              <div class="mt-3"><app-fit-card [placeId]="placeId" /></div>
+            }
+
             @if ((place.description ?? '').trim()) {
               <section class="mt-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1">
                 <p class="text-[13px] leading-relaxed text-ink-2">{{ place.description }}</p>
@@ -294,44 +309,63 @@ const COLLAPSED_THRESHOLD = 4;
 
             <div class="mt-4">
               @if (store.mySubmission(); as mine) {
-                <button
-                  type="button"
-                  class="flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 text-left shadow-e1"
-                  (click)="showMySubmission.set(true)"
+                <section
+                  class="mb-2.5 rounded-2xl bg-surface px-4 py-3 text-[13px] text-ink-2 shadow-e1"
+                  aria-labelledby="my-experience-title"
                 >
-                  <app-icon name="check" [size]="20" class="text-success" />
-                  <span class="min-w-0 flex-1">
-                    <span class="block text-[14px] font-semibold text-ink">Tu valoración</span>
-                    <span class="block text-[12px] text-ink-3">{{ mySummary(mine) }}</span>
-                  </span>
-                  <span class="text-[13px] font-semibold text-primary">Ver detalle</span>
-                </button>
-
-                <div class="mt-2.5">
-                  <app-button size="lg" [block]="true" icon="rate_review" (click)="contribute()"
-                    >Continuar valorando</app-button
-                  >
-                </div>
-                <div class="mt-2.5">
-                  <app-button
-                    size="lg"
-                    variant="outlined"
-                    [block]="true"
-                    icon="edit"
-                    (click)="showMySubmission.set(true)"
-                    >Mis contribuciones</app-button
-                  >
-                </div>
-              } @else {
-                <app-button
-                  size="lg"
-                  [block]="true"
-                  icon="rate_review"
-                  [disabled]="store.loading()"
-                  (click)="contribute()"
-                  >Quiero valorar</app-button
-                >
+                  <div class="flex items-start gap-2">
+                    <app-icon
+                      name="check"
+                      [size]="20"
+                      class="mt-0.5 text-success"
+                      aria-hidden="true"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <h2 id="my-experience-title" class="font-semibold text-ink">
+                        Tu experiencia
+                      </h2>
+                      <p class="mt-0.5 text-[12px] text-ink-3">{{ mySummary(mine) }}</p>
+                    </div>
+                  </div>
+                  @if (myAnswers().length > 0) {
+                    <ul class="mt-2.5 flex flex-col gap-1.5" aria-label="Resumen de tus respuestas">
+                      @for (answer of myAnswers(); track answer.contributionId) {
+                        <li
+                          class="flex items-start justify-between gap-3 rounded-xl bg-surface-variant px-3 py-2"
+                        >
+                          <span class="min-w-0 flex-1 text-[13px] leading-snug text-ink-2">{{
+                            answer.prompt
+                          }}</span>
+                          <span
+                            class="flex flex-none items-center gap-1.5 text-[12px] font-semibold"
+                            [class]="outcomeText(answer.outcome)"
+                          >
+                            <span
+                              class="size-2 rounded-full"
+                              [class]="outcomeDot(answer.outcome)"
+                              aria-hidden="true"
+                            ></span>
+                            {{ answer.label }}
+                            <span class="font-normal text-ink-3"
+                              >({{ answerOutcome(answer.outcome) }})</span
+                            >
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </section>
               }
+              <app-button
+                size="lg"
+                [block]="true"
+                [icon]="store.hasMine() ? 'edit' : 'rate_review'"
+                [disabled]="store.loading()"
+                (click)="contribute()"
+                >{{
+                  store.hasMine() ? 'Editar mi experiencia' : 'Contar mi experiencia'
+                }}</app-button
+              >
             </div>
 
             <section class="mt-6" aria-labelledby="submissions-title">
@@ -366,7 +400,7 @@ const COLLAPSED_THRESHOLD = 4;
                     type="button"
                     class="flex w-full flex-col items-center gap-2 rounded-2xl bg-surface-variant px-6 py-9 text-center transition-colors hover:bg-line"
                     aria-label="Añadir un comentario"
-                    (click)="contributeTo('comentario')"
+                    (click)="contribute()"
                   >
                     <span
                       class="grid size-14 place-items-center rounded-full bg-surface text-ink-3 shadow-e1"
@@ -390,7 +424,7 @@ const COLLAPSED_THRESHOLD = 4;
                     type="button"
                     class="flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-variant"
                     aria-label="Añadir un comentario"
-                    (click)="contributeTo('comentario')"
+                    (click)="contribute()"
                   >
                     <span
                       class="grid size-10 flex-none place-items-center rounded-xl bg-surface-variant text-ink-2"
@@ -411,6 +445,7 @@ const COLLAPSED_THRESHOLD = 4;
                     <app-submission-card
                       [submission]="submission"
                       (photoClick)="openPhoto($event)"
+                      (changed)="reload()"
                     />
                   }
                 }
@@ -430,73 +465,63 @@ const COLLAPSED_THRESHOLD = 4;
           [open]="showAccessibility()"
           [dimensions]="dimensions()"
           [userNeeds]="store.userNeeds()"
+          [photos]="photos()"
+          [myAnswers]="store.mySubmission()?.answers ?? []"
+          (photoClick)="openPhoto($event)"
           (dismiss)="showAccessibility.set(false)"
         />
-
-        <app-modal
-          [open]="showMySubmission() && !!store.mySubmission()"
-          title="Tus contribuciones"
-          (dismiss)="showMySubmission.set(false)"
-        >
-          @if (store.mySubmission(); as mine) {
-            <div class="rounded-2xl bg-surface p-4 shadow-e1">
-              @if (mine.createdAt) {
-                <p class="text-[12px] text-ink-3">Publicada el {{ shortDate(mine.createdAt) }}</p>
-              }
-              @if (mine.photos.length > 0) {
-                <p class="mt-2 flex items-center gap-1.5 text-[13px] text-ink-2">
-                  <app-icon name="photo_camera" [size]="16" />
-                  {{ mine.photos.length }} foto{{ mine.photos.length === 1 ? '' : 's' }}
-                </p>
-              }
-              <p class="mt-2 text-[13px] leading-relaxed text-ink">
-                {{ mine.comment || 'Sin comentario escrito.' }}
-              </p>
-            </div>
-            <div class="mt-3 grid grid-cols-2 gap-2">
-              <app-button variant="outlined" icon="edit" (click)="contributeFromModal('comentario')">
-                Comentario
-              </app-button>
-              <app-button
-                variant="outlined"
-                icon="photo_camera"
-                (click)="contributeFromModal('foto')"
-              >
-                Foto
-              </app-button>
-            </div>
-            <p class="mt-3 text-[12px] leading-relaxed text-ink-3">
-              Puedes añadir o editar tu comentario y tus fotos por separado. También puedes
-              continuar valorando los aspectos de accesibilidad.
-            </p>
-            <div class="mt-4">
-              <app-button size="lg" [block]="true" icon="rate_review" (click)="continueFromModal()"
-                >Continuar valorando</app-button
-              >
-            </div>
-          }
-        </app-modal>
       </div>
     </div>
   `,
 })
 export class PlaceDetailPage {
   protected readonly store = inject(PlaceDetailStore);
+  protected readonly auth = inject(AuthStore);
   private readonly savedStore = inject(SavedStore);
   private readonly toasts = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  protected readonly placeId = this.route.snapshot.paramMap.get('id') ?? '';
+  private readonly idSlug = this.route.snapshot.paramMap.get('idSlug');
+  /** Id numérico de la URL (`123` o `123-museo-oviedo`); vacío si no es válido. */
+  protected readonly placeId = parsePlaceId(this.idSlug) ?? '';
+  private readonly seo = inject(SeoService);
+  private readonly status = useResponseStatus();
+  private readonly pending = inject(PendingTasks);
+  private readonly config = inject(APP_CONFIG);
   protected readonly lightboxIndex = signal<number | null>(null);
   protected readonly showAccessibility = signal(false);
-  protected readonly showMySubmission = signal(false);
   protected readonly expanded = signal(false);
 
   protected readonly detail = this.store.detail;
+  protected reload(): void {
+    void this.store.load(this.placeId);
+  }
   protected readonly submissions = this.store.submissions;
   protected readonly photos = this.store.photos;
   protected readonly shortDate = shortDate;
+  protected readonly answerOutcome = answerOutcomeLabel;
+  protected readonly myAnswers = computed(() => {
+    const mine = this.store.mySubmission();
+    if (!mine) {
+      return [];
+    }
+    const promptsById = new Map<number, string>();
+    const promptsByKey = new Map<string, string>();
+    for (const dimension of this.store.detail()?.accessibility.dimensions ?? []) {
+      for (const criterion of dimension.criteria) {
+        promptsById.set(criterion.criterionId, criterion.prompt);
+        promptsByKey.set(criterion.key, criterion.prompt);
+      }
+    }
+    return mine.answers.map((answer) => ({
+      ...answer,
+      prompt:
+        promptsById.get(answer.criterionId) ??
+        promptsByKey.get(answer.criterionKey) ??
+        answer.criterionKey,
+    }));
+  });
   protected readonly loadingSkeleton = delayedLoading(
     () => this.store.loading() && !this.store.detail(),
   );
@@ -524,13 +549,65 @@ export class PlaceDetailPage {
     () => this.withData().length - this.visibleDimensions().length,
   );
   protected readonly title = computed(() => this.store.detail()?.name ?? 'Detalle del lugar');
-  protected readonly category = computed(
-    () => findDemoPlace(this.placeId)?.category ?? ('other' as const),
+  protected readonly category = computed(() =>
+    this.store.demoMode()
+      ? (findDemoPlace(this.placeId)?.category ?? ('other' as const))
+      : ('other' as const),
   );
 
   constructor() {
     this.store.reset();
-    void this.store.load(this.placeId);
+    if (!this.placeId) {
+      this.notFound();
+      return;
+    }
+    // PendingTasks hace que el SSR espere a la API antes de generar el HTML.
+    void this.pending.run(async () => {
+      await this.store.load(this.placeId);
+      this.applySeo();
+    });
+  }
+
+  private notFound(): void {
+    this.status.set(404);
+    this.seo.setNoindex('Lugar no encontrado · AccessPath');
+  }
+
+  /** Metadatos, estado HTTP y URL canónica según el resultado de la API. */
+  private applySeo(): void {
+    const detail = this.store.detail();
+    if (!detail) {
+      const code = this.store.errorStatus();
+      if (code === 404) {
+        this.notFound();
+      } else {
+        // La API no responde: 5xx (nunca contenido de demostración).
+        this.status.set(code && code >= 500 ? code : 503, { 'Retry-After': '60' });
+        this.seo.setNoindex('Servicio no disponible · AccessPath');
+      }
+      return;
+    }
+    if (this.store.demoMode()) {
+      this.seo.setNoindex(`${detail.name} · AccessPath (demostración)`);
+      return;
+    }
+    const seo = buildPlaceSeo(detail, this.config.siteUrl);
+    const canonical = seo.path.replace('/lugares/', '');
+    if (this.idSlug !== canonical) {
+      // 301 desde /lugares/123 o desde un slug incorrecto.
+      this.status.set(301, { Location: seo.path });
+      if (typeof window !== 'undefined') {
+        void this.router.navigateByUrl(seo.path, { replaceUrl: true });
+      }
+    }
+    this.seo.set({
+      title: seo.title,
+      description: seo.description,
+      path: seo.path,
+      type: 'article',
+      noindex: !seo.hasData,
+      jsonLd: seo.jsonLd,
+    });
   }
 
   protected back(): void {
@@ -566,27 +643,11 @@ export class PlaceDetailPage {
   }
 
   protected contribute(): void {
-    void this.router.navigate(['/lugares', this.placeId, 'valorar']);
-  }
-
-  protected contributeTo(section: 'comentario' | 'foto'): void {
-    void this.router.navigate(['/lugares', this.placeId, 'valorar'], {
-      queryParams: { seccion: section },
-    });
-  }
-
-  protected contributeFromModal(section: 'comentario' | 'foto'): void {
-    this.showMySubmission.set(false);
-    this.contributeTo(section);
-  }
-
-  protected continueFromModal(): void {
-    this.showMySubmission.set(false);
-    this.contribute();
+    void this.router.navigate(['/lugares', this.placeId, 'experiencia']);
   }
 
   protected openPhoto(url: string): void {
-    const index = this.photos().indexOf(url);
+    const index = this.photos().findIndex((photo) => photo.url === url);
     if (index >= 0) {
       this.lightboxIndex.set(index);
     }
@@ -604,10 +665,33 @@ export class PlaceDetailPage {
     return ACCESSIBILITY_STATE_META[dimension.state].label;
   }
 
-  protected mySummary(submission: PlaceSubmission): string {
+  protected outcomeText(outcome: Parameters<typeof answerOutcomeLabel>[0]): string {
+    return ACCESSIBILITY_STATE_META[this.outcomeState(outcome)].textClass;
+  }
+
+  protected outcomeDot(outcome: Parameters<typeof answerOutcomeLabel>[0]): string {
+    return ACCESSIBILITY_STATE_META[this.outcomeState(outcome)].dotClass;
+  }
+
+  private outcomeState(outcome: Parameters<typeof answerOutcomeLabel>[0]): AccessibilityState {
+    if (outcome === 'favorable') {
+      return 'green';
+    }
+    if (outcome === 'parcial') {
+      return 'yellow';
+    }
+    if (outcome === 'desfavorable') {
+      return 'red';
+    }
+    return 'no_data';
+  }
+
+  protected mySummary(submission: MySubmission): string {
     const parts: string[] = [];
-    if (submission.createdAt) {
-      parts.push(`publicada el ${shortDate(submission.createdAt)}`);
+    if (submission.answers.length > 0) {
+      parts.push(
+        `${submission.answers.length} respuesta${submission.answers.length === 1 ? '' : 's'}`,
+      );
     }
     if (submission.photos.length > 0) {
       parts.push(`${submission.photos.length} foto${submission.photos.length === 1 ? '' : 's'}`);

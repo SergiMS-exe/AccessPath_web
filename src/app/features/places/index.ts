@@ -6,19 +6,23 @@
 
 export * from './domain/place.model';
 export * from './domain/accessibility.models';
+export * from './domain/place-filters';
+export * from './domain/fit.models';
+export * from './domain/photo-labels';
+export * from './domain/answer-summary';
 
 export { AccessibilityChip } from './components/accessibility-chip';
 export { CategoryChip, AccessibilityLegend } from './components/category-chip';
+export { FitBadge } from './components/fit-badge';
 export { PhotoPlaceholder } from './components/photo-placeholder';
 export { PhotoGallery } from './components/photo-gallery';
 export { PhotoLightbox } from './components/photo-lightbox';
 export { SubmissionCard } from './components/submission-card';
 export { AccessibilityDetailModal } from './components/accessibility-detail-modal';
-export { CommentStep } from './components/comment-step';
-export { CommentDetail } from './components/comment-detail';
-export { PhotoDetail } from './components/photo-detail';
 
 export { PlacesHttp, type CatalogSuggestion } from './data-access/places.http';
+export { FitHttp } from './data-access/fit.http';
+export { FitStore } from './data-access/fit.store';
 export { SavedHttp, type Collection } from './data-access/saved.http';
 export { ProfileHttp, ContributionsHttp } from './data-access/contribute.http';
 export { PlaceDetailStore } from './data-access/place-detail.store';

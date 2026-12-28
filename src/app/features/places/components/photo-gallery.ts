@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import { Icon } from '../../../shared/ui/icon/icon';
+import type { GalleryPhoto } from '../domain/accessibility.models';
+import { photoAltText } from '../domain/photo-labels';
 import { PhotoPlaceholder } from './photo-placeholder';
 
 /**
@@ -32,10 +34,10 @@ import { PhotoPlaceholder } from './photo-placeholder';
         <button
           type="button"
           class="relative block h-[210px] w-full overflow-hidden rounded-[20px]"
-          [attr.aria-label]="'Abrir foto 1 de ' + photos().length"
+          [attr.aria-label]="'Abrir foto 1 de ' + photos().length + ': ' + altFor(photos()[0])"
           (click)="photoClick.emit(0)"
         >
-          <app-photo-placeholder [seed]="photos()[0]" />
+          <app-photo-placeholder [seed]="photos()[0].url" [alt]="altFor(photos()[0])" />
 
           <span
             class="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[12px] font-semibold text-white"
@@ -47,14 +49,16 @@ import { PhotoPlaceholder } from './photo-placeholder';
 
         <!-- Carrusel horizontal: resto de fotos + tarjeta final para añadir una -->
         <div class="flex gap-2 overflow-x-auto pb-1">
-          @for (photo of photos().slice(1); track photo; let index = $index) {
+          @for (photo of photos().slice(1); track photo.id; let index = $index) {
             <button
               type="button"
               class="size-[84px] flex-none overflow-hidden rounded-[14px]"
-              [attr.aria-label]="'Abrir foto ' + (index + 2) + ' de ' + photos().length"
+              [attr.aria-label]="
+                'Abrir foto ' + (index + 2) + ' de ' + photos().length + ': ' + altFor(photo)
+              "
               (click)="photoClick.emit(index + 1)"
             >
-              <app-photo-placeholder [seed]="photo" />
+              <app-photo-placeholder [seed]="photo.thumbUrl || photo.url" [alt]="altFor(photo)" />
             </button>
           }
           <button
@@ -72,7 +76,11 @@ import { PhotoPlaceholder } from './photo-placeholder';
   `,
 })
 export class PhotoGallery {
-  readonly photos = input<readonly string[]>([]);
+  readonly photos = input<readonly GalleryPhoto[]>([]);
   readonly photoClick = output<number>();
   readonly addPhoto = output<void>();
+
+  protected altFor(photo: GalleryPhoto): string {
+    return photoAltText(photo);
+  }
 }

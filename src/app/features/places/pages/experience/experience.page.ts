@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { ReviewsStore } from '../../../reviews';
@@ -14,7 +21,13 @@ import {
   MAX_PHOTOS,
 } from '../../data-access/experience.store';
 import { PlaceDetailStore } from '../../data-access/place-detail.store';
-import { PHOTO_LABELS, type PhotoLabel } from '../../domain/accessibility.models';
+import {
+  ACCESSIBILITY_STATE_META,
+  PHOTO_LABELS,
+  type AccessibilityState,
+  type PhotoLabel,
+} from '../../domain/accessibility.models';
+import { answerOutcomeLabel } from '../../domain/answer-summary';
 import { AccessibilityChip } from '../../components/accessibility-chip';
 
 type Confirm =
@@ -75,8 +88,13 @@ const MORE_QUESTIONS = 3;
         }
 
         <!-- 1. Preguntas -->
-        <section class="mb-6" aria-labelledby="exp-q">
-          <h2 id="exp-q" class="text-[16px] font-semibold text-ink">1. Preguntas rápidas</h2>
+        <section
+          id="exp-q"
+          class="mb-6 scroll-mt-20 outline-none"
+          aria-labelledby="exp-q-title"
+          tabindex="-1"
+        >
+          <h2 id="exp-q-title" class="text-[16px] font-semibold text-ink">1. Preguntas rápidas</h2>
           <p class="sr-only" role="status" aria-live="polite">
             {{ store.answeredCount() }} respuestas guardadas
           </p>
@@ -139,8 +157,13 @@ const MORE_QUESTIONS = 3;
         </section>
 
         <!-- 2. Comentario -->
-        <section class="mb-6" aria-labelledby="exp-c">
-          <h2 id="exp-c" class="text-[16px] font-semibold text-ink">2. Comentario</h2>
+        <section
+          id="exp-c"
+          class="mb-6 scroll-mt-20 outline-none"
+          aria-labelledby="exp-c-title"
+          tabindex="-1"
+        >
+          <h2 id="exp-c-title" class="text-[16px] font-semibold text-ink">2. Comentario</h2>
           <label for="exp-comment" class="mt-2 block text-[13px] text-ink-2">
             Cuéntalo con tus palabras (opcional)
           </label>
@@ -173,8 +196,13 @@ const MORE_QUESTIONS = 3;
         </section>
 
         <!-- 3. Fotos -->
-        <section class="mb-6" aria-labelledby="exp-p">
-          <h2 id="exp-p" class="text-[16px] font-semibold text-ink">
+        <section
+          id="exp-p"
+          class="mb-6 scroll-mt-20 outline-none"
+          aria-labelledby="exp-p-title"
+          tabindex="-1"
+        >
+          <h2 id="exp-p-title" class="text-[16px] font-semibold text-ink">
             3. Fotos ({{ exp.photoCount() }}/{{ maxPhotos }})
           </h2>
           <p
@@ -307,8 +335,41 @@ const MORE_QUESTIONS = 3;
         </section>
 
         <!-- 4. Resumen y publicar -->
-        <section class="rounded-2xl bg-surface p-4 shadow-e1" aria-labelledby="exp-s">
-          <h2 id="exp-s" class="text-[16px] font-semibold text-ink">4. Resumen</h2>
+        <section
+          id="exp-s"
+          class="scroll-mt-20 rounded-2xl bg-surface p-4 shadow-e1 outline-none"
+          aria-labelledby="exp-s-title"
+          tabindex="-1"
+        >
+          <h2 id="exp-s-title" class="text-[16px] font-semibold text-ink">4. Resumen</h2>
+          @if (savedAnswers().length > 0) {
+            <div class="mt-2">
+              <p class="text-[12px] font-semibold text-ink-2">Tus respuestas guardadas</p>
+              <ul class="mt-1.5 flex flex-col gap-1.5" aria-label="Resumen de respuestas">
+                @for (answer of savedAnswers(); track answer.contributionId) {
+                  <li
+                    class="flex items-start justify-between gap-3 rounded-xl bg-surface-variant px-3 py-2 text-[13px]"
+                  >
+                    <span class="min-w-0 flex-1 leading-snug text-ink-2">{{ answer.prompt }}</span>
+                    <span
+                      class="flex flex-none items-center gap-1.5 text-[12px] font-semibold"
+                      [class]="outcomeText(answer.outcome)"
+                    >
+                      <span
+                        class="size-2 rounded-full"
+                        [class]="outcomeDot(answer.outcome)"
+                        aria-hidden="true"
+                      ></span>
+                      {{ answer.label }}
+                      <span class="font-normal text-ink-3"
+                        >({{ answerOutcome(answer.outcome) }})</span
+                      >
+                    </span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
           <ul class="mt-2 list-disc pl-5 text-[14px] text-ink-2">
             <li>{{ store.answeredCount() }} respuesta(s) guardada(s) en esta sesión</li>
             <li>
@@ -380,6 +441,28 @@ export class ExperiencePage {
   protected readonly placeName = computed(
     () => this.detailStore.detail()?.name ?? 'Valorar accesibilidad',
   );
+  protected readonly answerOutcome = answerOutcomeLabel;
+  protected readonly savedAnswers = computed(() => {
+    const mine = this.exp.mine();
+    if (!mine) {
+      return [];
+    }
+    const promptsById = new Map<number, string>();
+    const promptsByKey = new Map<string, string>();
+    for (const dimension of this.detailStore.detail()?.accessibility.dimensions ?? []) {
+      for (const criterion of dimension.criteria) {
+        promptsById.set(criterion.criterionId, criterion.prompt);
+        promptsByKey.set(criterion.key, criterion.prompt);
+      }
+    }
+    return mine.answers.map((answer) => ({
+      ...answer,
+      prompt:
+        promptsById.get(answer.criterionId) ??
+        promptsByKey.get(answer.criterionKey) ??
+        answer.criterionKey,
+    }));
+  });
   protected readonly editing = computed(() => this.detailStore.hasMine());
   protected readonly canPublish = computed(() => this.exp.hasChanges() && !this.exp.publishing());
   protected readonly confirmText = computed(() => {
@@ -395,12 +478,53 @@ export class ExperiencePage {
     this.store.setPlace(this.placeId);
     void this.store.load(this.placeId);
     void this.init();
+    afterNextRender(() => {
+      if (typeof document === 'undefined') {
+        return;
+      }
+      const section = this.route.snapshot.queryParamMap.get('seccion')?.toLowerCase() ?? '';
+      const targetId =
+        section === 'comentario' || section === 'comment'
+          ? 'exp-c'
+          : section === 'foto' || section === 'fotos' || section === 'photo'
+            ? 'exp-p'
+            : section === 'preguntas' || section === 'question'
+              ? 'exp-q'
+              : null;
+      if (!targetId) {
+        return;
+      }
+      const target = document.getElementById(targetId);
+      target?.scrollIntoView({ block: 'start' });
+      target?.focus({ preventScroll: true });
+    });
   }
 
   private async init(): Promise<void> {
     // La ficha trae my_submission del servidor: se recarga para editar lo vigente.
     await this.detailStore.load(this.placeId);
     this.exp.open(this.placeId, this.detailStore.mySubmission());
+  }
+
+  protected outcomeText(outcome: Parameters<typeof answerOutcomeLabel>[0]): string {
+    return ACCESSIBILITY_STATE_META[this.outcomeState(outcome)].textClass;
+  }
+
+  protected outcomeDot(outcome: Parameters<typeof answerOutcomeLabel>[0]): string {
+    return ACCESSIBILITY_STATE_META[this.outcomeState(outcome)].dotClass;
+  }
+
+  private outcomeState(outcome: Parameters<typeof answerOutcomeLabel>[0]): AccessibilityState {
+    if (outcome === 'favorable') {
+      return 'green';
+    }
+    if (outcome === 'parcial') {
+      return 'yellow';
+    }
+    if (outcome === 'desfavorable') {
+      return 'red';
+    }
+    return 'no_data';
   }
 
   protected moreQuestions(): void {

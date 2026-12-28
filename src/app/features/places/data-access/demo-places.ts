@@ -19,6 +19,7 @@ import type { MapBounds, Place, PlaceCategory } from '../domain/place.model';
  */
 
 interface CriterionSeed {
+  readonly key?: string;
   readonly prompt: string;
   readonly state: AccessibilityState;
   readonly yes: number;
@@ -33,7 +34,7 @@ function criterion(dimensionId: number, index: number, seed: CriterionSeed): Cri
   const nUnsure = seed.unsure ?? 0;
   return {
     criterionId: dimensionId * 100 + index,
-    key: `demo-${dimensionId}-${index}`,
+    key: seed.key ?? `demo-${dimensionId}-${index}`,
     prompt: seed.prompt,
     isBlocking: seed.state === 'red',
     profileTags: seed.tags ?? [],
@@ -43,6 +44,9 @@ function criterion(dimensionId: number, index: number, seed: CriterionSeed): Cri
     nNo,
     nUnsure,
     qualityP50: seed.state === 'green' ? 4 : seed.state === 'yellow' ? 3 : null,
+    nFavorable: seed.state === 'green' ? seed.yes : 0,
+    nParcial: seed.state === 'yellow' ? seed.yes : 0,
+    nDesfavorable: seed.state === 'red' ? seed.yes + nNo : nNo,
     confidence: {
       level: seed.yes >= 5 ? 'high' : seed.yes >= 2 ? 'medium' : 'low',
       nDefined: seed.yes + nNo,
@@ -92,6 +96,7 @@ function place(
   const dimensions = [
     dimension(1, 'fisica', 'Movilidad física', physical, [
       {
+        key: 'acceso.entrada',
         prompt: '¿La entrada principal es accesible sin escalones?',
         state: physical,
         yes: physical === 'green' ? 9 : physical === 'yellow' ? 4 : 1,
@@ -99,6 +104,7 @@ function place(
         tags: ['silla', 'movilidad_reducida'],
       },
       {
+        key: 'aseos.existe',
         prompt: '¿Hay aseo adaptado y señalizado?',
         state: physical === 'green' ? 'green' : 'yellow',
         yes: 6,
@@ -106,6 +112,7 @@ function place(
         tags: ['silla'],
       },
       {
+        key: 'movilidad_interior.circulacion',
         prompt: '¿El ancho de paso permite girar una silla de ruedas?',
         state: physical,
         yes: 5,
@@ -132,6 +139,7 @@ function place(
         tags: ['auditiva'],
       },
       {
+        key: 'sensorial_env.luz',
         prompt: '¿La iluminación evita reflejos y zonas ciegas?',
         state: sensory === 'red' ? 'yellow' : 'green',
         yes: 7,
@@ -149,6 +157,7 @@ function place(
         tags: ['cognitiva'],
       },
       {
+        key: 'sensorial_env.espacio_tranquilo',
         prompt: '¿Existe un espacio tranquilo donde bajar el estímulo?',
         state: cognitive === 'green' ? 'yellow' : cognitive,
         yes: 2,
@@ -369,17 +378,63 @@ const SUBMISSIONS: Record<number, readonly PlaceSubmission[]> = {
   101: [
     {
       id: 9001,
+      answers: [
+        {
+          contributionId: 1,
+          criterionId: 101,
+          criterionKey: 'demo-1-1',
+          answerOptionId: 1,
+          label: 'Sí, sin problemas',
+          outcome: 'favorable',
+        },
+        {
+          contributionId: 2,
+          criterionId: 103,
+          criterionKey: 'demo-1-3',
+          answerOptionId: 1,
+          label: 'Sí, sin problemas',
+          outcome: 'favorable',
+        },
+      ],
+      userId: null,
       authorName: 'Lucía M.',
       comment:
         'El acceso por Santa Ana es completamente llano y el ascensor llega a todas las salas. Me prestaron una silla de ruedas en recepción.',
       createdAt: '2026-10-12T09:20:00Z',
       photos: [
-        { id: 1, url: 'bellas-artes-entrada', contributionId: null, suggestedSlot: 'entrance' },
-        { id: 2, url: 'bellas-artes-ascensor', contributionId: null, suggestedSlot: 'elevator' },
+        {
+          id: 1,
+          url: 'bellas-artes-entrada',
+          contributionId: null,
+          suggestedSlot: 'entrada',
+          thumbUrl: null,
+          description: null,
+          createdAt: null,
+        },
+        {
+          id: 2,
+          url: 'bellas-artes-ascensor',
+          contributionId: null,
+          suggestedSlot: 'ascensor',
+          thumbUrl: null,
+          description: null,
+          createdAt: null,
+        },
       ],
     },
     {
       id: 9002,
+      answers: [
+        {
+          contributionId: 3,
+          criterionId: 301,
+          criterionKey: 'demo-3-1',
+          answerOptionId: 2,
+          label: 'Sí, pero con dificultades',
+          outcome: 'parcial',
+        },
+      ],
+      userId: null,
       authorName: 'Andrés',
       comment:
         'Había pictogramas claros en la planta baja y el personal acompañó a mi padre hasta la sala de exposiciones temporales.',
@@ -390,6 +445,17 @@ const SUBMISSIONS: Record<number, readonly PlaceSubmission[]> = {
   103: [
     {
       id: 9003,
+      answers: [
+        {
+          contributionId: 4,
+          criterionId: 201,
+          criterionKey: 'demo-2-1',
+          answerOptionId: 1,
+          label: 'Sí, sin problemas',
+          outcome: 'favorable',
+        },
+      ],
+      userId: null,
       authorName: 'Pablo',
       comment:
         'Los palcos adaptados tienen buena visibilidad. Avisad con antelación si necesitáis el bucle magnético.',
@@ -400,21 +466,63 @@ const SUBMISSIONS: Record<number, readonly PlaceSubmission[]> = {
   106: [
     {
       id: 9004,
+      answers: [
+        {
+          contributionId: 5,
+          criterionId: 101,
+          criterionKey: 'demo-1-1',
+          answerOptionId: 3,
+          label: 'No',
+          outcome: 'desfavorable',
+        },
+      ],
+      userId: null,
       authorName: 'Nerea',
       comment:
         'Con silla de ruedas no pude entrar por la puerta principal: los dos escalones no tienen rampa. El personal ofreció ayuda, pero el acceso no es autónomo.',
       createdAt: '2026-10-20T18:10:00Z',
-      photos: [{ id: 3, url: 'ferroviario-acceso', contributionId: null, suggestedSlot: 'entrance' }],
+      photos: [
+        {
+          id: 3,
+          url: 'ferroviario-acceso',
+          contributionId: null,
+          suggestedSlot: 'entrada',
+          thumbUrl: null,
+          description: null,
+          createdAt: null,
+        },
+      ],
     },
   ],
   108: [
     {
       id: 9005,
+      answers: [
+        {
+          contributionId: 6,
+          criterionId: 103,
+          criterionKey: 'demo-1-3',
+          answerOptionId: 4,
+          label: 'No lo sé',
+          outcome: 'sin_dato',
+        },
+      ],
+      userId: null,
       authorName: 'Marta',
       comment:
         'La terraza y la planta baja son cómodas. Para el baño adaptado hay que pedir la llave en la barra.',
       createdAt: '2026-10-03T20:40:00Z',
-      photos: [{ id: 4, url: 'la-cupula-barra', contributionId: null, suggestedSlot: 'bar' }],
+      photos: [
+        {
+          id: 4,
+          url: 'la-cupula-barra',
+          contributionId: null,
+          suggestedSlot: 'otra',
+          thumbUrl: null,
+          description: null,
+          createdAt: null,
+        },
+      ],
     },
   ],
 };
@@ -447,6 +555,7 @@ export function demoPlaceDetail(place: Place): PlaceDetail {
     },
     submissions: SUBMISSIONS[Number(place.id)] ?? [],
     hasMySubmission: false,
+    mySubmission: null,
   };
 }
 
