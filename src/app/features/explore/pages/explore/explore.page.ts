@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
@@ -8,12 +16,19 @@ import {
   AccessibilityLegend,
   ACCESSIBILITY_STATE_META,
   DEFAULT_MAP_CENTER,
+  FitBadge,
+  FitStore,
   PLACE_CATEGORY_META,
+  filtersFromQueryParams,
+  filtersToQueryParams,
+  hasServerFilters,
   type Place,
 } from '../../../places';
+import { AuthStore } from '../../../../core/auth/auth.store';
 import { DrawerService } from '../../../../core/layout/drawer.service';
 import { ThemeService } from '../../../../core/config/theme.service';
 import { ExploreStore } from '../../data-access/explore.store';
+import { CriteriaFilters } from '../../components/criteria-filters';
 import { MapCanvas } from '../../components/map-canvas';
 import { MapControls } from '../../components/map-controls';
 import { PlaceSheet } from '../../components/place-sheet';
@@ -26,13 +41,26 @@ import { SearchBar } from '../../components/search-bar';
  */
 @Component({
   selector: 'app-explore-page',
-  imports: [Icon, AccessibilityLegend, MapCanvas, MapControls, PlaceSheet, SearchBar, Skeleton],
+  imports: [
+    Icon,
+    RouterLink,
+    AccessibilityLegend,
+    FitBadge,
+    CriteriaFilters,
+    MapCanvas,
+    MapControls,
+    PlaceSheet,
+    SearchBar,
+    Skeleton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './explore.page.html',
 })
 export class ExplorePage {
   protected readonly store = inject(ExploreStore);
+  protected readonly fit = inject(FitStore);
   protected readonly theme = inject(ThemeService);
+  private readonly auth = inject(AuthStore);
   protected readonly defaultCenter = DEFAULT_MAP_CENTER;
   private readonly drawer = inject(DrawerService);
   private readonly router = inject(Router);
@@ -49,8 +77,58 @@ export class ExplorePage {
     return count === 1 ? '1 lugar disponible' : `${count} lugares disponibles`;
   });
 
+  private readonly route = inject(ActivatedRoute);
+
+  /** Parámetros para saltar a la lista manteniendo filtros y texto buscado. */
+  protected readonly listQueryParams = computed<Record<string, string>>(() => {
+    const params: Record<string, string> = {};
+    const raw = filtersToQueryParams(this.store.serverFilters());
+    for (const [key, value] of Object.entries(raw)) {
+      if (value) {
+        params[key] = value;
+      }
+    }
+    const query = this.store.filter().query.trim();
+    if (query) {
+      params['q'] = query;
+    }
+    return params;
+  });
+
   constructor() {
+    // Los filtros normales viajan en la URL para compartir la búsqueda
+    // (criterios, parciales, confirmados, categorías). Las necesidades del
+    // perfil y «Apto para mí» NUNCA van en la URL.
+    const initial = filtersFromQueryParams((name) => this.route.snapshot.queryParamMap.get(name));
+    if (hasServerFilters(initial)) {
+      this.store.applyServerFilters(initial);
+    }
+    const initialQuery = this.route.snapshot.queryParamMap.get('q')?.trim() ?? '';
+    if (initialQuery) {
+      this.store.setQuery(initialQuery);
+    }
+    effect(() => {
+      const params = filtersToQueryParams(this.store.serverFilters());
+      untracked(() => {
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: params,
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      });
+    });
+    // «Apto para mí» se recalcula si cambia la sesión o la lista de lugares.
+    effect(() => {
+      const places = this.store.places();
+      this.auth.user();
+      untracked(() => void this.fit.ensureLoaded(places.map((place) => place.id)));
+    });
     void this.store.bootstrap();
+  }
+
+  protected retryFit(): void {
+    void this.fit.retry(this.store.places().map((place) => place.id));
   }
 
   protected openMenu(): void {

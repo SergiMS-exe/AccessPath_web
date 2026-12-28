@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { ExploreStore } from './explore.store';
@@ -57,7 +57,14 @@ describe('ExploreStore', () => {
     store.setCategories(new Set(['park']));
     expect(store.activeFilterCount()).toBe(2);
     store.clearFilters();
-    expect(store.filter()).toEqual({ query: '', categories: new Set(), states: new Set() });
+    expect(store.filter()).toEqual({
+      query: '',
+      categories: new Set(),
+      states: new Set(),
+      criteria: new Set(),
+      includePartial: false,
+      confirmedOnly: false,
+    });
   });
 
   it('conserva el lugar seleccionado al navegar (detalle y vuelta)', () => {
@@ -78,5 +85,75 @@ describe('ExploreStore', () => {
       store.zoomOut();
     }
     expect(store.zoom()).toBe(5);
+  });
+
+  describe('filtros por criterio (en el servidor)', () => {
+    const bounds = { minLat: 43, maxLat: 44, minLng: -6, maxLng: -5 };
+
+    it('envía los filtros al servidor, normalizados, y recarga al cambiarlos', async () => {
+      const http = TestBed.inject(HttpTestingController);
+      store.onCameraIdle(bounds);
+      http.expectOne((r) => r.url.endsWith('/places/map')).flush({ data: [] });
+      await Promise.resolve();
+
+      store.toggleCriterion('acceso.entrada');
+      store.setIncludePartial(true);
+      store.setConfirmedOnly(true);
+      const reqs = http.match((r) => r.url.endsWith('/places/map'));
+      const last = reqs.at(-1);
+      expect(last?.request.params.get('criteria')).toBe('acceso.entrada');
+      expect(last?.request.params.get('include_partial')).toBe('true');
+      expect(last?.request.params.get('confirmed_only')).toBe('true');
+      reqs.forEach((r) => r.flush({ data: [] }));
+      expect(store.activeFilterCount()).toBeGreaterThan(0);
+    });
+
+    it('descarta la respuesta de una petición obsoleta', async () => {
+      const http = TestBed.inject(HttpTestingController);
+      store.onCameraIdle(bounds);
+      const first = http.expectOne((r) => r.url.endsWith('/places/map'));
+      store.toggleCriterion('aseos.existe'); // segunda petición, la vigente
+      const second = http.expectOne((r) => r.url.endsWith('/places/map'));
+
+      second.flush({
+        data: [
+          {
+            id: 2,
+            name: 'Vigente',
+            latitude: 43.5,
+            longitude: -5.5,
+            category: 'cafe',
+            overall_state: 'green',
+            dimensions: [],
+          },
+        ],
+      });
+      await Promise.resolve();
+      first.flush({
+        data: [
+          {
+            id: 1,
+            name: 'Obsoleto',
+            latitude: 43.5,
+            longitude: -5.5,
+            category: 'cafe',
+            overall_state: 'green',
+            dimensions: [],
+          },
+        ],
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(store.places().map((p) => p.name)).not.toContain('Obsoleto');
+    });
+
+    it('«Limpiar todo» quita criterios y parciales', () => {
+      store.toggleCriterion('aseos.existe');
+      store.setIncludePartial(true);
+      store.clearFilters();
+      expect(store.filter().criteria.size).toBe(0);
+      expect(store.filter().includePartial).toBe(false);
+      expect(store.activeFilterCount()).toBe(0);
+    });
   });
 });
