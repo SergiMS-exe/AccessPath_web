@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { apiErrorMessage } from '../../../../core/http/api-error';
+import { LEGAL_VERSION } from '../../../../core/legal/legal-version';
 import { Button } from '../../../../shared/ui/button/button';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { Logo } from '../../../../shared/ui/logo/logo';
@@ -16,7 +17,7 @@ type AuthTab = 'login' | 'register';
  */
 @Component({
   selector: 'app-auth-page',
-  imports: [Button, Icon, TextField, Logo],
+  imports: [Button, Icon, TextField, Logo, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './auth.page.html',
 })
@@ -36,9 +37,18 @@ export class AuthPage {
   protected readonly regPassword = signal('');
   protected readonly regPasswordConfirm = signal('');
 
+  protected readonly regAge = signal(false);
+  protected readonly regTerms = signal(false);
+  protected readonly minPassword = 10;
+
   protected readonly showLoginPassword = signal(false);
   protected readonly showRegPassword = signal(false);
   protected readonly showRegPasswordConfirm = signal(false);
+
+  protected setChecked(target: 'age' | 'terms', event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    (target === 'age' ? this.regAge : this.regTerms).set(checked);
+  }
 
   protected switchTab(tab: AuthTab): void {
     this.tab.set(tab);
@@ -60,11 +70,25 @@ export class AuthPage {
       if (this.tab() === 'login') {
         await this.auth.login(this.loginEmail(), this.loginPassword());
       } else {
+        if (this.regPassword().length < this.minPassword) {
+          this.error.set(`La contraseña debe tener al menos ${this.minPassword} caracteres.`);
+          return;
+        }
         if (this.regPassword() !== this.regPasswordConfirm()) {
           this.error.set('Las contraseñas no coinciden');
           return;
         }
-        await this.auth.register(this.regUsername(), this.regEmail(), this.regPassword());
+        if (!this.regAge() || !this.regTerms()) {
+          this.error.set(
+            'Para registrarte confirma que tienes 14 años o más y que aceptas los términos y la política de privacidad.',
+          );
+          return;
+        }
+        await this.auth.register(this.regUsername(), this.regEmail(), this.regPassword(), {
+          ageConfirmed: this.regAge(),
+          acceptTerms: this.regTerms(),
+          termsVersion: LEGAL_VERSION,
+        });
       }
       await this.goToRedirect();
     } catch (err) {

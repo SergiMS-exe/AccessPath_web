@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ProfileStore } from '../../data-access/profile.store';
@@ -28,7 +28,9 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
       [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
     >
       <header class="mb-5 hidden lg:block">
-        <h1 class="text-[28px] font-semibold tracking-tight text-ink">Mi perfil de accesibilidad</h1>
+        <h1 class="text-[28px] font-semibold tracking-tight text-ink">
+          Mi perfil de accesibilidad
+        </h1>
         <p class="mt-1 text-[14px] text-ink-2">
           Opcional. Nos ayuda a preguntarte primero lo que más te afecta.
         </p>
@@ -127,17 +129,57 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
           </p>
         }
 
-        <p class="mt-5 text-[11px] leading-relaxed text-ink-3">
-          Al guardar aceptas que AccessPath use estas necesidades solo para personalizar preguntas y
-          filtros. Nunca se muestran a otros usuarios ni se usan para otra cosa.
-        </p>
+        <section
+          class="mt-5 rounded-2xl border border-line bg-surface p-4"
+          aria-labelledby="consent-h"
+        >
+          <h2 id="consent-h" class="text-[14px] font-semibold text-ink">
+            Antes de guardar: cómo usamos este perfil
+          </h2>
+          <ul class="mt-2 list-disc space-y-1 pl-5 text-[13px] leading-relaxed text-ink-2">
+            <li>
+              <strong>Qué es:</strong> las necesidades que eliges pueden revelar información sobre
+              tu salud. La ley las considera datos especialmente protegidos y solo las tratamos si
+              nos das tu consentimiento explícito.
+            </li>
+            <li>
+              <strong>Para qué:</strong> únicamente para elegir qué preguntas te hacemos y
+              personalizar lo que ves. Nunca se muestran a otras personas, no se envían en
+              direcciones web ni se usan para publicidad.
+            </li>
+            <li>
+              <strong>Retirada:</strong> puedes borrar tu perfil y retirar el consentimiento cuando
+              quieras desde esta pantalla; se borran las necesidades al instante.
+            </li>
+            <li>
+              Es opcional: puedes usar AccessPath sin perfil. Más información en la
+              <a routerLink="/legal/privacidad" class="font-medium text-primary underline"
+                >política de privacidad</a
+              >.
+            </li>
+          </ul>
+          @if (!store.hasConsent()) {
+            <label class="mt-3 flex min-h-11 items-start gap-3 text-[14px] leading-snug text-ink">
+              <input
+                type="checkbox"
+                class="mt-0.5 size-5 flex-none accent-[var(--ap-primary)]"
+                [checked]="consent()"
+                (change)="consent.set($any($event.target).checked)"
+              />
+              <span
+                >Doy mi consentimiento explícito para tratar mi perfil de accesibilidad con esta
+                finalidad.</span
+              >
+            </label>
+          }
+        </section>
 
         <div class="mt-3">
           <app-button
             size="lg"
             [block]="true"
             [loading]="store.saving()"
-            [disabled]="store.selectedNeeds().size === 0"
+            [disabled]="store.selectedNeeds().size === 0 || (!store.hasConsent() && !consent())"
             (click)="store.save()"
             >Guardar y dar consentimiento</app-button
           >
@@ -166,6 +208,7 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
 export class ProfilePage {
   protected readonly store = inject(ProfileStore);
   protected readonly needs = FUNCTIONAL_NEEDS;
+  protected readonly consent = signal(false);
   protected readonly loadingSkeleton = delayedLoading(() => this.store.loading());
   protected readonly loadingStatus = computed(() =>
     this.store.loading() || this.loadingSkeleton()
