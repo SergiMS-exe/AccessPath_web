@@ -49,6 +49,19 @@ Foundation, CDLA-Permissive 2.0), los sitios guardados se persisten en
 Además, si el backend no responde, el mapa cae automáticamente en esos datos y
 avisa con un snackbar. Nunca se mezclan datos reales y de ejemplo sin indicarlo.
 
+## SSR, SEO y despliegue
+
+- Fichas `/lugares/:id-slug`: SSR por petición (301 desde `/lugares/123` o un slug incorrecto,
+  404 real si no existe, 5xx si la API falla; nunca contenido de demostración).
+- Portada, textos legales y `/eliminar-cuenta`: prerenderizados en el build.
+- Resto de rutas (mapa, sesión, ajustes…): cliente, con `X-Robots-Tag: noindex` en nginx.
+- `/robots.txt` y `/sitemap.xml` los genera el servidor SSR (solo lugares verificados con datos).
+- Variables del servidor SSR: `API_ORIGIN`, `SITE_URL`, `SSR_ALLOWED_HOSTS`, `PORT`.
+- nginx (`nginx/default.conf.template`): `SSR_UPSTREAM`, `API_UPSTREAM`, `PHOTOS_ORIGIN` (dominio
+  de las fotos para la CSP), compresión gzip y caché; las fichas se cachean 5 min solo para
+  peticiones sin `Authorization` ni cookies.
+- Ver `docker-compose.yml` (servicios `ssr` y `web`).
+
 ## Build y tests
 
 ```bash

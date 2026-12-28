@@ -1,0 +1,29 @@
+# Despliegue de la web: servidor SSR + nginx. El backend se llama `api`
+# (AccessPath_backend/docker-compose.yml, red externa `proxy`).
+#   SITE_URL=https://tu-dominio PHOTOS_ORIGIN=https://cdn.tu-dominio docker compose up -d --build
+networks:
+  proxy:
+    external: true
+  web_internal:
+
+services:
+  ssr:
+    build: { context: ., target: ssr }
+    environment:
+      API_ORIGIN: ${API_ORIGIN:-http://api:8080}
+      SITE_URL: ${SITE_URL:?define SITE_URL (https://tu-dominio)}
+      SSR_ALLOWED_HOSTS: ${SSR_ALLOWED_HOSTS:-}
+    networks: [web_internal, proxy]
+    restart: unless-stopped
+
+  web:
+    build: { context: ., target: web }
+    environment:
+      SSR_UPSTREAM: ssr:4000
+      API_UPSTREAM: ${API_UPSTREAM:-api:8080}
+      PHOTOS_ORIGIN: ${PHOTOS_ORIGIN:-}
+    depends_on: [ssr]
+    ports:
+      - "${WEB_PORT:-8081}:80"
+    networks: [web_internal, proxy]
+    restart: unless-stopped
