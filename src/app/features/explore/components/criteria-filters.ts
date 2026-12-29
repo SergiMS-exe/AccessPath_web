@@ -155,8 +155,8 @@ interface CatalogEntry {
                   <span>
                     <span class="block text-[14px] font-medium text-ink">Solo los que encajan</span>
                     <span class="block text-[12px] text-ink-3">
-                      Por defecto incluye «Encaja contigo» y «Con reservas». No oculta sitios sin
-                      datos de perfil.
+                      Por defecto incluye «Encaja contigo» y «Encaja con salvedades». No oculta
+                      sitios sin datos de perfil.
                     </span>
                   </span>
                 </label>
@@ -168,7 +168,7 @@ interface CatalogEntry {
                       [checked]="fit.includeReservations()"
                       (change)="fit.setIncludeReservations($any($event.target).checked)"
                     />
-                    Incluir sitios con reservas
+                    Incluir sitios con salvedades
                   </label>
                 }
                 @if (fit.loading()) {

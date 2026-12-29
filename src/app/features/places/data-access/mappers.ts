@@ -65,8 +65,8 @@ export function mapPlaceFromDto(dto: PlaceDto): Place {
     category: placeCategoryFromApi(dto.category),
     imageUrl: null,
     description: dto.description ?? null,
-    overallState: 'no_data',
-    dimensions: [],
+    overallState: accessibilityStateFromApi(dto.overall_state),
+    dimensions: (dto.dimensions ?? []).map(mapDimension),
   };
 }
 
@@ -84,8 +84,8 @@ export function mapSavedPlace(dto: SavedPlaceDto): Place {
     category: placeCategoryFromApi(dto.category),
     imageUrl: null,
     description: dto.description ?? null,
-    overallState: 'no_data',
-    dimensions: [],
+    overallState: accessibilityStateFromApi(dto.overall_state),
+    dimensions: (dto.dimensions ?? []).map(mapDimension),
   };
 }
 
@@ -121,6 +121,14 @@ export function mapCriterionScore(dto: CriterionScoreDto): CriterionScore {
     criterionId: dto.criterion_id,
     key: dto.key,
     prompt: dto.prompt,
+    shortLabel: dto.short_label ?? '',
+    answer: dto.answer
+      ? {
+          label: dto.answer.label ?? '',
+          shortLabel: dto.answer.short_label ?? '',
+        }
+      : null,
+    dependsOnCriterionId: dto.depends_on_criterion_id ?? null,
     isBlocking: dto.is_blocking ?? false,
     profileTags: dto.profile_tags ?? [],
     state: accessibilityStateFromApi(dto.state),

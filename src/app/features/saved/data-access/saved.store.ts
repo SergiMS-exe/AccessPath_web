@@ -180,7 +180,7 @@ export class SavedStore {
       this._snapshots.set(mergeSnapshots(remote, this.readLocal()));
       this.writeLocal(this._snapshots());
     } catch (error) {
-      this.toasts.error(apiErrorMessage(error, 'No se pudo abrir la colección.'));
+      this.toasts.error(apiErrorMessage(error, 'No se pudo abrir la lista.'));
     } finally {
       this._loading.set(false);
     }
@@ -190,7 +190,7 @@ export class SavedStore {
     const user = this.auth.user();
     const trimmed = name.trim();
     if (!user || this.auth.isDemo() || !trimmed) {
-      this.toasts.show('Inicia sesión para crear colecciones.');
+      this.toasts.show('Inicia sesión para crear listas.');
       return;
     }
     try {
@@ -198,9 +198,9 @@ export class SavedStore {
       this._collections.update((collections) => [...collections, collection]);
       this._activeCollectionId.set(collection.id);
       this._snapshots.set([]);
-      this.toasts.show(`Colección «${trimmed}» creada.`);
+      this.toasts.show(`Lista «${trimmed}» creada.`);
     } catch (error) {
-      this.toasts.error(apiErrorMessage(error, 'No se pudo crear la colección.'));
+      this.toasts.error(apiErrorMessage(error, 'No se pudo crear la lista.'));
     }
   }
 
@@ -270,7 +270,7 @@ export class SavedStore {
                   ...demo,
                   ...item.place,
                   category: item.place.category === 'other' ? demo.category : item.place.category,
-                  overallState: item.place.overallState,
+                  overallState: item.place.overallState ?? demo.overallState,
                 }
               : item.place,
           };
@@ -299,8 +299,12 @@ function mergeSnapshots(
       place: {
         ...place,
         category: cached?.place.category ?? place.category,
-        overallState: cached?.place.overallState ?? place.overallState,
-        dimensions: cached?.place.dimensions ?? place.dimensions,
+        overallState:
+          place.overallState !== 'no_data'
+            ? place.overallState
+            : (cached?.place.overallState ?? place.overallState),
+        dimensions:
+          place.dimensions.length > 0 ? place.dimensions : (cached?.place.dimensions ?? []),
       },
       savedAt: cached?.savedAt ?? new Date().toISOString(),
     };

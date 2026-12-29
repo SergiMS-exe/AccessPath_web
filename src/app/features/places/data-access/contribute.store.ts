@@ -68,6 +68,8 @@ export class ContributeStore {
   private readonly _question = signal<NextQuestion | null>(null);
   private readonly _lastResult = signal<ContributionResult | null>(null);
   private readonly _answeredCount = signal(0);
+  private readonly _definedCount = signal(0);
+  private readonly _lastUnsure = signal(false);
   private readonly _error = signal<string | null>(null);
   private readonly _commentSaved = signal(false);
   private readonly _photoSaved = signal(false);
@@ -80,6 +82,8 @@ export class ContributeStore {
   readonly question = this._question.asReadonly();
   readonly lastResult = this._lastResult.asReadonly();
   readonly answeredCount = this._answeredCount.asReadonly();
+  /** Respuestas con datos (no cuentan los «No lo sé»). */
+  readonly definedCount = this._definedCount.asReadonly();
   readonly error = this._error.asReadonly();
   readonly commentSaved = this._commentSaved.asReadonly();
   readonly photoSaved = this._photoSaved.asReadonly();
@@ -91,6 +95,8 @@ export class ContributeStore {
     this._question.set(null);
     this._lastResult.set(null);
     this._answeredCount.set(0);
+    this._definedCount.set(0);
+    this._lastUnsure.set(false);
     this._error.set(null);
     this._commentSaved.set(false);
     this._photoSaved.set(false);
@@ -165,7 +171,7 @@ export class ContributeStore {
 
     if (this._demoMode()) {
       this._lastResult.set(demoResult(criterion, option));
-      this._answeredCount.update((count) => count + 1);
+      this.recordAnswer(option);
       this.demoIndex += 1;
       this._question.set(this.demoQuestion());
       this._saving.set(false);
@@ -175,7 +181,7 @@ export class ContributeStore {
     try {
       const result = await this.http.save(this.placeId, criterion, option);
       this._lastResult.set(result);
-      this._answeredCount.update((count) => count + 1);
+      this.recordAnswer(option);
       const next = await this.http.nextQuestion(this.placeId);
       this._question.set(next);
     } catch (error) {
@@ -189,7 +195,7 @@ export class ContributeStore {
     const contributionId = this._lastResult()?.contributionId;
     if (this._demoMode()) {
       this._lastResult.set(null);
-      this._answeredCount.update((count) => Math.max(0, count - 1));
+      this.removeAnswer();
       this.demoIndex = Math.max(0, this.demoIndex - 1);
       this._question.set(this.demoQuestion());
       return;
@@ -201,7 +207,7 @@ export class ContributeStore {
     try {
       await this.http.delete(contributionId);
       this._lastResult.set(null);
-      this._answeredCount.update((count) => Math.max(0, count - 1));
+      this.removeAnswer();
       this._question.set(await this.http.nextQuestion(this.placeId));
     } catch (error) {
       this._error.set(apiErrorMessage(error, 'No se pudo deshacer.'));
@@ -257,6 +263,23 @@ export class ContributeStore {
 
   setPlace(placeId: string): void {
     this.placeId = placeId;
+  }
+
+  private recordAnswer(option: AnswerOption): void {
+    this._answeredCount.update((count) => count + 1);
+    this._lastUnsure.set(option.isUnsure);
+    if (!option.isUnsure) {
+      this._definedCount.update((count) => count + 1);
+    }
+  }
+
+  private removeAnswer(): void {
+    this._answeredCount.update((count) => Math.max(0, count - 1));
+    if (this._lastUnsure()) {
+      this._lastUnsure.set(false);
+      return;
+    }
+    this._definedCount.update((count) => Math.max(0, count - 1));
   }
 
   private buildDemoSteps(placeId: string): DemoStep[] {
@@ -320,6 +343,10 @@ function demoResult(criterion: Criterion, option: AnswerOption): ContributionRes
       criterionId: criterion.id,
       key: criterion.key,
       prompt: criterion.prompt,
+      shortLabel: criterion.prompt,
+      answer:
+        option.outcome === 'sin_dato' ? null : { label: option.label, shortLabel: option.label },
+      dependsOnCriterionId: null,
       isBlocking: criterion.isBlocking,
       profileTags: [],
       state: state as ContributionResult['criterion']['state'],

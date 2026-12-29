@@ -10,10 +10,13 @@ export * from './domain/place-filters';
 export * from './domain/fit.models';
 export * from './domain/photo-labels';
 export * from './domain/answer-summary';
+export * from './domain/accessibility-summary';
 
+export { AccessibilityCard } from './components/accessibility-card';
 export { AccessibilityChip } from './components/accessibility-chip';
 export { CategoryChip, AccessibilityLegend } from './components/category-chip';
 export { FitBadge } from './components/fit-badge';
+export { PlacePin, placePinSvg } from './components/place-pin';
 export { PhotoPlaceholder } from './components/photo-placeholder';
 export { PhotoGallery } from './components/photo-gallery';
 export { PhotoLightbox } from './components/photo-lightbox';

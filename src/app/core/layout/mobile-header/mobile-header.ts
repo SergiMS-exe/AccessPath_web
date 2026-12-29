@@ -37,9 +37,11 @@ import { Icon } from '../../../shared/ui/icon/icon';
       }
 
       <div class="min-w-0 flex-1">
-        <h1 class="truncate text-[20px] font-semibold leading-tight text-ink">{{ title() }}</h1>
-        @if (subtitle()) {
-          <p class="truncate text-[11px] text-ink-3">{{ subtitle() }}</p>
+        @if (title()) {
+          <h1 class="truncate text-[20px] font-semibold leading-tight text-ink">{{ title() }}</h1>
+          @if (subtitle()) {
+            <p class="truncate text-[15px] text-ink-3">{{ subtitle() }}</p>
+          }
         }
       </div>
 

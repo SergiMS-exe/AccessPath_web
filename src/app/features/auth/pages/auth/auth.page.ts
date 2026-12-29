@@ -5,7 +5,6 @@ import { AuthStore } from '../../../../core/auth/auth.store';
 import { apiErrorMessage } from '../../../../core/http/api-error';
 import { LEGAL_VERSION } from '../../../../core/legal/legal-version';
 import { Button } from '../../../../shared/ui/button/button';
-import { Icon } from '../../../../shared/ui/icon/icon';
 import { Logo } from '../../../../shared/ui/logo/logo';
 import { TextField } from '../../../../shared/ui/text-field/text-field';
 
@@ -17,7 +16,7 @@ type AuthTab = 'login' | 'register';
  */
 @Component({
   selector: 'app-auth-page',
-  imports: [Button, Icon, TextField, Logo, RouterLink],
+  imports: [Button, TextField, Logo, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './auth.page.html',
 })

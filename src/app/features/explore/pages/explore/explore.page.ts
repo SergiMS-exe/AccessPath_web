@@ -16,12 +16,15 @@ import {
   AccessibilityLegend,
   ACCESSIBILITY_STATE_META,
   DEFAULT_MAP_CENTER,
-  FitBadge,
+  FIT_RESULT_META,
   FitStore,
   PLACE_CATEGORY_META,
+  PlacePin,
   filtersFromQueryParams,
   filtersToQueryParams,
+  fitLabelText,
   hasServerFilters,
+  type AccessibilityState,
   type Place,
 } from '../../../places';
 import { AuthStore } from '../../../../core/auth/auth.store';
@@ -45,7 +48,7 @@ import { SearchBar } from '../../components/search-bar';
     Icon,
     RouterLink,
     AccessibilityLegend,
-    FitBadge,
+    PlacePin,
     CriteriaFilters,
     MapCanvas,
     MapControls,
@@ -174,16 +177,16 @@ export class ExplorePage {
     this.store.setStates(states);
   }
 
-  protected stateDot(place: Place): string {
-    return ACCESSIBILITY_STATE_META[place.overallState].dotClass;
+  protected pinState(place: Place): AccessibilityState {
+    const fit = this.fit.resultFor(place.id);
+    return fit?.available && fit.result ? FIT_RESULT_META[fit.result].state : place.overallState;
   }
 
-  protected stateText(place: Place): string {
-    return ACCESSIBILITY_STATE_META[place.overallState].textClass;
-  }
-
-  protected stateLabel(place: Place): string {
-    return ACCESSIBILITY_STATE_META[place.overallState].label;
+  protected resultText(place: Place): string {
+    return (
+      fitLabelText(this.fit.resultFor(place.id)) ??
+      ACCESSIBILITY_STATE_META[place.overallState].label
+    );
   }
 
   protected categoryLabel(place: Place): string {

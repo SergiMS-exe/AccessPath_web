@@ -17,6 +17,8 @@ import {
   ACCESSIBILITY_STATE_META,
   DEFAULT_MAP_CENTER,
   FIT_RESULT_META,
+  placePinSvg,
+  type AccessibilityState,
   type Fit,
   type FitResultKey,
   type GeoPoint,
@@ -25,8 +27,8 @@ import {
 } from '../../places';
 
 /**
- * Mapa Leaflet/OSM con marcadores con la misma semántica de color que Google
- * Maps en la app móvil (verde, naranja, rojo; azul = sin datos). Emite la
+ * Mapa Leaflet/OSM con el marcador único de AccessPath: mismo dibujo siempre,
+ * solo cambia el color (verde, amarillo, rojo; gris = sin datos). Emite la
  * región visible al terminar cada movimiento (equivalente a onCameraIdle).
  */
 @Component({
@@ -157,21 +159,22 @@ export class MapCanvas {
     this.markersSignature = signature;
     this.layer.clearLayers();
     for (const place of places) {
-      const meta = ACCESSIBILITY_STATE_META[place.overallState];
       const fitKey = fitResultFor(fits, place.id);
-      const fitMeta = fitKey ? FIT_RESULT_META[fitKey] : null;
-      const fitSuffix = fitMeta ? ` · Apto para mí: ${fitMeta.label}` : '';
+      const state: AccessibilityState = fitKey ? FIT_RESULT_META[fitKey].state : place.overallState;
+      const label = fitKey
+        ? `Apto para mí: ${FIT_RESULT_META[fitKey].label}`
+        : ACCESSIBILITY_STATE_META[place.overallState].label;
       const icon = L.divIcon({
         className: 'ap-map-marker',
-        html: markerSvg(meta.markerHex, fitKey ? fitMeta : null),
-        iconSize: [27, 43],
-        iconAnchor: [13.5, 43],
+        html: placePinSvg(state),
+        iconSize: [27, 39],
+        iconAnchor: [13.5, 39],
         popupAnchor: [0, -38],
       });
       const marker = L.marker([place.latitude, place.longitude], {
         icon,
-        title: `${place.name} · ${meta.label}${fitSuffix}`,
-        alt: `${place.name}, ${meta.label}${fitSuffix}`,
+        title: `${place.name} · ${label}`,
+        alt: `${place.name}, ${label}`,
         keyboard: true,
         riseOnHover: true,
         bubblingMouseEvents: false,
@@ -180,7 +183,7 @@ export class MapCanvas {
       marker.addTo(this.layer);
       const element = marker.getElement();
       if (element) {
-        element.setAttribute('aria-label', `${place.name} · ${meta.label}${fitSuffix}`);
+        element.setAttribute('aria-label', `${place.name} · ${label}`);
         // Leaflet marca los marcadores como role=button + tabindex=0 pero no
         // los activa con teclado; Enter/Espacio abren la ficha.
         element.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -211,21 +214,4 @@ export class MapCanvas {
 function fitResultFor(fits: ReadonlyMap<string, Fit> | null, placeId: string): FitResultKey | null {
   const fit = fits?.get(placeId);
   return fit?.available && fit.result ? fit.result : null;
-}
-
-function markerSvg(
-  color: string,
-  fit: { readonly markerHex: string; readonly glyph: string } | null,
-): string {
-  const fitBadge = fit
-    ? `<g>
-        <circle cx="21.5" cy="8" r="6" fill="#ffffff" stroke="${fit.markerHex}" stroke-width="1.8"/>
-        <text x="21.5" y="11.4" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" font-weight="700" fill="${fit.markerHex}">${fit.glyph}</text>
-      </g>`
-    : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="27" height="43" viewBox="0 0 27 43" aria-hidden="true">
-    <path fill="${color}" stroke="#ffffff" stroke-width="1.5" d="M13.5 1C6.6 1 1 6.6 1 13.5c0 9.4 12.5 27.7 12.5 27.7S26 22.9 26 13.5C26 6.6 20.4 1 13.5 1z"/>
-    <circle cx="13.5" cy="13.5" r="5" fill="#ffffff"/>
-    ${fitBadge}
-  </svg>`;
 }

@@ -1,3 +1,5 @@
+import type { AccessibilityState } from './accessibility.models';
+
 /**
  * «Apto para mí»: resultado calculado por el servidor a partir del perfil
  * funcional (necesidades + consentimiento + prioridades). El cliente nunca
@@ -10,6 +12,8 @@ export type FitUnavailableReason = 'no_consent' | 'no_profile';
 export interface FitItem {
   readonly criterion_key: string;
   readonly prompt: string;
+  /** Texto corto del criterio; los servidores antiguos no lo envían. */
+  readonly short_label?: string;
   readonly level: string;
   readonly state: string;
   readonly n_defined: number;
@@ -44,10 +48,8 @@ export interface FitResultMeta {
   readonly icon: string;
   readonly boxClass: string;
   readonly textClass: string;
-  /** Glifo corto para el marcador del mapa y espacios muy compactos. */
-  readonly glyph: string;
-  /** Color estable para el marcador del mapa (no depende del tema). */
-  readonly markerHex: string;
+  /** Estado del semáforo que pinta el marcador del mapa. */
+  readonly state: AccessibilityState;
 }
 
 export const FIT_RESULT_META: Record<FitResultKey, FitResultMeta> = {
@@ -56,38 +58,34 @@ export const FIT_RESULT_META: Record<FitResultKey, FitResultMeta> = {
     icon: 'check_circle',
     boxClass: 'bg-success/12',
     textClass: 'text-success',
-    glyph: '✓',
-    markerHex: '#157347',
+    state: 'green',
   },
   con_reservas: {
-    label: 'Con reservas',
+    label: 'Encaja con salvedades',
     icon: 'warning',
     boxClass: 'bg-warning/15',
     textClass: 'text-warning',
-    glyph: '!',
-    markerHex: '#a34600',
+    state: 'yellow',
   },
   no_encaja: {
     label: 'No encaja',
     icon: 'cancel',
     boxClass: 'bg-error/10',
     textClass: 'text-error',
-    glyph: '×',
-    markerHex: '#b00020',
+    state: 'red',
   },
   faltan_datos: {
     label: 'Faltan datos',
     icon: 'help',
     boxClass: 'bg-surface-variant',
     textClass: 'text-ink-2',
-    glyph: '?',
-    markerHex: '#526071',
+    state: 'no_data',
   },
 };
 
 /**
  * Filtro por defecto de «Apto para mí»: deja ver los sitios que encajan y los
- * que encajan con reservas. Nunca incluye «no encaja» ni «faltan datos».
+ * que encajan con salvedades. Nunca incluye «no encaja» ni «faltan datos».
  */
 export const DEFAULT_FIT_RESULTS: readonly FitResultKey[] = ['encaja', 'con_reservas'];
 
@@ -105,4 +103,68 @@ export function fitResultKey(value: string | null | undefined): FitResultKey | n
     value === 'faltan_datos'
     ? value
     : null;
+}
+
+/** Nombre corto del criterio; con un servidor antiguo, la pregunta completa. */
+export function fitItemLabel(item: FitItem): string {
+  return item.short_label?.trim() || item.prompt;
+}
+
+/** Motivos en minúscula («aseo e interior»), útil detrás de dos puntos. */
+export function fitReasonLabels(items: readonly FitItem[], max = 2): string {
+  const labels = items
+    .map(fitItemLabel)
+    .filter(Boolean)
+    .map((label) => label.charAt(0).toLocaleLowerCase('es') + label.slice(1));
+  if (labels.length === 0) {
+    return '';
+  }
+  if (labels.length > max) {
+    const head = labels.slice(0, max);
+    const rest = labels.length - max;
+    return `${head.join(', ')} y ${rest} más`;
+  }
+  if (labels.length === 1) {
+    return labels[0];
+  }
+  const last = labels[labels.length - 1];
+  const and = /^h?i(?![aeo])/i.test(last) ? 'e' : 'y';
+  return `${labels.slice(0, -1).join(', ')} ${and} ${last}`;
+}
+
+/** Motivo con mayúscula inicial («Giro con silla y desniveles»). */
+export function fitReasonText(items: readonly FitItem[], max = 2): string {
+  const text = fitReasonLabels(items, max);
+  return text ? text.charAt(0).toLocaleUpperCase('es') + text.slice(1) : '';
+}
+
+/** Motivo de las pegas para las filas de los grupos con salvedades o fallos. */
+export function fitResultReason(fit: Fit | null | undefined): string {
+  if (!fit?.available || !fit.result) {
+    return '';
+  }
+  if (fit.result === 'con_reservas') {
+    return fitReasonText(fit.reservations);
+  }
+  if (fit.result === 'no_encaja') {
+    return fitReasonText(fit.failed);
+  }
+  return '';
+}
+
+/** Texto completo del resultado: «Encaja con salvedades: aseo e interior». */
+export function fitLabelText(fit: Fit | null | undefined): string | null {
+  if (!fit?.available || !fit.result) {
+    return null;
+  }
+  const base = fit.label?.trim() || FIT_RESULT_META[fit.result].label;
+  if (fit.result === 'con_reservas') {
+    const reasons = fitReasonLabels(fit.reservations);
+    return reasons ? `${base}: ${reasons}` : base;
+  }
+  if (fit.result === 'no_encaja') {
+    const reasons = fitReasonLabels(fit.failed);
+    return reasons ? `${base}: ${reasons}` : base;
+  }
+  return base;
 }

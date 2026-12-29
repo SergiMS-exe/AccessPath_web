@@ -19,8 +19,8 @@ interface DrawerItem {
 
 const ITEMS: readonly DrawerItem[] = [
   { key: 'home', label: 'Inicio', icon: 'home', route: '/mapa' },
-  { key: 'saved', label: 'Sitios Guardados', icon: 'favorite', route: '/guardados' },
-  { key: 'reviews', label: 'Mis Valoraciones', icon: 'star', route: '/mis-valoraciones' },
+  { key: 'saved', label: 'Sitios Guardados', icon: 'bookmark_border', route: '/guardados' },
+  { key: 'reviews', label: 'Mis Valoraciones', icon: 'rate_review', route: '/mis-valoraciones' },
   { key: 'settings', label: 'Configuración', icon: 'settings', route: '/ajustes' },
 ];
 
@@ -66,14 +66,14 @@ const ITEMS: readonly DrawerItem[] = [
               </p>
               @if (auth.isDemo()) {
                 <span
-                  class="mt-1 inline-block rounded-xl bg-primary px-2 py-1 text-[11px] font-semibold text-on-primary"
+                  class="mt-1 inline-block rounded-xl bg-primary px-2 py-1 text-[15px] font-semibold text-on-primary"
                   >MODO DEMO</span
                 >
               }
             </div>
           </div>
 
-          <p class="pb-6 text-[12px] text-ink-2">
+          <p class="pb-6 text-[15px] text-ink-2">
             Nivel de contribuidor 1 · {{ counts.reviews() }} Valoraciones
             @if (counts.saved() > 0) {
               · {{ counts.saved() }} guardados
@@ -101,7 +101,7 @@ const ITEMS: readonly DrawerItem[] = [
 
           <div class="mt-6 rounded-2xl bg-surface-variant px-4 py-3">
             <div class="flex items-center justify-between gap-3">
-              <span class="flex items-center gap-3 text-[14px] font-medium text-ink">
+              <span class="flex items-center gap-3 text-[15px] font-medium text-ink">
                 <app-icon [name]="theme.dark() ? 'dark_mode' : 'light_mode'" [size]="20" />
                 Modo Oscuro
               </span>
@@ -117,7 +117,7 @@ const ITEMS: readonly DrawerItem[] = [
 
           <button
             type="button"
-            class="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-[14px] font-medium text-ink-2 transition-colors hover:bg-surface-variant"
+            class="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-[15px] font-medium text-ink-2 transition-colors hover:bg-surface-variant"
             (click)="logout()"
           >
             <app-icon name="logout" [size]="18" />

@@ -30,10 +30,18 @@ export interface ConfidenceDto {
   readonly last_contribution_at?: string | null;
 }
 
+export interface CriterionAnswerDto {
+  readonly label?: string;
+  readonly short_label?: string;
+}
+
 export interface CriterionScoreDto {
   readonly criterion_id: number;
   readonly key: string;
   readonly prompt: string;
+  readonly short_label?: string | null;
+  readonly depends_on_criterion_id?: number | null;
+  readonly answer?: CriterionAnswerDto | null;
   readonly is_blocking?: boolean;
   readonly profile_tags?: readonly string[];
   readonly state?: string | null;
@@ -182,6 +190,8 @@ export interface PlaceDto {
   readonly created_by?: number;
   readonly created_at?: string;
   readonly updated_at?: string;
+  readonly dimensions?: readonly DimensionScoreDto[];
+  readonly overall_state?: string | null;
 }
 
 export interface PlaceListResultDto {
@@ -201,6 +211,8 @@ export interface SavedPlaceDto {
   readonly description?: string | null;
   readonly category?: string | null;
   readonly published?: boolean;
+  readonly dimensions?: readonly DimensionScoreDto[];
+  readonly overall_state?: string | null;
 }
 
 export interface CollectionDto {
