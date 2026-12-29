@@ -7,6 +7,22 @@ export function shortDate(value: string | null | undefined): string {
   return value.slice(0, 10);
 }
 
+/** «12 de diciembre» para fechas ISO; cadena vacía si no hay fecha válida. */
+export function dayMonth(value: string | null | undefined): string {
+  if (!value) {
+    return '';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return new Intl.DateTimeFormat('es-ES', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
 export function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }

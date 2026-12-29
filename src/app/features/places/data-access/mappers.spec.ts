@@ -116,6 +116,50 @@ describe('mappers de API a dominio', () => {
     expect(dimension.state).toBe('yellow');
   });
 
+  it('mapea shortLabel, answer y dependsOnCriterionId y deja valores por defecto con servidores antiguos', () => {
+    const old = mapDimension({
+      dimension_id: 1,
+      key: 'fisica',
+      name: 'Movilidad física',
+      state: 'green',
+      criteria: [
+        {
+          criterion_id: 10,
+          key: 'acceso.entrada',
+          prompt: '¿Entrada sin escalones?',
+          state: 'green',
+        },
+      ],
+    });
+    expect(old.criteria[0].shortLabel).toBe('');
+    expect(old.criteria[0].answer).toBeNull();
+    expect(old.criteria[0].dependsOnCriterionId).toBeNull();
+
+    const modern = mapDimension({
+      dimension_id: 1,
+      key: 'fisica',
+      name: 'Movilidad física',
+      state: 'green',
+      criteria: [
+        {
+          criterion_id: 10,
+          key: 'acceso.entrada',
+          prompt: '¿Entrada sin escalones?',
+          short_label: 'Entrada',
+          state: 'green',
+          answer: { label: 'Entrada sin escalón', short_label: 'Sin escalón' },
+          depends_on_criterion_id: 9,
+        },
+      ],
+    });
+    expect(modern.criteria[0].shortLabel).toBe('Entrada');
+    expect(modern.criteria[0].answer).toEqual({
+      label: 'Entrada sin escalón',
+      shortLabel: 'Sin escalón',
+    });
+    expect(modern.criteria[0].dependsOnCriterionId).toBe(9);
+  });
+
   it('mapea el detalle con submissions anónimas y fotos', () => {
     const dto: PlaceDetailDto = {
       id: 9,

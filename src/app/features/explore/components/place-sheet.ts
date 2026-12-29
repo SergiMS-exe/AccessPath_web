@@ -13,21 +13,27 @@ import {
 } from '@angular/core';
 
 import { Icon } from '../../../shared/ui/icon/icon';
-import { AccessibilityChip } from '../../places/components/accessibility-chip';
-import { CategoryChip } from '../../places/components/category-chip';
-import { FitBadge } from '../../places/components/fit-badge';
-import { PLACE_CATEGORY_META, type Fit, type Place } from '../../places';
+import { PlacePin } from '../../places/components/place-pin';
+import {
+  ACCESSIBILITY_STATE_META,
+  FIT_RESULT_META,
+  PLACE_CATEGORY_META,
+  fitLabelText,
+  type AccessibilityState,
+  type Fit,
+  type Place,
+} from '../../places';
 
 /**
- * Bottom sheet del lugar seleccionado, 1:1 con `PlaceBottomSheet.kt`:
- * handle, nombre, categoría, dirección, semáforo y dos acciones.
+ * Ficha del lugar seleccionado en el mapa: marcador, resultado, hasta cuatro
+ * dimensiones con datos y las acciones «Ver el sitio» y «Cómo llegar».
  * La entrada/salida la anima la página (`animate.enter` / `animate.leave`).
  * En táctil se puede arrastrar hacia abajo para cerrarlo; también se cierra
  * con el botón de cerrar, con Escape y con un clic en el mapa.
  */
 @Component({
   selector: 'app-place-sheet',
-  imports: [Icon, AccessibilityChip, CategoryChip, FitBadge],
+  imports: [Icon, PlacePin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'dismiss.emit()',
@@ -51,11 +57,30 @@ export class PlaceSheet {
       ? document.activeElement
       : null;
 
-  protected readonly categoryIcon = computed(() => PLACE_CATEGORY_META[this.place().category].icon);
+  protected readonly categoryLabel = computed(
+    () => PLACE_CATEGORY_META[this.place().category].label,
+  );
 
   protected readonly directionsUrl = computed(
     () =>
       `https://www.google.com/maps/dir/?api=1&destination=${this.place().latitude},${this.place().longitude}`,
+  );
+
+  protected readonly resultState = computed<AccessibilityState>(() => {
+    const fit = this.fit();
+    return fit?.available && fit.result
+      ? FIT_RESULT_META[fit.result].state
+      : this.place().overallState;
+  });
+
+  protected readonly resultText = computed(
+    () => fitLabelText(this.fit()) ?? ACCESSIBILITY_STATE_META[this.place().overallState].label,
+  );
+
+  protected readonly visibleDimensions = computed(() =>
+    this.place()
+      .dimensions.filter((dimension) => dimension.state !== 'no_data')
+      .slice(0, 4),
   );
 
   constructor() {
@@ -77,6 +102,14 @@ export class PlaceSheet {
         }
       });
     });
+  }
+
+  protected stateLabel(state: AccessibilityState): string {
+    return ACCESSIBILITY_STATE_META[state].label;
+  }
+
+  protected stateDot(state: AccessibilityState): string {
+    return ACCESSIBILITY_STATE_META[state].dotClass;
   }
 
   protected onHandleActivate(event: Event): void {

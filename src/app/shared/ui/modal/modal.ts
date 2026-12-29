@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { FocusTrap } from '../focus-trap/focus-trap';
 import { Icon } from '../icon/icon';
@@ -6,6 +6,7 @@ import { Icon } from '../icon/icon';
 /**
  * Diálogo modal con la silueta de los `Dialog` de Compose: superficie
  * `background`, radio 24, cabecera con título y cierre, contenido scrolleable.
+ * Con `size="lg"` ocupa toda la pantalla en móvil y hasta 960 px en escritorio.
  */
 @Component({
   selector: 'app-modal',
@@ -27,7 +28,12 @@ import { Icon } from '../icon/icon';
         ></div>
 
         <div
-          class="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-canvas shadow-e3 animate-sheet-in sm:max-h-[85dvh] sm:max-w-lg sm:rounded-2xl sm:animate-page-up"
+          class="relative flex w-full flex-col overflow-hidden bg-canvas shadow-e3"
+          [class]="
+            large()
+              ? 'h-dvh max-h-dvh animate-sheet-in sm:h-auto sm:max-h-[85dvh] sm:max-w-[960px] sm:animate-page-up sm:rounded-2xl'
+              : 'max-h-[92dvh] animate-sheet-in rounded-t-3xl sm:max-h-[85dvh] sm:max-w-lg sm:animate-page-up sm:rounded-2xl'
+          "
           role="dialog"
           aria-modal="true"
           tabindex="-1"
@@ -43,11 +49,15 @@ import { Icon } from '../icon/icon';
             </div>
             <button
               type="button"
-              class="grid size-12 place-items-center rounded-full text-ink transition-colors hover:bg-ink/6"
+              class="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-full text-[14px] font-medium text-ink transition-colors hover:bg-ink/6"
+              [class.px-4]="large()"
               aria-label="Cerrar"
               (click)="dismiss.emit()"
             >
               <app-icon name="close" [size]="18" />
+              @if (large()) {
+                <span>Cerrar</span>
+              }
             </button>
           </div>
 
@@ -65,7 +75,10 @@ export class Modal {
   readonly open = input(false);
   readonly title = input('');
   readonly subtitle = input<string | null>(null);
+  readonly size = input<'md' | 'lg'>('md');
   readonly dismiss = output<void>();
+
+  protected readonly large = computed(() => this.size() === 'lg');
 
   protected close(): void {
     if (this.open()) {

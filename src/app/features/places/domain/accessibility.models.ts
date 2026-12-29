@@ -15,7 +15,7 @@ export interface AccessibilityStateMeta {
   readonly textClass: string;
   readonly bgClass: string;
   readonly dotClass: string;
-  /** Color de marcador equivalente a Google Maps HUE_*. */
+  /** Color de marcador: misma paleta de marcadores en claro y oscuro. */
   readonly markerHex: string;
 }
 
@@ -31,29 +31,29 @@ export const ACCESSIBILITY_STATE_META: Record<AccessibilityState, AccessibilityS
     label: 'Accesible',
     textClass: 'text-access-green',
     bgClass: 'bg-access-green-bg',
-    dotClass: 'bg-access-green',
+    dotClass: 'bg-marker-green',
     markerHex: '#34a853',
   },
   yellow: {
     label: 'Con salvedades',
     textClass: 'text-access-yellow',
     bgClass: 'bg-access-yellow-bg',
-    dotClass: 'bg-access-yellow',
+    dotClass: 'bg-marker-yellow',
     markerHex: '#fbbc04',
   },
   red: {
     label: 'No accesible',
     textClass: 'text-access-red',
     bgClass: 'bg-access-red-bg',
-    dotClass: 'bg-access-red',
+    dotClass: 'bg-marker-red',
     markerHex: '#ea4335',
   },
   no_data: {
     label: 'Sin datos',
     textClass: 'text-access-grey',
     bgClass: 'bg-access-grey-bg',
-    dotClass: 'bg-access-grey',
-    markerHex: '#4285f4',
+    dotClass: 'bg-marker-grey',
+    markerHex: '#757575',
   },
 };
 
@@ -79,10 +79,21 @@ export interface Confidence {
   readonly lastContributionAt: string | null;
 }
 
+export interface CriterionAnswer {
+  readonly label: string;
+  readonly shortLabel: string;
+}
+
 export interface CriterionScore {
   readonly criterionId: number;
   readonly key: string;
   readonly prompt: string;
+  /** Texto corto del criterio; vacío en servidores antiguos. */
+  readonly shortLabel: string;
+  /** Respuesta más votada; null si no hay datos. */
+  readonly answer: CriterionAnswer | null;
+  /** Criterio del que depende (p. ej. barras de apoyo → aseo adaptado). */
+  readonly dependsOnCriterionId: number | null;
   readonly isBlocking: boolean;
   readonly profileTags: readonly string[];
   readonly state: AccessibilityState;

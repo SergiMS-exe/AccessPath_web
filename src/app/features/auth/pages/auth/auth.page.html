@@ -1,78 +1,54 @@
 <a
   href="#auth-form"
-  class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-on-primary"
+  class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2 focus:text-[15px] focus:font-semibold focus:text-on-primary"
 >
   Saltar al formulario
 </a>
-<div class="grid min-h-dvh bg-canvas lg:grid-cols-[1.05fr_1fr]">
-  <!-- Panel de marca (solo escritorio): tinta, papel y linea de ruta -->
+<div class="grid min-h-dvh bg-canvas lg:grid-cols-2">
+  <!-- Panel de marca (solo escritorio) -->
   <aside
-    class="relative hidden overflow-hidden border-r border-line bg-ink p-12 text-canvas lg:flex lg:flex-col lg:justify-between"
+    class="relative hidden overflow-hidden bg-primary p-12 text-on-primary lg:flex lg:flex-col lg:justify-between"
   >
-    <div class="flex items-center gap-3">
-      <app-logo [markSize]="42" [wordSize]="20" [onInk]="true" />
+    <a
+      routerLink="/"
+      class="inline-flex min-h-11 items-center self-start"
+      aria-label="AccessPath, ir al inicio"
+    >
+      <app-logo [markSize]="40" [wordSize]="26" [onInk]="true" />
+    </a>
+
+    <div class="flex flex-1 items-center justify-center py-10">
+      <app-logo [markSize]="260" [wordmark]="false" [onInk]="true" />
     </div>
 
-    <div class="max-w-[30rem]">
-      <svg
-        viewBox="0 0 420 64"
-        fill="none"
-        aria-hidden="true"
-        class="mb-8 h-12 w-[260px] text-canvas/35"
-      >
-        <path
-          d="M14 50C86 50 96 14 180 14s96 36 226 36"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-dasharray="2 7"
-          stroke-linecap="round"
-        />
-        <circle cx="14" cy="50" r="4" fill="currentColor" />
-        <circle cx="180" cy="14" r="4" fill="currentColor" />
-        <circle cx="406" cy="50" r="4" fill="var(--ap-primary)" />
-      </svg>
-      <h1 class="text-[40px] font-medium leading-[1.08] tracking-[-0.025em]">
-        La accesibilidad de cada sitio, contada por quienes lo viven.
-      </h1>
-      <p class="mt-5 max-w-[44ch] text-[16px] leading-relaxed text-canvas/75">
-        Descubre si un lugar es accesible antes de ir, guarda tus sitios de confianza y comparte lo
-        que sabes con la comunidad.
-      </p>
-      <ul class="mt-8 flex flex-col gap-3 text-[14px] text-canvas/85">
-        <li class="flex items-center gap-3 border-t border-canvas/15 pt-3">
-          <app-icon name="check" [size]="17" class="flex-none text-canvas/60" /> Semáforo por
-          dimensión, sin medias opacas
-        </li>
-        <li class="flex items-center gap-3 border-t border-canvas/15 pt-3">
-          <app-icon name="check" [size]="17" class="flex-none text-canvas/60" /> Tu perfil funcional
-          decide qué preguntas importan
-        </li>
-        <li class="flex items-center gap-3 border-t border-canvas/15 pt-3">
-          <app-icon name="check" [size]="17" class="flex-none text-canvas/60" /> Guarda sitios y
-          consúltalos cuando quieras
-        </li>
-      </ul>
-    </div>
-
-    <p class="font-mono text-[12px] text-canvas/55">AccessPath · Accesibilidad para todos</p>
+    <p class="m-0 max-w-[15em] text-[34px] font-medium leading-[1.15] tracking-[-0.03em]">
+      La accesibilidad de cada sitio, contada por quienes la viven
+    </p>
   </aside>
 
   <!-- Formulario -->
   <main
     id="auth-form"
     tabindex="-1"
-    class="flex min-h-dvh flex-col items-center justify-center px-6 py-12 outline-none lg:px-10"
+    class="flex min-h-dvh flex-col items-center justify-between gap-8 px-5 py-10 outline-none lg:px-14 lg:py-12"
   >
-    <div class="w-full max-w-[420px]">
-      <div class="mb-8 flex flex-col items-center lg:hidden">
-        <app-logo [markSize]="28" [wordSize]="20" />
-      </div>
+    <span class="hidden lg:block" aria-hidden="true"></span>
+    <div class="w-full max-w-[400px]">
+      <a
+        routerLink="/"
+        class="mb-8 inline-flex min-h-11 items-center lg:hidden"
+        aria-label="AccessPath, ir al inicio"
+      >
+        <app-logo [markSize]="56" [wordSize]="26" />
+      </a>
 
-      <div class="mb-6 hidden lg:block">
-        <h2 class="text-[26px] font-medium tracking-[-0.02em] text-ink">
-          {{ tab() === 'login' ? 'Inicia sesión' : 'Crea tu cuenta' }}
-        </h2>
-        <p class="mt-1 text-[14px] text-ink-2">
+      <div class="mb-6">
+        <h1
+          class="m-0 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:text-[38px]"
+        >
+          {{ tab() === 'login' ? 'Entrar' : 'Crear cuenta' }}
+        </h1>
+        <p class="mt-2 text-[17px] leading-relaxed text-ink-2">
           {{
             tab() === 'login'
               ? 'Entra para ver tus sitios guardados y valoraciones.'
@@ -82,160 +58,158 @@
       </div>
 
       <!-- Tabs -->
-      <div class="mb-6 rounded-xl bg-surface-variant p-1" role="group" aria-label="Acceso">
-        <div class="grid grid-cols-2 gap-1">
-          <button
-            type="button"
-            [attr.aria-pressed]="tab() === 'login'"
-            class="min-h-10 rounded-lg text-[14px] font-medium transition-colors"
-            [class]="
-              tab() === 'login' ? 'bg-surface text-ink shadow-e1' : 'text-ink-2 hover:text-ink'
-            "
-            (click)="switchTab('login')"
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            [attr.aria-pressed]="tab() === 'register'"
-            class="min-h-10 rounded-lg text-[14px] font-medium transition-colors"
-            [class]="
-              tab() === 'register' ? 'bg-surface text-ink shadow-e1' : 'text-ink-2 hover:text-ink'
-            "
-            (click)="switchTab('register')"
-          >
-            Registrarse
-          </button>
-        </div>
+      <div class="mb-6 flex gap-6 border-b border-line" role="group" aria-label="Acceso">
+        <button
+          type="button"
+          [attr.aria-pressed]="tab() === 'login'"
+          class="-mb-px min-h-12 border-b-[3px] px-0 text-[17px] transition-colors"
+          [class]="
+            tab() === 'login'
+              ? 'border-primary font-semibold text-ink'
+              : 'border-transparent font-normal text-ink-2 hover:text-ink'
+          "
+          (click)="switchTab('login')"
+        >
+          Iniciar sesión
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="tab() === 'register'"
+          class="-mb-px min-h-12 border-b-[3px] px-0 text-[17px] transition-colors"
+          [class]="
+            tab() === 'register'
+              ? 'border-primary font-semibold text-ink'
+              : 'border-transparent font-normal text-ink-2 hover:text-ink'
+          "
+          (click)="switchTab('register')"
+        >
+          Registrarse
+        </button>
       </div>
 
-      <!-- Tarjeta del formulario, silueta móvil -->
       <form (submit)="submit($event)">
-        <div class="rounded-2xl border border-line bg-surface p-6 lg:p-7">
-          <div class="flex flex-col gap-4">
-            @if (tab() === 'login') {
-              <app-text-field
-                label="Correo electrónico"
-                type="email"
-                leadingIcon="email"
-                autocomplete="email"
-                inputmode="email"
-                [value]="loginEmail()"
-                (valueChange)="loginEmail.set($event)"
-              />
-              <app-text-field
-                label="Contraseña"
-                [type]="'password'"
-                leadingIcon="lock"
-                autocomplete="current-password"
-                [passwordVisible]="showLoginPassword()"
-                [value]="loginPassword()"
-                [trailingIcon]="showLoginPassword() ? 'visibility_off' : 'visibility'"
-                [trailingLabel]="showLoginPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                (valueChange)="loginPassword.set($event)"
-                (trailingClick)="showLoginPassword.set(!showLoginPassword())"
-                (submit)="submit()"
-              />
-              <a
-                routerLink="/recuperar-contrasena"
-                class="-mt-1 self-start rounded-lg px-1 py-2 text-[13px] font-medium text-primary underline"
-                >¿Has olvidado tu contraseña?</a
-              >
-            } @else {
-              <app-text-field
-                label="Nombre de usuario (opcional)"
-                leadingIcon="person"
-                autocomplete="username"
-                [value]="regUsername()"
-                (valueChange)="regUsername.set($event)"
-              />
-              <app-text-field
-                label="Correo electrónico"
-                type="email"
-                leadingIcon="email"
-                autocomplete="email"
-                inputmode="email"
-                [value]="regEmail()"
-                (valueChange)="regEmail.set($event)"
-              />
-              <app-text-field
-                label="Contraseña"
-                type="password"
-                leadingIcon="lock"
-                autocomplete="new-password"
-                [passwordVisible]="showRegPassword()"
-                [value]="regPassword()"
-                [trailingIcon]="showRegPassword() ? 'visibility_off' : 'visibility'"
-                [trailingLabel]="showRegPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                (valueChange)="regPassword.set($event)"
-                (trailingClick)="showRegPassword.set(!showRegPassword())"
-              />
-              <app-text-field
-                label="Confirmar contraseña"
-                [type]="'password'"
-                leadingIcon="lock"
-                autocomplete="new-password"
-                [passwordVisible]="showRegPasswordConfirm()"
-                [value]="regPasswordConfirm()"
-                [trailingIcon]="showRegPasswordConfirm() ? 'visibility_off' : 'visibility'"
-                [trailingLabel]="
-                  showRegPasswordConfirm() ? 'Ocultar contraseña' : 'Mostrar contraseña'
-                "
-                (valueChange)="regPasswordConfirm.set($event)"
-                (trailingClick)="showRegPasswordConfirm.set(!showRegPasswordConfirm())"
-                (submit)="submit()"
-              />
-              <p class="-mt-2 px-1 text-[12px] text-ink-3">Mínimo {{ minPassword }} caracteres.</p>
-              <fieldset class="flex flex-col gap-3">
-                <legend class="sr-only">Declaraciones obligatorias</legend>
-                <label class="flex min-h-11 items-start gap-3 text-[13px] leading-snug text-ink">
-                  <input
-                    id="reg-age"
-                    type="checkbox"
-                    class="mt-0.5 size-5 flex-none accent-[var(--ap-primary)]"
-                    [checked]="regAge()"
-                    (change)="setChecked('age', $event)"
-                  />
-                  <span>Declaro que tengo 14 años o más.</span>
-                </label>
-                <label class="flex min-h-11 items-start gap-3 text-[13px] leading-snug text-ink">
-                  <input
-                    id="reg-terms"
-                    type="checkbox"
-                    class="mt-0.5 size-5 flex-none accent-[var(--ap-primary)]"
-                    [checked]="regTerms()"
-                    (change)="setChecked('terms', $event)"
-                  />
-                  <span>
-                    He leído y acepto los
-                    <a
-                      routerLink="/legal/terminos"
-                      target="_blank"
-                      class="font-medium text-primary underline"
-                      >términos de uso</a
-                    >
-                    y la
-                    <a
-                      routerLink="/legal/privacidad"
-                      target="_blank"
-                      class="font-medium text-primary underline"
-                      >política de privacidad</a
-                    >.
-                  </span>
-                </label>
-              </fieldset>
-            }
-          </div>
-
-          @if (error()) {
-            <div
-              class="mt-4 rounded-xl bg-error/10 px-4 py-2.5 text-[12px] leading-snug text-error"
-              role="alert"
+        <div class="flex flex-col gap-4">
+          @if (tab() === 'login') {
+            <app-text-field
+              label="Correo electrónico"
+              type="email"
+              leadingIcon="email"
+              autocomplete="email"
+              inputmode="email"
+              [value]="loginEmail()"
+              (valueChange)="loginEmail.set($event)"
+            />
+            <app-text-field
+              label="Contraseña"
+              [type]="'password'"
+              leadingIcon="lock"
+              autocomplete="current-password"
+              [passwordVisible]="showLoginPassword()"
+              [value]="loginPassword()"
+              [trailingIcon]="showLoginPassword() ? 'visibility_off' : 'visibility'"
+              [trailingLabel]="showLoginPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              (valueChange)="loginPassword.set($event)"
+              (trailingClick)="showLoginPassword.set(!showLoginPassword())"
+              (submit)="submit()"
+            />
+            <a
+              routerLink="/recuperar-contrasena"
+              class="-mt-1 inline-flex min-h-11 items-center self-start text-[17px] text-primary underline underline-offset-4"
+              >¿Has olvidado tu contraseña?</a
             >
-              {{ error() }}
-            </div>
+          } @else {
+            <app-text-field
+              label="Nombre de usuario (opcional)"
+              leadingIcon="person"
+              autocomplete="username"
+              [value]="regUsername()"
+              (valueChange)="regUsername.set($event)"
+            />
+            <app-text-field
+              label="Correo electrónico"
+              type="email"
+              leadingIcon="email"
+              autocomplete="email"
+              inputmode="email"
+              [value]="regEmail()"
+              (valueChange)="regEmail.set($event)"
+            />
+            <app-text-field
+              label="Contraseña"
+              type="password"
+              leadingIcon="lock"
+              autocomplete="new-password"
+              [value]="regPassword()"
+              [trailingIcon]="showRegPassword() ? 'visibility_off' : 'visibility'"
+              [trailingLabel]="showRegPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              (valueChange)="regPassword.set($event)"
+              (trailingClick)="showRegPassword.set(!showRegPassword())"
+            />
+            <app-text-field
+              label="Confirmar contraseña"
+              [type]="'password'"
+              leadingIcon="lock"
+              autocomplete="new-password"
+              [passwordVisible]="showRegPasswordConfirm()"
+              [value]="regPasswordConfirm()"
+              [trailingIcon]="showRegPasswordConfirm() ? 'visibility_off' : 'visibility'"
+              [trailingLabel]="
+                showRegPasswordConfirm() ? 'Ocultar contraseña' : 'Mostrar contraseña'
+              "
+              (valueChange)="regPasswordConfirm.set($event)"
+              (trailingClick)="showRegPasswordConfirm.set(!showRegPasswordConfirm())"
+              (submit)="submit()"
+            />
+            <p class="-mt-2 px-1 text-[15px] text-ink-3">Mínimo {{ minPassword }} caracteres.</p>
+            <fieldset class="flex flex-col gap-3">
+              <legend class="sr-only">Declaraciones obligatorias</legend>
+              <label class="flex min-h-11 items-start gap-3 text-[15px] leading-snug text-ink">
+                <input
+                  id="reg-age"
+                  type="checkbox"
+                  class="mt-0.5 size-5 flex-none accent-[var(--ap-primary)]"
+                  [checked]="regAge()"
+                  (change)="setChecked('age', $event)"
+                />
+                <span>Declaro que tengo 14 años o más.</span>
+              </label>
+              <label class="flex min-h-11 items-start gap-3 text-[15px] leading-snug text-ink">
+                <input
+                  id="reg-terms"
+                  type="checkbox"
+                  class="mt-0.5 size-5 flex-none accent-[var(--ap-primary)]"
+                  [checked]="regTerms()"
+                  (change)="setChecked('terms', $event)"
+                />
+                <span>
+                  He leído y acepto los
+                  <a
+                    routerLink="/legal/terminos"
+                    target="_blank"
+                    class="font-medium text-primary underline"
+                    >términos de uso</a
+                  >
+                  y la
+                  <a
+                    routerLink="/legal/privacidad"
+                    target="_blank"
+                    class="font-medium text-primary underline"
+                    >política de privacidad</a
+                  >.
+                </span>
+              </label>
+            </fieldset>
           }
         </div>
+
+        @if (error()) {
+          <div
+            class="mt-4 rounded-xl bg-error/10 px-4 py-2.5 text-[15px] leading-snug text-error"
+            role="alert"
+          >
+            {{ error() }}
+          </div>
+        }
 
         <div class="mt-6">
           <app-button
@@ -249,29 +223,40 @@
           </app-button>
         </div>
 
-        <div class="mt-2 text-center">
+        <div class="mt-3 text-center">
           <button
             type="button"
-            class="min-h-10 rounded-lg px-3 text-[13px] font-medium text-primary hover:bg-primary/6"
+            class="inline-flex min-h-11 items-center justify-center text-[17px] text-primary underline underline-offset-4 hover:text-primary-variant"
             (click)="enterDemo()"
           >
-            Explorar en modo demo, sin cuenta
+            Probar la demo sin cuenta
           </button>
         </div>
       </form>
 
-      <p class="mt-6 text-center text-[11px] leading-relaxed text-ink-3 lg:text-left">
+      <p class="mt-6 text-center text-[15px] leading-relaxed text-ink-3 lg:text-left">
         Tus datos de accesibilidad son opcionales. Puedes borrar tu perfil funcional en cualquier
         momento desde Configuración.
       </p>
-      <nav
-        aria-label="Información legal"
-        class="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12px] lg:justify-start"
-      >
-        <a routerLink="/legal/privacidad" class="py-1 text-ink-2 underline">Privacidad</a>
-        <a routerLink="/legal/terminos" class="py-1 text-ink-2 underline">Términos</a>
-        <a routerLink="/legal/aviso-legal" class="py-1 text-ink-2 underline">Aviso legal</a>
-      </nav>
     </div>
+
+    <nav
+      aria-label="Información legal"
+      class="flex flex-wrap justify-center gap-x-6 gap-y-1 text-[16px] lg:justify-start"
+    >
+      <a
+        routerLink="/legal/privacidad"
+        class="inline-flex min-h-11 items-center text-ink-2 underline"
+        >Privacidad</a
+      >
+      <a routerLink="/legal/terminos" class="inline-flex min-h-11 items-center text-ink-2 underline"
+        >Términos</a
+      >
+      <a
+        routerLink="/legal/aviso-legal"
+        class="inline-flex min-h-11 items-center text-ink-2 underline"
+        >Aviso legal</a
+      >
+    </nav>
   </main>
 </div>

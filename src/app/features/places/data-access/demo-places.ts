@@ -26,17 +26,71 @@ interface CriterionSeed {
   readonly no?: number;
   readonly unsure?: number;
   readonly conflict?: boolean;
+  readonly blocking?: boolean;
   readonly tags?: readonly string[];
 }
+
+const DEMO_CRITERION_TEXT: Record<
+  string,
+  { readonly shortLabel: string; readonly answers: Record<AccessibilityState, string> }
+> = {
+  'acceso.entrada': {
+    shortLabel: 'Entrada',
+    answers: {
+      green: 'Sin escalón',
+      yellow: 'Salvable con ayuda',
+      red: 'Con escalones',
+      no_data: '',
+    },
+  },
+  'aseos.existe': {
+    shortLabel: 'Aseo adaptado',
+    answers: { green: 'Hay', yellow: 'Con reserva', red: 'No hay', no_data: '' },
+  },
+  'movilidad_interior.circulacion': {
+    shortLabel: 'Paso con silla',
+    answers: { green: 'Con holgura', yellow: 'Justo', red: 'Estrecho', no_data: '' },
+  },
+  'demo-2-1': {
+    shortLabel: 'Braille o audio',
+    answers: { green: 'Sí', yellow: 'Solo parte', red: 'No', no_data: '' },
+  },
+  'demo-2-2': {
+    shortLabel: 'Bucle magnético',
+    answers: { green: 'Hay', yellow: 'Solo en recepción', red: 'No hay', no_data: '' },
+  },
+  'sensorial_env.luz': {
+    shortLabel: 'Iluminación',
+    answers: { green: 'Sin reflejos', yellow: 'Con reflejos', red: 'Escasa', no_data: '' },
+  },
+  'demo-3-1': {
+    shortLabel: 'Pictogramas',
+    answers: { green: 'Hay', yellow: 'Algunos', red: 'No hay', no_data: '' },
+  },
+  'sensorial_env.espacio_tranquilo': {
+    shortLabel: 'Espacio tranquilo',
+    answers: { green: 'Hay', yellow: 'Limitado', red: 'No hay', no_data: '' },
+  },
+  'demo-3-3': {
+    shortLabel: 'Personal',
+    answers: { green: 'Sí', yellow: 'Con prisa', red: 'No', no_data: '' },
+  },
+};
 
 function criterion(dimensionId: number, index: number, seed: CriterionSeed): CriterionScore {
   const nNo = seed.no ?? 0;
   const nUnsure = seed.unsure ?? 0;
+  const key = seed.key ?? `demo-${dimensionId}-${index}`;
+  const text = DEMO_CRITERION_TEXT[key];
+  const answer = text && seed.state !== 'no_data' ? text.answers[seed.state] : '';
   return {
     criterionId: dimensionId * 100 + index,
-    key: seed.key ?? `demo-${dimensionId}-${index}`,
+    key,
     prompt: seed.prompt,
-    isBlocking: seed.state === 'red',
+    shortLabel: text?.shortLabel ?? seed.prompt,
+    answer: answer ? { label: answer, shortLabel: answer } : null,
+    dependsOnCriterionId: null,
+    isBlocking: seed.blocking ?? seed.state === 'red',
     profileTags: seed.tags ?? [],
     state: seed.state,
     conflict: seed.conflict ?? false,
@@ -101,6 +155,7 @@ function place(
         state: physical,
         yes: physical === 'green' ? 9 : physical === 'yellow' ? 4 : 1,
         no: physical === 'red' ? 8 : 1,
+        blocking: true,
         tags: ['silla', 'movilidad_reducida'],
       },
       {
@@ -109,6 +164,7 @@ function place(
         state: physical === 'green' ? 'green' : 'yellow',
         yes: 6,
         no: 2,
+        blocking: true,
         tags: ['silla'],
       },
       {
@@ -118,6 +174,7 @@ function place(
         yes: 5,
         no: 2,
         unsure: 1,
+        blocking: true,
         tags: ['silla'],
       },
     ]),

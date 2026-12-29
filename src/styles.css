@@ -13,24 +13,26 @@
    AccessPath design tokens — portados 1:1 desde `ui/theme/Theme.kt`
    ========================================================================== */
 
-/* Tokens semánticos — dirección "mapa y señalética":
-   - Rampa fría tipo tinta (papel claro / noche azulada) para superficies y texto.
-   - Un solo acento: azul señal #1d4ed8 (oscuro #7ea2ff) para acción, selección y firma.
+/* Tokens semánticos — paleta morada de AccessPath:
+   - Neutros cálidos (papel claro / noche neutra) para superficies y texto.
+   - Un solo acento: morado #6200ee (oscuro #bb86fc) para acción, selección y firma.
+   - Los marcadores del mapa tienen su propia paleta (verde/amarillo/rojo/gris),
+     igual en claro y oscuro, y el tinte #efe5fd marca el menú activo.
    - El semáforo por dimensión (verde/ámbar/rojo/gris) se reserva para el estado real.
-   - Contrastes AA comprobados: ink-2 >= 7:1; ink-3 >= 4.6:1 en claro y >= 4.9:1 en oscuro. */
+   - Contrastes WCAG AA comprobados en claro y oscuro. */
 :root {
-  --ap-background: #f5f7fa;
+  --ap-background: #fafafa;
   --ap-surface: #ffffff;
-  --ap-surface-variant: #eceff4;
-  --ap-line: #d8dee8;
-  --ap-line-strong: #78859a;
+  --ap-surface-variant: #f5f5f5;
+  --ap-line: #e4e4e4;
+  --ap-line-strong: #757575;
 
-  --ap-ink: #111827;
-  --ap-ink-2: #4b5565;
-  --ap-ink-3: #5c687c;
+  --ap-ink: #1f1f1f;
+  --ap-ink-2: #5c5c5c;
+  --ap-ink-3: #6e6e6e;
 
-  --ap-primary: #1d4ed8;
-  --ap-primary-variant: #1e40af;
+  --ap-primary: #6200ee;
+  --ap-primary-variant: #3700b3;
   --ap-on-primary: #ffffff;
   --ap-secondary: #0f766e;
   --ap-success: #157347;
@@ -38,7 +40,7 @@
   --ap-error: #b00020;
   --ap-error-container: #fdecea;
   --ap-on-error-container: #8c1d18;
-  --ap-icon: #111827;
+  --ap-icon: #1f1f1f;
   --ap-star: #b45309;
 
   --ap-access-green: #1b5e20;
@@ -47,8 +49,14 @@
   --ap-access-yellow-bg: #fff3e0;
   --ap-access-red: #c62828;
   --ap-access-red-bg: #ffebee;
-  --ap-access-grey: #526071;
-  --ap-access-grey-bg: #eef1f5;
+  --ap-access-grey: #616161;
+  --ap-access-grey-bg: #f0f0f0;
+
+  --ap-marker-green: #34a853;
+  --ap-marker-yellow: #fbbc04;
+  --ap-marker-red: #ea4335;
+  --ap-marker-grey: #757575;
+  --ap-tint: #efe5fd;
 
   --ap-scrim: rgb(11 13 20 / 45%);
   --ap-shadow-1: 0 1px 2px rgb(17 24 39 / 5%);
@@ -57,26 +65,26 @@
 }
 
 .dark {
-  --ap-background: #0b0d14;
-  --ap-surface: #11141c;
-  --ap-surface-variant: #1a1e28;
-  --ap-line: #262b36;
-  --ap-line-strong: #4b5565;
+  --ap-background: #121212;
+  --ap-surface: #1e1e1e;
+  --ap-surface-variant: #2d2d2d;
+  --ap-line: #3d3d3d;
+  --ap-line-strong: #8a8a8a;
 
-  --ap-ink: #eef0f5;
-  --ap-ink-2: #a3a9b8;
-  --ap-ink-3: #838ca4;
+  --ap-ink: #e1e1e1;
+  --ap-ink-2: #b0b0b0;
+  --ap-ink-3: #a0a0a0;
 
-  --ap-primary: #7ea2ff;
-  --ap-primary-variant: #5b82f0;
-  --ap-on-primary: #0b1020;
+  --ap-primary: #bb86fc;
+  --ap-primary-variant: #cfa8ff;
+  --ap-on-primary: #000000;
   --ap-secondary: #5ec8bd;
   --ap-success: #5fd39a;
   --ap-warning: #e8b15c;
   --ap-error: #f08080;
   --ap-error-container: #3a1a1f;
   --ap-on-error-container: #ffb4ab;
-  --ap-icon: #eef0f5;
+  --ap-icon: #e1e1e1;
   --ap-star: #e8b15c;
 
   --ap-access-green: #81c784;
@@ -85,8 +93,9 @@
   --ap-access-yellow-bg: #4a2800;
   --ap-access-red: #e57373;
   --ap-access-red-bg: #4a1c1c;
-  --ap-access-grey: #a3adbd;
-  --ap-access-grey-bg: #232834;
+  --ap-access-grey: #bdbdbd;
+  --ap-access-grey-bg: #424242;
+  --ap-tint: #35274d;
 
   --ap-scrim: rgb(0 0 0 / 60%);
   --ap-shadow-1: 0 1px 0 rgb(255 255 255 / 4%);
@@ -125,6 +134,12 @@
   --color-access-red-bg: var(--ap-access-red-bg);
   --color-access-grey: var(--ap-access-grey);
   --color-access-grey-bg: var(--ap-access-grey-bg);
+
+  --color-marker-green: var(--ap-marker-green);
+  --color-marker-yellow: var(--ap-marker-yellow);
+  --color-marker-red: var(--ap-marker-red);
+  --color-marker-grey: var(--ap-marker-grey);
+  --color-tint: var(--ap-tint);
 
   --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

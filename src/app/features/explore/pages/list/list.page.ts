@@ -18,11 +18,15 @@ import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { TextField } from '../../../../shared/ui/text-field/text-field';
 import {
-  FitBadge,
+  ACCESSIBILITY_STATE_META,
+  FIT_RESULT_META,
   PLACE_CATEGORIES,
   PLACE_CATEGORY_META,
+  PlacePin,
   filtersFromQueryParams,
   filtersToQueryParams,
+  type AccessibilityState,
+  type FitResultKey,
   type Place,
 } from '../../../places';
 import { CriteriaFilters } from '../../components/criteria-filters';
@@ -44,11 +48,11 @@ import { PlacesListStore } from '../../data-access/places-list.store';
     Skeleton,
     TextField,
     CriteriaFilters,
-    FitBadge,
+    PlacePin,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-mobile-header title="Lugares" [subtitle]="countLabel()">
+    <app-mobile-header title="">
       <a
         routerLink="/mapa"
         [queryParams]="linkParams()"
@@ -64,66 +68,59 @@ import { PlacesListStore } from '../../data-access/places-list.store';
     </p>
 
     <div
-      class="mx-auto w-full max-w-page px-4 pb-12 lg:px-8 lg:py-8"
-      [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
+      class="mx-auto w-full max-w-[860px] px-4 pb-12 lg:px-8 lg:py-12"
+      [attr.aria-busy]="store.loading() || showSkeleton() ? 'true' : 'false'"
     >
-      <header class="mb-5 hidden items-end justify-between gap-4 lg:flex">
-        <div>
-          <p class="font-mono text-[12px] text-ink-3">Explorar</p>
-          <h1 class="mt-1 text-[28px] font-semibold tracking-tight text-ink">Lugares</h1>
-          <p class="mt-1 text-[14px] text-ink-2">
-            Lista de sitios verificados con los filtros de accesibilidad del mapa.
-          </p>
-        </div>
+      <header class="mb-5 flex items-end justify-between gap-4">
+        <h1
+          class="m-0 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:text-[38px]"
+        >
+          Lugares
+        </h1>
         <a
           routerLink="/mapa"
           [queryParams]="linkParams()"
-          class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-primary transition-colors hover:bg-surface-variant"
+          class="hidden min-h-11 items-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-[15px] font-semibold text-primary transition-colors hover:bg-surface-variant lg:inline-flex"
         >
           <app-icon name="map" [size]="18" aria-hidden="true" />
           Ver en el mapa
         </a>
       </header>
 
-      <div class="max-w-xl">
-        <app-text-field
-          label="Buscar por nombre o dirección"
-          type="search"
-          leadingIcon="search"
-          [value]="queryInput()"
-          [trailingIcon]="queryInput() ? 'close' : null"
-          trailingLabel="Limpiar búsqueda"
-          (valueChange)="onQueryInput($event)"
-          (trailingClick)="clearQuery()"
-          (submit)="applyQueryNow()"
-        />
-      </div>
-
-      <div class="-mx-4 mt-3 lg:mx-0">
-        <fieldset class="px-4">
-          <legend class="text-[13px] font-semibold text-ink-2">Categoría</legend>
-          <div
-            class="mt-1.5 flex gap-2 overflow-x-auto pb-1 thin-scroll"
-            role="group"
-            aria-label="Filtrar por categoría"
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div class="min-w-0 flex-1">
+          <app-text-field
+            label="Buscar por nombre o dirección"
+            type="search"
+            leadingIcon="search"
+            [value]="queryInput()"
+            [trailingIcon]="queryInput() ? 'close' : null"
+            trailingLabel="Limpiar búsqueda"
+            (valueChange)="onQueryInput($event)"
+            (trailingClick)="clearQuery()"
+            (submit)="applyQueryNow()"
+          />
+        </div>
+        <div class="flex-none sm:w-60">
+          <label for="places-category" class="sr-only">Tipo de sitio</label>
+          <select
+            id="places-category"
+            aria-label="Tipo de sitio"
+            class="min-h-[52px] w-full rounded-[10px] border border-line-strong bg-surface px-3.5 text-[17px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            [value]="selectedCategory()"
+            (change)="onCategoryChange($any($event.target).value)"
           >
-            @for (category of categories; track category) {
-              <button
-                type="button"
-                class="min-h-10 flex-none rounded-lg border px-3 text-[12px] font-medium transition-colors"
-                [class]="
-                  store.categories().has(category)
-                    ? 'border-primary bg-primary text-on-primary'
-                    : 'border-line bg-surface text-ink-2 hover:bg-surface-variant'
-                "
-                [attr.aria-pressed]="store.categories().has(category)"
-                (click)="store.toggleCategory(category)"
-              >
-                {{ categoryLabelOf(category) }}
-              </button>
+            <option value="" [selected]="selectedCategory() === ''">Todos los tipos</option>
+            @if (store.categories().size > 1) {
+              <option value="__multiple__" [selected]="true" disabled>Varios tipos</option>
             }
-          </div>
-        </fieldset>
+            @for (category of categories; track category) {
+              <option [value]="category" [selected]="selectedCategory() === category">
+                {{ categoryLabelOf(category) }}
+              </option>
+            }
+          </select>
+        </div>
       </div>
 
       <div class="-mx-4 lg:mx-0">
@@ -144,29 +141,32 @@ import { PlacesListStore } from '../../data-access/places-list.store';
 
       @if (store.demoMode()) {
         <p
-          class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 text-[11px] font-semibold text-warning"
+          class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 text-[15px] font-semibold text-warning"
         >
           <span class="size-1.5 rounded-full bg-warning"></span>
           Demo · Oviedo
         </p>
       }
 
-      @if (loadingSkeleton() || (store.loading() && store.places().length === 0)) {
+      @if (showSkeleton()) {
         <div
           class="mt-4 flex flex-col gap-2.5 transition-opacity duration-150"
-          [class.opacity-0]="!loadingSkeleton()"
-          [class.ap-skeleton-group]="loadingSkeleton()"
+          [class.opacity-0]="
+            !loadingSkeleton() &&
+            !fitComputing() &&
+            !(store.loading() && store.places().length === 0)
+          "
+          [class.ap-skeleton-group]="loadingSkeleton() || fitComputing()"
           aria-hidden="true"
         >
           @for (row of [1, 2, 3, 4, 5]; track row) {
-            <div class="rounded-2xl bg-surface p-4 shadow-e1">
-              <div class="flex items-center gap-3">
-                <app-skeleton class="size-11 flex-none rounded-xl"></app-skeleton>
+            <div class="rounded-[14px] bg-surface p-4">
+              <div class="flex items-center gap-3.5">
+                <app-skeleton class="h-9 w-6 flex-none rounded-full"></app-skeleton>
                 <div class="min-w-0 flex-1 space-y-2">
                   <app-skeleton class="h-4 w-1/2 rounded-md"></app-skeleton>
                   <app-skeleton class="h-3 w-2/3 rounded-md"></app-skeleton>
                 </div>
-                <app-skeleton class="size-5 flex-none rounded-md"></app-skeleton>
               </div>
             </div>
           }
@@ -199,7 +199,7 @@ import { PlacesListStore } from '../../data-access/places-list.store';
             } @else {
               <a
                 routerLink="/mapa"
-                class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-semibold text-on-primary"
+                class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-on-primary"
               >
                 <app-icon name="map" [size]="18" /> Explorar el mapa
               </a>
@@ -207,22 +207,19 @@ import { PlacesListStore } from '../../data-access/places-list.store';
           </app-empty-state>
         </div>
       } @else {
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[13px] text-ink-2">{{ resultsLabel() }}</p>
-          @if (store.fit.loading()) {
-            <p class="text-[12px] text-ink-3" role="status">Calculando «Apto para mí»…</p>
-          }
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <p class="m-0 text-[16px] text-ink-2">{{ resultsLabel() }}</p>
         </div>
 
         @if (store.error()) {
           <div
-            class="mt-3 flex items-center justify-between gap-3 rounded-xl bg-error-container px-4 py-2.5 text-[13px] text-on-error-container"
+            class="mt-3 flex items-center justify-between gap-3 rounded-xl bg-error-container px-4 py-2.5 text-[15px] text-on-error-container"
             role="alert"
           >
             <span>{{ store.error() }}</span>
             <button
               type="button"
-              class="min-h-10 flex-none rounded-lg px-2 font-semibold underline"
+              class="min-h-11 flex-none rounded-lg px-2 font-semibold underline"
               (click)="retry()"
             >
               Reintentar
@@ -230,46 +227,115 @@ import { PlacesListStore } from '../../data-access/places-list.store';
           </div>
         }
 
-        <ul
-          class="mt-3 flex flex-col gap-2.5 transition-opacity duration-150"
-          [class.opacity-60]="store.loading()"
-        >
-          @for (place of store.visiblePlaces(); track place.id) {
-            <li>
-              <a
-                [routerLink]="['/lugares', place.id]"
-                class="flex items-center gap-3 rounded-2xl bg-surface p-4 shadow-e1 transition-colors hover:bg-surface-variant"
-              >
-                <span
-                  class="grid size-11 flex-none place-items-center rounded-xl bg-primary/10 text-primary"
-                  aria-hidden="true"
+        @if (store.fit.error() && !store.fit.loading()) {
+          <div
+            class="mt-3 flex items-center justify-between gap-3 rounded-xl bg-error-container px-4 py-2.5 text-[15px] text-on-error-container"
+            role="alert"
+          >
+            <span>{{ store.fit.error() }}</span>
+            <button
+              type="button"
+              class="min-h-11 flex-none rounded-lg px-2 font-semibold underline"
+              (click)="retryFit()"
+            >
+              Reintentar
+            </button>
+          </div>
+        }
+
+        @if (store.groupsMode()) {
+          <div class="mt-3 flex flex-col gap-4">
+            @for (group of store.groups(); track group.key) {
+              <details class="group" [open]="group.open">
+                <summary
+                  class="flex min-h-[52px] cursor-pointer list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden"
                 >
-                  <app-icon [name]="categoryIcon(place)" [size]="22" />
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate text-[15px] font-semibold text-ink">{{
-                    place.name
-                  }}</span>
-                  <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
-                    <span class="font-medium text-ink-3">{{ categoryLabel(place) }}</span>
-                    @if (place.address) {
-                      <span class="text-ink-3" aria-hidden="true">·</span>
-                      <span class="min-w-0 truncate text-ink-2">{{ place.address }}</span>
-                    }
-                  </span>
-                  @if (store.fit.resultFor(place.id); as fit) {
-                    @if (fit.available && fit.result) {
-                      <span class="mt-2 block">
-                        <app-fit-badge [fit]="fit" />
-                      </span>
-                    }
+                  <h2
+                    class="m-0 text-[20px] font-semibold tracking-[-0.01em] text-ink lg:text-[22px]"
+                  >
+                    {{ group.label }}
+                  </h2>
+                  <span class="text-[17px] text-ink-2">{{ group.count }}</span>
+                  <app-icon
+                    name="expand_more"
+                    [size]="22"
+                    class="ml-auto text-ink-2 transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                <ul class="overflow-hidden rounded-[14px] bg-surface">
+                  @for (item of group.items; track item.place.id) {
+                    <li class="border-t border-line first:border-t-0">
+                      <a
+                        [routerLink]="['/lugares', item.place.id]"
+                        class="flex min-h-[72px] items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface-variant lg:gap-[18px] lg:px-6"
+                      >
+                        <app-place-pin [state]="groupState(group.key)" [width]="24" />
+                        <span class="min-w-0 flex-1">
+                          <span
+                            class="block truncate text-[17px] font-semibold leading-tight text-ink lg:text-[18px]"
+                            >{{ item.place.name }}</span
+                          >
+                          <span
+                            class="mt-0.5 block text-[15px] leading-snug text-ink-2 lg:text-[16px]"
+                          >
+                            {{ item.place.address || 'Dirección no disponible' }}
+                          </span>
+                          @if (item.reason) {
+                            <span class="block text-[15px] leading-snug text-ink lg:hidden">
+                              {{ item.reason }}
+                            </span>
+                          }
+                        </span>
+                        @if (item.reason) {
+                          <span
+                            class="hidden flex-none text-right text-[15px] text-ink lg:block lg:text-[16px]"
+                          >
+                            {{ item.reason }}
+                          </span>
+                        }
+                      </a>
+                    </li>
                   }
-                </span>
-                <app-icon name="chevron_right" [size]="20" class="text-ink-3" aria-hidden="true" />
-              </a>
-            </li>
-          }
-        </ul>
+                </ul>
+              </details>
+            }
+          </div>
+        } @else {
+          <ul
+            class="mt-3 overflow-hidden rounded-[14px] bg-surface transition-opacity duration-150"
+            [class.opacity-60]="store.loading()"
+          >
+            @for (place of store.visiblePlaces(); track place.id) {
+              <li class="border-t border-line first:border-t-0">
+                <a
+                  [routerLink]="['/lugares', place.id]"
+                  class="flex min-h-[72px] items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface-variant lg:gap-[18px] lg:px-6"
+                >
+                  <app-place-pin [state]="place.overallState" [width]="24" />
+                  <span class="min-w-0 flex-1">
+                    <span
+                      class="block truncate text-[17px] font-semibold leading-tight text-ink lg:text-[18px]"
+                      >{{ place.name }}</span
+                    >
+                    <span
+                      class="mt-0.5 block truncate text-[15px] leading-snug text-ink-2 lg:text-[16px]"
+                    >
+                      {{ place.address || 'Dirección no disponible' }}
+                    </span>
+                    <span class="mt-0.5 block text-[15px] leading-snug text-ink-2 lg:hidden">
+                      {{ stateLabel(place.overallState) }}
+                    </span>
+                  </span>
+                  <span
+                    class="hidden flex-none text-right text-[15px] text-ink-2 lg:block lg:text-[16px]"
+                  >
+                    {{ stateLabel(place.overallState) }}
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
 
         @if (store.places().length < store.total()) {
           <div class="mt-5 flex justify-center">
@@ -285,7 +351,7 @@ import { PlacesListStore } from '../../data-access/places-list.store';
         }
 
         @if (store.demoMode()) {
-          <p class="mt-6 text-[10px] leading-relaxed text-ink-3">
+          <p class="mt-6 text-[15px] leading-relaxed text-ink-3">
             Datos de lugares: © Overture Maps Foundation (CDLA-Permissive 2.0).
           </p>
         }
@@ -307,7 +373,29 @@ export class PlacesListPage {
     () => this.store.loading() && this.store.places().length === 0,
   );
 
+  protected readonly fitComputing = computed(
+    () => this.store.groupsMode() && this.store.fit.loading(),
+  );
+
+  protected readonly showSkeleton = computed(
+    () =>
+      this.loadingSkeleton() ||
+      this.fitComputing() ||
+      (this.store.loading() && this.store.places().length === 0),
+  );
+
+  protected readonly selectedCategory = computed(() => {
+    const categories = [...this.store.categories()];
+    if (categories.length === 0) {
+      return '';
+    }
+    return categories.length === 1 ? categories[0] : '__multiple__';
+  });
+
   protected readonly loadingStatus = computed(() => {
+    if (this.fitComputing()) {
+      return 'Calculando «Apto para mí»…';
+    }
     if (this.store.loading() || this.loadingSkeleton()) {
       return 'Cargando lugares…';
     }
@@ -332,12 +420,13 @@ export class PlacesListPage {
 
   protected readonly resultsLabel = computed(() => {
     const shown = this.store.visiblePlaces().length;
+    const loaded = this.store.places().length;
     const total = this.store.total();
     if (this.store.fit.filterActive() && shown !== total) {
       return `Mostrando ${shown} de ${total} lugares con «Apto para mí»`;
     }
-    if (shown !== total && this.store.places().length < total) {
-      return `Mostrando ${shown} de ${total} lugares`;
+    if (loaded < total) {
+      return `Mostrando ${loaded} de ${total} lugares`;
     }
     return shown === 1 ? '1 lugar' : `${shown} lugares`;
   });
@@ -411,6 +500,17 @@ export class PlacesListPage {
     this.store.setQuery('');
   }
 
+  protected onCategoryChange(value: string): void {
+    if (value === '__multiple__') {
+      return;
+    }
+    if (!value) {
+      this.store.setCategories(new Set());
+      return;
+    }
+    this.store.setCategories(new Set([value as Place['category']]));
+  }
+
   protected clearFilters(): void {
     if (this.queryTimer) {
       clearTimeout(this.queryTimer);
@@ -443,12 +543,12 @@ export class PlacesListPage {
     void this.store.fit.retry(this.store.places().map((place) => place.id));
   }
 
-  protected categoryIcon(place: Place): string {
-    return PLACE_CATEGORY_META[place.category].icon;
+  protected groupState(key: FitResultKey): AccessibilityState {
+    return FIT_RESULT_META[key].state;
   }
 
-  protected categoryLabel(place: Place): string {
-    return PLACE_CATEGORY_META[place.category].label;
+  protected stateLabel(state: AccessibilityState): string {
+    return ACCESSIBILITY_STATE_META[state].label;
   }
 
   protected categoryLabelOf(category: Place['category']): string {

@@ -7,17 +7,19 @@ const MOBILE_QUERY = '(max-width: 1023.98px)';
 @Injectable({ providedIn: 'root' })
 export class ViewportService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly _mobile = signal(
-    this.isBrowser ? window.matchMedia(MOBILE_QUERY).matches : false,
-  );
+  private readonly query =
+    this.isBrowser && typeof window.matchMedia === 'function'
+      ? window.matchMedia(MOBILE_QUERY)
+      : null;
+  private readonly _mobile = signal(this.query?.matches ?? false);
 
   readonly isMobile = this._mobile.asReadonly();
 
   constructor() {
-    if (!this.isBrowser) {
+    if (!this.query) {
       return;
     }
-    const query = window.matchMedia(MOBILE_QUERY);
+    const query = this.query;
     const update = () => this._mobile.set(query.matches);
     query.addEventListener('change', update);
   }

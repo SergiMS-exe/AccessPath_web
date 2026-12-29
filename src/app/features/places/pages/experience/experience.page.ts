@@ -28,7 +28,6 @@ import {
   type PhotoLabel,
 } from '../../domain/accessibility.models';
 import { answerOutcomeLabel } from '../../domain/answer-summary';
-import { AccessibilityChip } from '../../components/accessibility-chip';
 
 type Confirm =
   | { readonly kind: 'comment' }
@@ -40,6 +39,52 @@ type Confirm =
 const INITIAL_QUESTIONS = 5;
 const MORE_QUESTIONS = 3;
 
+interface ProgressPattern {
+  readonly d: string;
+  readonly points: readonly (readonly [number, number])[];
+}
+
+const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
+  5: {
+    d: 'M22 58C48 58 70 32 98 32S150 58 180 58S232 32 262 32S310 20 338 20',
+    points: [
+      [22, 58],
+      [98, 32],
+      [180, 58],
+      [262, 32],
+      [338, 20],
+    ],
+  },
+  4: {
+    d: 'M22 58C60 58 80 32 120 32S190 58 230 58S300 28 338 20',
+    points: [
+      [22, 58],
+      [120, 32],
+      [230, 58],
+      [338, 20],
+    ],
+  },
+  3: {
+    d: 'M22 58C70 58 120 32 180 32S290 20 338 20',
+    points: [
+      [22, 58],
+      [180, 32],
+      [338, 20],
+    ],
+  },
+  2: {
+    d: 'M22 58C100 58 260 30 338 30',
+    points: [
+      [22, 58],
+      [338, 30],
+    ],
+  },
+  1: {
+    d: 'M180 42',
+    points: [[180, 42]],
+  },
+};
+
 /**
  * «Contar mi experiencia»: un solo flujo con preguntas, comentario, fotos y
  * resumen. Todo es opcional, pero no se puede publicar vacío. El comentario y
@@ -47,110 +92,208 @@ const MORE_QUESTIONS = 3;
  */
 @Component({
   selector: 'app-experience-page',
-  imports: [Button, Icon, Modal, AccessibilityChip],
+  imports: [Button, Icon, Modal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-[100dvh] bg-canvas lg:min-h-0">
-      <div class="mx-auto w-full max-w-2xl px-4 pb-24 pt-safe lg:px-6 lg:py-8">
-        <header class="flex items-center gap-3 py-2">
-          <div class="min-w-0 flex-1">
-            <h1 class="truncate text-[20px] font-semibold text-ink">
-              {{ editing() ? 'Editar mi experiencia' : 'Contar mi experiencia' }}
-            </h1>
-            <p class="truncate text-[13px] text-ink-3">{{ placeName() }}</p>
-          </div>
+      <div
+        class="mx-auto flex w-full max-w-[680px] flex-col gap-7 px-4 pb-24 pt-safe lg:gap-8 lg:px-8 lg:py-12"
+      >
+        <header>
           <button
             type="button"
-            class="grid size-11 flex-none place-items-center rounded-full text-icon hover:bg-surface-variant"
+            class="inline-flex min-h-11 items-center gap-2 text-[17px] text-ink transition-colors hover:text-primary lg:hidden"
             aria-label="Salir sin publicar"
             (click)="leave()"
           >
-            <app-icon name="close" [size]="20" />
+            <app-icon name="arrow_back" [size]="24" />
           </button>
+          <a
+            href="#"
+            (click)="leave(); $event.preventDefault()"
+            class="hidden min-h-11 items-center gap-2 text-[17px] text-primary underline underline-offset-4 lg:inline-flex"
+          >
+            <app-icon name="arrow_back" [size]="20" />
+            Salir sin publicar
+          </a>
+          <h1
+            class="m-0 mt-2 text-balance text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:mt-0 lg:text-[38px]"
+          >
+            {{ editing() ? 'Edita cómo es' : 'Cuenta cómo es' }} {{ placeName() }}
+          </h1>
         </header>
 
         @if (store.demoMode()) {
           <p
-            class="mb-3 inline-flex rounded-full bg-warning/15 px-3 py-1 text-[11px] font-semibold text-warning"
+            class="inline-flex self-start rounded-full bg-warning/15 px-3 py-1 text-[15px] font-semibold text-warning"
           >
             Modo demo · respuestas no enviadas
           </p>
         }
 
-        <p class="pb-4 text-[13px] text-ink-2">
-          Todo es opcional: responde, escribe o sube fotos solo de lo que quieras contar.
-        </p>
-
         @if (exp.error(); as err) {
-          <p class="mb-3 rounded-xl bg-error/10 px-4 py-2.5 text-[13px] text-error" role="alert">
+          <p class="rounded-xl bg-error/10 px-4 py-2.5 text-[15px] text-error" role="alert">
             {{ err }}
           </p>
         }
 
         <!-- 1. Preguntas -->
-        <section
-          id="exp-q"
-          class="mb-6 scroll-mt-20 outline-none"
-          aria-labelledby="exp-q-title"
-          tabindex="-1"
-        >
-          <h2 id="exp-q-title" class="text-[16px] font-semibold text-ink">1. Preguntas rápidas</h2>
+        <section id="exp-q" class="scroll-mt-20 outline-none" aria-label="Preguntas" tabindex="-1">
           <p class="sr-only" role="status" aria-live="polite">
             {{ store.answeredCount() }} respuestas guardadas
           </p>
-          @if (store.lastResult(); as result) {
-            <div
-              class="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-surface p-3 shadow-e1"
-            >
-              <div class="min-w-0">
-                <p class="truncate text-[12px] text-ink-2">{{ result.dimension.name }}</p>
-                <app-accessibility-chip [state]="result.dimension.state" />
-              </div>
+
+          @if (store.loading()) {
+            <p class="text-[15px] text-ink-3">Cargando preguntas…</p>
+          } @else if (questionActive()) {
+            <div class="flex flex-col gap-3.5">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 360 78"
+                fill="none"
+                stroke-linecap="round"
+                class="block h-auto w-full max-w-[440px]"
+              >
+                <path [attr.d]="progressPattern().d" stroke="var(--ap-line)" stroke-width="7" />
+                <path
+                  [attr.d]="progressPattern().d"
+                  pathLength="1"
+                  stroke="var(--ap-primary)"
+                  stroke-width="7"
+                  [attr.stroke-dasharray]="progressFraction() + ' 1'"
+                  stroke-linecap="butt"
+                />
+                @for (point of progressPattern().points; track $index) {
+                  @if (isCurrentStop($index)) {
+                    <circle
+                      [attr.cx]="point[0]"
+                      [attr.cy]="point[1]"
+                      r="11"
+                      fill="var(--ap-surface)"
+                      stroke="var(--ap-primary)"
+                      stroke-width="4"
+                    />
+                  } @else if (isDoneStop($index)) {
+                    <circle
+                      [attr.cx]="point[0]"
+                      [attr.cy]="point[1]"
+                      r="11"
+                      fill="var(--ap-primary)"
+                      stroke="var(--ap-primary)"
+                      stroke-width="4"
+                    />
+                  } @else {
+                    <circle
+                      [attr.cx]="point[0]"
+                      [attr.cy]="point[1]"
+                      r="8"
+                      fill="var(--ap-surface)"
+                      stroke="var(--ap-line-strong)"
+                      stroke-width="4"
+                    />
+                  }
+                }
+              </svg>
+              <p class="m-0 text-[17px] text-ink-2" aria-live="polite">
+                Pregunta {{ currentQuestionNumber() }} de {{ progressTotal() }}
+              </p>
+            </div>
+
+            @if (store.question()?.criterion; as criterion) {
+              <fieldset class="mt-1">
+                <legend
+                  class="mb-3 p-0 text-balance text-[25px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink lg:text-[30px]"
+                >
+                  {{ criterion.prompt }}
+                </legend>
+                <ul class="overflow-hidden rounded-xl border border-line-strong bg-surface">
+                  @for (option of store.question()?.options ?? []; track option.id) {
+                    <li class="border-t border-line first:border-t-0">
+                      <button
+                        type="button"
+                        class="flex min-h-[60px] w-full items-center px-5 py-2 text-left text-[18px] leading-snug transition-colors disabled:opacity-60"
+                        [class]="
+                          option.isUnsure
+                            ? 'bg-surface text-ink-2 hover:bg-surface-variant'
+                            : 'bg-surface text-ink hover:bg-surface-variant'
+                        "
+                        [disabled]="store.saving()"
+                        (click)="store.answer(option)"
+                      >
+                        {{ option.label }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </fieldset>
+            }
+
+            @if (store.lastResult()) {
               <button
                 type="button"
-                class="inline-flex min-h-11 flex-none items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-primary hover:bg-surface-variant disabled:opacity-50"
+                class="inline-flex min-h-11 items-center gap-2 self-start text-[17px] font-medium text-primary disabled:opacity-50"
                 [disabled]="store.saving()"
                 (click)="store.undo()"
               >
-                <app-icon name="undo" [size]="18" /> Deshacer
+                <app-icon name="undo" [size]="20" />
+                Cambiar la respuesta anterior
               </button>
-            </div>
-          }
-          @if (store.loading()) {
-            <p class="mt-3 text-[13px] text-ink-3">Cargando preguntas…</p>
-          } @else if (store.question()?.criterion && store.answeredCount() < shown()) {
-            @if (store.question()?.criterion; as criterion) {
-              <fieldset class="mt-3">
-                <legend class="py-2 text-[22px] font-semibold leading-tight text-ink">
-                  {{ criterion.prompt }}
-                </legend>
-                <div class="mt-2 flex flex-col gap-3">
-                  @for (option of store.question()?.options ?? []; track option.id) {
-                    <button
-                      type="button"
-                      class="min-h-14 w-full rounded-2xl px-5 text-left text-[15px] font-medium disabled:opacity-60"
-                      [class]="
-                        option.isUnsure
-                          ? 'bg-surface-variant text-ink-2'
-                          : 'bg-surface text-ink hover:bg-surface-variant'
-                      "
-                      [disabled]="store.saving()"
-                      (click)="store.answer(option)"
-                    >
-                      {{ option.label }}
-                    </button>
-                  }
-                </div>
-              </fieldset>
             }
-          } @else if (store.question()?.criterion) {
-            <div class="mt-3">
-              <app-button variant="outlined" (click)="moreQuestions()"
-                >Seguir respondiendo preguntas</app-button
+          } @else if (finished()) {
+            <div class="flex flex-col gap-3.5">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 360 78"
+                fill="none"
+                stroke-linecap="round"
+                class="block h-auto w-full max-w-[440px]"
               >
+                <path [attr.d]="progressPattern().d" stroke="var(--ap-line)" stroke-width="7" />
+                <path
+                  [attr.d]="progressPattern().d"
+                  pathLength="1"
+                  stroke="var(--ap-primary)"
+                  stroke-width="7"
+                  stroke-dasharray="1 1"
+                  stroke-linecap="butt"
+                />
+                @for (point of progressPattern().points; track $index) {
+                  <circle
+                    [attr.cx]="point[0]"
+                    [attr.cy]="point[1]"
+                    r="11"
+                    fill="var(--ap-primary)"
+                    stroke="var(--ap-primary)"
+                    stroke-width="4"
+                  />
+                }
+              </svg>
+              <h2
+                class="m-0 text-balance text-[25px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink lg:text-[30px]"
+              >
+                Has contestado {{ store.definedCount() }} preguntas. Gracias.
+              </h2>
+              @if (hasMoreQuestions()) {
+                <div>
+                  <app-button variant="outlined" (click)="moreQuestions()"
+                    >Responder 3 más</app-button
+                  >
+                </div>
+              }
+              @if (store.lastResult()) {
+                <button
+                  type="button"
+                  class="inline-flex min-h-11 items-center gap-2 self-start text-[17px] font-medium text-primary disabled:opacity-50"
+                  [disabled]="store.saving()"
+                  (click)="store.undo()"
+                >
+                  <app-icon name="undo" [size]="20" />
+                  Cambiar la respuesta anterior
+                </button>
+              }
             </div>
           } @else {
-            <p class="mt-3 rounded-2xl bg-surface-variant px-4 py-3 text-[13px] text-ink-2">
+            <p class="rounded-2xl bg-surface-variant px-4 py-3 text-[15px] text-ink-2">
               No hay más preguntas pendientes en este sitio.
             </p>
           }
@@ -159,29 +302,34 @@ const MORE_QUESTIONS = 3;
         <!-- 2. Comentario -->
         <section
           id="exp-c"
-          class="mb-6 scroll-mt-20 outline-none"
+          class="scroll-mt-20 outline-none"
           aria-labelledby="exp-c-title"
           tabindex="-1"
         >
-          <h2 id="exp-c-title" class="text-[16px] font-semibold text-ink">2. Comentario</h2>
-          <label for="exp-comment" class="mt-2 block text-[13px] text-ink-2">
-            Cuéntalo con tus palabras (opcional)
+          <label
+            for="exp-comment"
+            id="exp-c-title"
+            class="block text-[20px] font-semibold text-ink"
+          >
+            Comentario
           </label>
           <textarea
             id="exp-comment"
-            class="mt-1 min-h-32 w-full rounded-2xl border border-line bg-surface p-3 text-[15px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            rows="4"
+            placeholder="Ejemplo: el ascensor está al fondo, detrás de la taquilla"
+            class="mt-2 min-h-32 w-full rounded-[10px] border border-line-strong bg-surface px-4 py-3.5 text-[17px] leading-relaxed text-ink outline-none placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-primary"
             [attr.maxlength]="maxComment"
             [value]="exp.commentText()"
             (input)="exp.setComment($any($event.target).value)"
           ></textarea>
           <div class="mt-1 flex items-center justify-between gap-3">
-            <span class="text-[12px] text-ink-3"
+            <span class="text-[15px] text-ink-3"
               >{{ exp.commentText().length }}/{{ maxComment }}</span
             >
             @if (exp.mine()?.comment && !exp.commentChanged()) {
               <button
                 type="button"
-                class="min-h-11 rounded-xl px-3 text-[13px] font-medium text-error hover:bg-error/8"
+                class="min-h-11 rounded-xl px-3 text-[15px] font-medium text-error hover:bg-error/8"
                 (click)="confirm.set({ kind: 'comment' })"
               >
                 Borrar comentario
@@ -189,7 +337,7 @@ const MORE_QUESTIONS = 3;
             }
           </div>
           @if (exp.commentChanged() && exp.commentText() === '' && exp.mine()?.comment) {
-            <p class="text-[12px] text-ink-2" role="status">
+            <p class="text-[15px] text-ink-2" role="status">
               Se borrará tu comentario al publicar.
             </p>
           }
@@ -198,20 +346,15 @@ const MORE_QUESTIONS = 3;
         <!-- 3. Fotos -->
         <section
           id="exp-p"
-          class="mb-6 scroll-mt-20 outline-none"
+          class="scroll-mt-20 outline-none"
           aria-labelledby="exp-p-title"
           tabindex="-1"
         >
-          <h2 id="exp-p-title" class="text-[16px] font-semibold text-ink">
-            3. Fotos ({{ exp.photoCount() }}/{{ maxPhotos }})
+          <h2 id="exp-p-title" class="m-0 text-[20px] font-semibold text-ink">
+            Fotos ({{ exp.photoCount() }}/{{ maxPhotos }})
           </h2>
-          <p
-            class="mt-1 rounded-xl bg-warning/10 px-3 py-2 text-[12px] leading-relaxed text-ink"
-            role="note"
-          >
-            <strong>Antes de subirla:</strong> evita que salgan caras, matrículas u otros datos
-            personales. Eliminamos la ubicación y los metadatos de la imagen, pero no lo que se ve
-            en ella. Las fotos son públicas y se publican junto a tu comentario.
+          <p class="mt-2.5 max-w-[36em] text-[17px] leading-relaxed text-ink-2" role="note">
+            Evita que salgan caras o matrículas: las fotos son públicas.
           </p>
 
           <ul class="mt-3 flex flex-col gap-3">
@@ -224,10 +367,10 @@ const MORE_QUESTIONS = 3;
                   class="h-40 w-full rounded-xl bg-surface-variant object-contain"
                 />
                 <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                  <label class="text-[12px] text-ink-2">
+                  <label class="text-[15px] text-ink-2">
                     Etiqueta
                     <select
-                      class="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-2 text-[14px] text-ink"
+                      class="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-2 text-[15px] text-ink"
                       [value]="labelOf(photo.id, photo.suggestedSlot)"
                       (change)="
                         exp.editExistingPhoto(photo.id, { label: $any($event.target).value })
@@ -239,11 +382,11 @@ const MORE_QUESTIONS = 3;
                       }
                     </select>
                   </label>
-                  <label class="text-[12px] text-ink-2">
+                  <label class="text-[15px] text-ink-2">
                     Descripción (texto alternativo)
                     <input
                       type="text"
-                      class="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-[14px] text-ink"
+                      class="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-[15px] text-ink"
                       [attr.maxlength]="maxDescription"
                       [value]="descOf(photo.id, photo.description)"
                       (input)="
@@ -254,7 +397,7 @@ const MORE_QUESTIONS = 3;
                 </div>
                 <button
                   type="button"
-                  class="mt-2 min-h-11 rounded-xl px-3 text-[13px] font-medium text-error hover:bg-error/8"
+                  class="mt-2 min-h-11 rounded-xl px-3 text-[15px] font-medium text-error hover:bg-error/8"
                   (click)="confirm.set({ kind: 'existing', id: photo.id })"
                 >
                   Borrar foto
@@ -268,12 +411,12 @@ const MORE_QUESTIONS = 3;
                   [alt]="altFor(photo.description, photo.label || null)"
                   class="h-40 w-full rounded-xl bg-surface-variant object-contain"
                 />
-                <p class="mt-1 text-[12px] text-ink-3">Nueva · se publicará al pulsar «Publicar»</p>
+                <p class="mt-1 text-[15px] text-ink-3">Nueva · se publicará al pulsar «Publicar»</p>
                 <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                  <label class="text-[12px] text-ink-2">
+                  <label class="text-[15px] text-ink-2">
                     Etiqueta
                     <select
-                      class="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-2 text-[14px] text-ink"
+                      class="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-2 text-[15px] text-ink"
                       [value]="photo.label"
                       (change)="
                         exp.updateNewPhoto(photo.clientId, { label: $any($event.target).value })
@@ -285,11 +428,11 @@ const MORE_QUESTIONS = 3;
                       }
                     </select>
                   </label>
-                  <label class="text-[12px] text-ink-2">
+                  <label class="text-[15px] text-ink-2">
                     Descripción (texto alternativo)
                     <input
                       type="text"
-                      class="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-[14px] text-ink"
+                      class="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-[15px] text-ink"
                       [attr.maxlength]="maxDescription"
                       [value]="photo.description"
                       (input)="
@@ -302,7 +445,7 @@ const MORE_QUESTIONS = 3;
                 </div>
                 <button
                   type="button"
-                  class="mt-2 min-h-11 rounded-xl px-3 text-[13px] font-medium text-error hover:bg-error/8"
+                  class="mt-2 min-h-11 rounded-xl px-3 text-[15px] font-medium text-error hover:bg-error/8"
                   (click)="confirm.set({ kind: 'new', clientId: photo.clientId })"
                 >
                   Quitar foto
@@ -326,33 +469,33 @@ const MORE_QUESTIONS = 3;
               [disabled]="!exp.canAddPhoto() || processing()"
               (click)="fileInput.click()"
             >
-              {{ exp.canAddPhoto() ? 'Añadir foto' : 'Máximo de fotos alcanzado' }}
+              {{ exp.canAddPhoto() ? 'Añadir fotos' : 'Máximo de fotos alcanzado' }}
             </app-button>
             @if (photoError()) {
-              <p class="mt-2 text-[13px] text-error" role="alert">{{ photoError() }}</p>
+              <p class="mt-2 text-[15px] text-error" role="alert">{{ photoError() }}</p>
             }
           </div>
         </section>
 
-        <!-- 4. Resumen y publicar -->
+        <!-- 4. Resumen -->
         <section
           id="exp-s"
           class="scroll-mt-20 rounded-2xl bg-surface p-4 shadow-e1 outline-none"
           aria-labelledby="exp-s-title"
           tabindex="-1"
         >
-          <h2 id="exp-s-title" class="text-[16px] font-semibold text-ink">4. Resumen</h2>
+          <h2 id="exp-s-title" class="text-[17px] font-semibold text-ink">Resumen</h2>
           @if (savedAnswers().length > 0) {
             <div class="mt-2">
-              <p class="text-[12px] font-semibold text-ink-2">Tus respuestas guardadas</p>
+              <p class="text-[15px] font-semibold text-ink-2">Tus respuestas guardadas</p>
               <ul class="mt-1.5 flex flex-col gap-1.5" aria-label="Resumen de respuestas">
                 @for (answer of savedAnswers(); track answer.contributionId) {
                   <li
-                    class="flex items-start justify-between gap-3 rounded-xl bg-surface-variant px-3 py-2 text-[13px]"
+                    class="flex items-start justify-between gap-3 rounded-xl bg-surface-variant px-3 py-2 text-[15px]"
                   >
                     <span class="min-w-0 flex-1 leading-snug text-ink-2">{{ answer.prompt }}</span>
                     <span
-                      class="flex flex-none items-center gap-1.5 text-[12px] font-semibold"
+                      class="flex flex-none items-center gap-1.5 text-[15px] font-semibold"
                       [class]="outcomeText(answer.outcome)"
                     >
                       <span
@@ -370,7 +513,7 @@ const MORE_QUESTIONS = 3;
               </ul>
             </div>
           }
-          <ul class="mt-2 list-disc pl-5 text-[14px] text-ink-2">
+          <ul class="mt-2 list-disc pl-5 text-[15px] text-ink-2">
             <li>{{ store.answeredCount() }} respuesta(s) guardada(s) en esta sesión</li>
             <li>
               Comentario:
@@ -389,10 +532,12 @@ const MORE_QUESTIONS = 3;
               borrar
             </li>
           </ul>
-          <div class="mt-4">
+        </section>
+
+        <div class="border-t border-line pt-6">
+          <div class="flex flex-wrap items-center gap-3 lg:gap-6">
             <app-button
               size="lg"
-              [block]="true"
               [loading]="exp.publishing()"
               loadingLabel="Publicando"
               [disabled]="!canPublish()"
@@ -400,17 +545,20 @@ const MORE_QUESTIONS = 3;
             >
               Publicar
             </app-button>
-            @if (!canPublish() && !exp.publishing()) {
-              <p class="mt-2 text-[12px] text-ink-3">
-                Añade un comentario, una foto o cambios para poder publicar.
-              </p>
-            }
+            <span class="text-[17px] text-ink-2">
+              Todo es opcional. Puedes publicar con lo que tengas.
+            </span>
           </div>
-        </section>
+          @if (!canPublish() && !exp.publishing()) {
+            <p class="mt-2 text-[15px] text-ink-3">
+              Añade un comentario, una foto o cambios para poder publicar.
+            </p>
+          }
+        </div>
       </div>
 
       <app-modal [open]="confirm() !== null" title="¿Seguro?" (dismiss)="confirm.set(null)">
-        <p class="text-[14px] text-ink-2">{{ confirmText() }}</p>
+        <p class="text-[15px] text-ink-2">{{ confirmText() }}</p>
         <div class="mt-4 grid grid-cols-2 gap-2">
           <app-button variant="outlined" (click)="confirm.set(null)">Cancelar</app-button>
           <app-button variant="danger" (click)="doConfirm()">Borrar</app-button>
@@ -473,6 +621,66 @@ export class ExperiencePage {
     return 'Se borrará la foto cuando publiques. ¿Quieres continuar?';
   });
 
+  protected readonly questionActive = computed(
+    () =>
+      !this.store.loading() &&
+      !!this.store.question()?.criterion &&
+      this.store.answeredCount() < this.shown(),
+  );
+  protected readonly finished = computed(
+    () =>
+      !this.store.loading() &&
+      this.store.answeredCount() > 0 &&
+      (this.store.answeredCount() >= this.shown() || !this.store.question()?.criterion),
+  );
+  protected readonly hasMoreQuestions = computed(() => !!this.store.question()?.criterion);
+
+  /** Inicio del lote actual: 0 para las 5 primeras; luego lotes de 3. */
+  private readonly batchStart = computed(() => {
+    const shown = this.shown();
+    if (shown <= INITIAL_QUESTIONS) {
+      return 0;
+    }
+    const batch = Math.ceil((shown - INITIAL_QUESTIONS) / MORE_QUESTIONS);
+    return INITIAL_QUESTIONS + (batch - 1) * MORE_QUESTIONS;
+  });
+
+  private readonly answeredInBatch = computed(() =>
+    Math.max(
+      0,
+      Math.min(this.shown() - this.batchStart(), this.store.answeredCount() - this.batchStart()),
+    ),
+  );
+
+  /** Si el servidor se queda sin preguntas, el camino no promete más de las contestadas. */
+  protected readonly progressTotal = computed(() => {
+    const total = this.shown() - this.batchStart();
+    if (!this.store.question()?.criterion && this.store.answeredCount() > 0) {
+      return Math.max(1, this.answeredInBatch());
+    }
+    return total;
+  });
+
+  protected readonly currentQuestionNumber = computed(() => {
+    const number = this.store.answeredCount() - this.batchStart() + 1;
+    return Math.min(Math.max(1, number), this.progressTotal());
+  });
+
+  protected readonly progressPattern = computed<ProgressPattern>(
+    () => PROGRESS_PATTERNS[this.progressTotal()] ?? PROGRESS_PATTERNS[3],
+  );
+
+  protected readonly progressFraction = computed(() => {
+    const total = this.progressTotal();
+    if (total <= 1) {
+      return this.questionActive() ? 0 : 1;
+    }
+    if (this.questionActive()) {
+      return (this.currentQuestionNumber() - 1) / (total - 1);
+    }
+    return 1;
+  });
+
   constructor() {
     this.store.reset();
     this.store.setPlace(this.placeId);
@@ -504,6 +712,17 @@ export class ExperiencePage {
     // La ficha trae my_submission del servidor: se recarga para editar lo vigente.
     await this.detailStore.load(this.placeId);
     this.exp.open(this.placeId, this.detailStore.mySubmission());
+  }
+
+  protected isCurrentStop(index: number): boolean {
+    return this.questionActive() && index === this.currentQuestionNumber() - 1;
+  }
+
+  protected isDoneStop(index: number): boolean {
+    if (!this.questionActive()) {
+      return true;
+    }
+    return index < this.currentQuestionNumber() - 1;
   }
 
   protected outcomeText(outcome: Parameters<typeof answerOutcomeLabel>[0]): string {

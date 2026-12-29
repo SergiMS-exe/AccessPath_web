@@ -7,6 +7,7 @@ import { ThemeService } from '../../../../core/config/theme.service';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { LegalNav } from '../../../../shared/ui/legal-nav/legal-nav';
 import { Logo } from '../../../../shared/ui/logo/logo';
+import { FUNCTIONAL_NEEDS, PlacePin } from '../../../places';
 
 type DemoTab = 'aspectos' | 'comentario' | 'foto';
 
@@ -15,20 +16,17 @@ type DemoTab = 'aspectos' | 'comentario' | 'foto';
  * AccessPath, explica como funciona el semaforo por dimensiones y las tres
  * formas opcionales de aportar (aspectos, comentario y foto), y repite la misma
  * llamada a la accion principal en cada tramo de la pagina.
- *
- * Direccion visual: mapa y senaletica. Papel frio, tinta azul y una linea de
- * ruta como firma; el semaforo por dimension es el unico color semantico.
  */
 @Component({
   selector: 'app-landing-page',
-  imports: [RouterLink, Icon, Logo, LegalNav],
+  imports: [RouterLink, Icon, Logo, LegalNav, PlacePin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     summary::-webkit-details-marker {
       display: none;
     }
-    .route-rule {
-      background-image: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 8px);
+    summary {
+      list-style: none;
     }
   `,
   templateUrl: './landing.page.html',
@@ -38,6 +36,8 @@ export class LandingPage {
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   protected readonly demoTab = signal<DemoTab>('aspectos');
+  protected readonly needs = FUNCTIONAL_NEEDS;
+  protected readonly selectedNeed = signal('silla');
 
   constructor() {
     inject(SeoService).set({

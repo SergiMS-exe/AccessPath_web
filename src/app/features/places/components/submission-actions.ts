@@ -21,10 +21,11 @@ import {
   template: `
     <button
       type="button"
-      class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[12px] font-medium text-ink-2 hover:bg-surface-variant"
+      class="-mr-3 grid size-11 flex-none place-items-center rounded-full text-ink-2 transition-colors hover:bg-surface-variant"
+      [attr.aria-label]="'Opciones del comentario de ' + authorName() + ': denunciar o bloquear'"
       (click)="open.set(true)"
     >
-      <app-icon name="flag" [size]="16" /> Denunciar o bloquear
+      <app-icon name="more_horiz" [size]="20" />
     </button>
 
     <app-modal [open]="open()" title="Denunciar o bloquear" (dismiss)="close()">
@@ -116,6 +117,7 @@ export class SubmissionActions {
   private readonly http = inject(ModerationHttp);
 
   readonly submissionId = input.required<number>();
+  readonly authorName = input('Anónimo');
   readonly hasComment = input(false);
   readonly photoIds = input<readonly number[]>([]);
   readonly changed = output<void>();

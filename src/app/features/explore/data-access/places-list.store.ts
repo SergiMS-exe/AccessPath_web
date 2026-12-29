@@ -7,11 +7,39 @@ import {
   FitStore,
   NO_SERVER_FILTERS,
   PlacesHttp,
+  fitResultReason,
+  type FitResultKey,
   type Place,
   type ServerFilters,
 } from '../../places';
 
 const PAGE_SIZE = 20;
+
+export interface PlacesGroupItem {
+  readonly place: Place;
+  /** Motivo de la pega en los grupos con salvedades o fallos. */
+  readonly reason: string;
+}
+
+export interface PlacesGroup {
+  readonly key: FitResultKey;
+  readonly label: string;
+  readonly open: boolean;
+  readonly count: number;
+  readonly places: readonly Place[];
+  readonly items: readonly PlacesGroupItem[];
+}
+
+const GROUP_DEFS: readonly {
+  readonly key: FitResultKey;
+  readonly label: string;
+  readonly open: boolean;
+}[] = [
+  { key: 'encaja', label: 'Encajan contigo', open: true },
+  { key: 'con_reservas', label: 'Con salvedades', open: true },
+  { key: 'no_encaja', label: 'No encajan', open: false },
+  { key: 'faltan_datos', label: 'Faltan datos', open: false },
+];
 
 /**
  * Estado de la pantalla de lista: filtros de servidor (criterios, parciales,
@@ -67,6 +95,36 @@ export class PlacesListStore {
   readonly visiblePlaces = computed(() =>
     this._places().filter((place) => this.fit.matches(place.id)),
   );
+
+  /** «Apto para mí» disponible: con sesión real y perfil/consentimiento. */
+  readonly groupsMode = computed(() => this.fit.enabled() && this.fit.unavailable() === null);
+
+  /** Grupos por resultado de «Apto para mí», en orden y sin los vacíos. */
+  readonly groups = computed<readonly PlacesGroup[]>(() => {
+    if (!this.groupsMode()) {
+      return [];
+    }
+    const buckets = new Map<FitResultKey, PlacesGroupItem[]>();
+    for (const def of GROUP_DEFS) {
+      buckets.set(def.key, []);
+    }
+    for (const place of this.visiblePlaces()) {
+      const fit = this.fit.resultFor(place.id);
+      const key: FitResultKey = fit?.available && fit.result ? fit.result : 'faltan_datos';
+      buckets.get(key)!.push({ place, reason: fitResultReason(fit) });
+    }
+    return GROUP_DEFS.map((def) => {
+      const items = buckets.get(def.key) ?? [];
+      return {
+        key: def.key,
+        label: def.label,
+        open: def.open,
+        count: items.length,
+        places: items.map((item) => item.place),
+        items,
+      };
+    }).filter((group) => group.count > 0);
+  });
 
   readonly activeFilterCount = computed(
     () =>

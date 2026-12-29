@@ -9,17 +9,17 @@ import { LEGAL_DOCS } from '../../../core/legal/legal-docs';
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav aria-label="Información legal" class="flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
+    <nav aria-label="Información legal" class="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
       @for (doc of docs; track doc.slug) {
         <a
           [routerLink]="['/legal', doc.slug]"
-          class="inline-flex min-h-8 items-center text-ink-2 underline hover:text-ink"
+          class="inline-flex min-h-11 items-center text-ink-2 underline hover:text-ink"
           >{{ doc.title }}</a
         >
       }
       <a
         routerLink="/eliminar-cuenta"
-        class="inline-flex min-h-8 items-center text-ink-2 underline hover:text-ink"
+        class="inline-flex min-h-11 items-center text-ink-2 underline hover:text-ink"
         >Cómo eliminar tu cuenta</a
       >
     </nav>

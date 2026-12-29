@@ -17,7 +17,7 @@ const MAX_FIT_BATCH = 100;
  * sesión real no se llama al endpoint.
  *
  * Filtro por defecto al activarlo: «Encaja contigo» y, si no se desmarca,
- * «Con reservas». Nunca se ocultan sitios mientras su resultado aún no se ha
+ * «Encaja con salvedades». Nunca se ocultan sitios mientras su resultado aún no se ha
  * cargado ni cuando el perfil no está disponible.
  */
 @Injectable({ providedIn: 'root' })
