@@ -19,14 +19,14 @@ entonces conserva la paleta anterior.
 
 | Token web / `--ap-*`     | Claro     | Oscuro    | Uso                                                         |
 | ------------------------ | --------- | --------- | ----------------------------------------------------------- |
-| `background`             | `#fafafa` | `#121212` | Fondo de página                                             |
+| `background`             | `#fbf9fe` | `#121212` | Fondo de página                                             |
 | `surface`                | `#ffffff` | `#1e1e1e` | Tarjetas, barras, hojas                                     |
-| `surface-variant`        | `#f5f5f5` | `#2d2d2d` | Chips, inputs, estados vacíos                               |
+| `surface-variant`        | `#f3eefb` | `#2b2636` | Chips, inputs, estados vacíos                               |
 | `line`                   | `#e4e4e4` | `#3d3d3d` | Separadores y bordes suaves                                 |
 | `line-strong`            | `#757575` | `#8a8a8a` | Bordes de control y divisores fuertes                       |
 | `ink` / `icon`           | `#1f1f1f` | `#e1e1e1` | Texto principal e iconos                                    |
 | `ink-2`                  | `#5c5c5c` | `#b0b0b0` | Texto secundario, subtítulos                                |
-| `ink-3`                  | `#6e6e6e` | `#a0a0a0` | Texto auxiliar, metadatos                                   |
+| `ink-3`                  | `#666666` | `#a8a8a8` | Texto auxiliar, metadatos                                   |
 | `primary`                | `#6200ee` | `#bb86fc` | Acento morado: acción principal, selección y firma          |
 | `primary-variant`        | `#3700b3` | `#cfa8ff` | Hover de acción primaria                                    |
 | `on-primary`             | `#ffffff` | `#000000` | Texto/icono sobre `primary`                                 |
@@ -45,7 +45,12 @@ entonces conserva la paleta anterior.
 | `marker-yellow`          | `#fbbc04` | `#fbbc04` | Marcador del mapa: con salvedades                           |
 | `marker-red`             | `#ea4335` | `#ea4335` | Marcador del mapa: no accesible                             |
 | `marker-grey`            | `#757575` | `#757575` | Marcador del mapa: sin datos                                |
-| `tint`                   | `#efe5fd` | `#35274d` | Fondo del menú activo (claro y oscuro propios)              |
+| `header` | `#efe8fb` | `#231c30` | Barra lateral, menú, cabecera móvil y franjas de marca |
+| `tint` | `#e6dcf8` | `#35274d` | Resaltes: caja de Inicio, hueco de foto, fila elegida |
+| `state-green-bg` | `#e0f4e5` | `#1c3522` | Fondo suave: tarjeta de la ficha y cabeceras de grupo |
+| `state-yellow-bg` | `#fff0c7` | `#3a3110` | Ídem, con salvedades |
+| `state-red-bg` | `#fde3df` | `#44211f` | Ídem, no accesible |
+| `state-grey-bg` | `#e9e6ee` | `#33303a` | Ídem, sin datos |
 
 Los tokens `marker-*` y `tint` son iguales en claro y oscuro salvo `--ap-tint`;
 en Tailwind se exponen como `bg-marker-*` y `bg-tint`. La tabla completa y las
@@ -67,12 +72,12 @@ reglas de contraste están en [`../../docs/REGLAS_UI.md`](../../docs/REGLAS_UI.m
   versión simplificada `icono-pequeno` por debajo de 48 px (sin línea
   discontinua). Cada instancia genera IDs únicos para `clipPath` y `mask`
   (`LogoIdService`), de modo que varios logos conviven en la misma página.
-  Mantiene los inputs `markSize`, `wordSize`, `wordmark` y `onInk`; con `onInk`
-  pinta el símbolo blanco sobre paneles de tinta. En `public/` están los iconos
+  Tiene los inputs `markSize`, `wordSize`, `wordmark` y `symbol`; con `symbol`
+  pinta solo la figura en `primary`. En `public/` están los iconos
   nuevos y el manifest incluye `icon-maskable-512.png` con
-  `"purpose": "maskable"`. `index.html` usa `theme-color` `#fafafa` en claro y
+  `"purpose": "maskable"`. `index.html` usa `theme-color` `#fbf9fe` en claro y
   `#121212` en oscuro.
-- **Modal (`app-modal`):** `size="md"` (por defecto) o `size="lg"`. Con `lg`
+- **Modal (`app-modal`):** `size="md"` (por defecto), `size="lg"` o `size="panel"` (filtros, 640 px). Con `lg`
   el modal ocupa toda la pantalla en móvil sin esquinas redondeadas y hasta
   960 px (`sm:max-w-[960px]`) en escritorio; el botón de cerrar añade el texto
   «Cerrar» además del icono. El foco atrapado, Escape y la devolución del foco
@@ -104,9 +109,9 @@ reglas de contraste están en [`../../docs/REGLAS_UI.md`](../../docs/REGLAS_UI.m
 | Compose                                           | Web                                     |
 | ------------------------------------------------- | --------------------------------------- |
 | Icono Accessibility 56 + «AccessPath» + subtítulo | Igual, centrado.                        |
-| Tabs en `surfaceVariant`, seleccionado `primary`  | Igual, `role="tablist"`.                |
+| Tabs en `surfaceVariant`, seleccionado `primary` | Sin pestañas: «Crear una cuenta» / «Ya tengo cuenta» como botón secundario. |
 | Card `surface`, radio 24, sombra                  | Igual.                                  |
-| `OutlinedTextField` con label flotante e icono    | `app-text-field`, misma silueta.        |
+| `OutlinedTextField` con label flotante e icono    | `app-text-field` con la etiqueta encima del campo.        |
 | Ojo de contraseña                                 | Botón con `aria-label` Mostrar/Ocultar. |
 | Botón principal fuera de la card                  | Igual (form + botón debajo).            |
 | Error en superficie `error/10`                    | Igual con `role="alert"`.               |
@@ -126,18 +131,22 @@ en escritorio.
 | `TopSearchBar` con menú, label, limpiar, filtros                                 | `app-search-bar` 1:1.                                                     |
 | Dropdown de resultados local (máx. 5)                                            | Igual.                                                                    |
 | «Buscar … en el catálogo» + modo catálogo                                        | Igual, con debounce 300 ms.                                               |
-| Panel de filtros por categoría y semáforo                                        | Igual; chips con texto y `aria-pressed`.                                  |
+| `FilterSheet`                                        | Un solo botón «Filtros» en el buscador y `app-filters-panel`, también en Lugares.                                  |
 | Aviso de ubicación desactivada + recargar                                        | Igual.                                                                    |
 | «Buscar en esta zona» (≥30 % de movimiento)                                      | Misma fórmula en `ExploreStore.showSearchArea`.                           |
 | FAB mi ubicación + grupo zoom 56 px                                              | `app-map-controls`.                                                       |
 | `PlaceBottomSheet` con handle, nombre, categoría, dirección, chip y dos acciones | `app-place-sheet` (máx. 576 px, botón cerrar, swipe-to-dismiss, Esc): marcador + texto del resultado, hasta 4 dimensiones con datos, «Ver el sitio» (principal) y «Cómo llegar» (Google Maps). |
 | Clic/toque en el mapa cierra la ficha; arrastrar/zoom no                          | Igual: `mapClick` de Leaflet + `bubblingMouseEvents: false` en marcadores. |
 | Entrada/salida de la ficha con `AnimatedContent`                                 | `animate.enter` / `animate.leave` con `sheet-enter` / `sheet-leave`.      |
-| Drawer 300 px, radio derecho 24, perfil, 5 accesos, toggle oscuro, logout        | `app-mobile-drawer` 1:1; seleccionado `primary` + `onPrimary`.            |
+| Menú        | `app-mobile-drawer` sobre `header`: Mapa, Lugares, Inicio, Sitios guardados, Mis valoraciones, Configuración y, al pie, el perfil; seleccionado `surface` + `primary`.            |
 
-Añadidos web en escritorio (ocultos en móvil): lista lateral de lugares (380 px)
-con fila de marcador + nombre + resultado, leyenda del semáforo al pie, badge
-«Demo · Oviedo», atribución de Overture y topbar. En móvil se añade solo un
+En móvil, el borde inferior es una barra «n sitios en esta zona · Ver lista» que
+la ficha sustituye al elegir un sitio. Los controles siguen siendo el botón de
+ubicación y, aparte, la pastilla + / −.
+
+Añadidos web en escritorio (ocultos en móvil): columna fija de 372 px con el
+buscador, el recuento, la lista, «Demo · Oviedo» y la atribución de Overture. En
+móvil se añade solo un
 icono de guardado en la cabecera del detalle (no existe en la app) para poder
 usar «Sitios guardados».
 
@@ -156,9 +165,9 @@ fase 5 (ver «Pendiente fase 5»).
 | Compose                                                          | Web                                                                                   |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Cabecera con volver + nombre                                     | Cabecera móvil con volver + bookmark; en escritorio, título y acciones bajo el título. |
-| Orden móvil: nombre, dirección, tarjeta, descripción, comentarios, acción, fotos | Igual. En escritorio: dos columnas (`min-[1150px]:grid-cols-[1.35fr_1fr]`); tarjeta y fotos a la izquierda, comentarios a la derecha; por debajo, una columna con comentarios al final. |
+| Orden: cabecera, tarjeta, «Contar mi experiencia», fotos, comentarios | Igual. Desde 1150 px, dos columnas: tarjeta y fotos a la izquierda, comentarios a la derecha, y la acción junto a «Cómo llegar». |
 | Dirección copiable + snackbar                                    | Igual con Clipboard API; en móvil «Cómo llegar» va junto a la dirección (misma URL que `directionsUrl()` de `place-sheet.ts`). |
-| `MiniSemaforoCard` + `FitCard` separados                         | Un solo `app-accessibility-card`: con perfil, marcador + `fit.label` y `fitLines()`; sin sesión/perfil/consentimiento, título «Accesibilidad» y criterios `isBlocking`; sin datos, «Aún no hay datos de accesibilidad» + «Contar mi experiencia»; conserva la invitación al perfil solo con sesión; pie «Ver toda la accesibilidad» con `aria-haspopup="dialog"`. La carga del `Fit` sube a la página y se comparte con el modal. |
+| `MiniSemaforoCard` + `FitCard` separados                         | Un solo `app-accessibility-card`: con perfil, marcador + `fit.label` y `fitLines()`; sin sesión/perfil/consentimiento, `overall_state` y criterios `isBlocking`; sin datos, «Aún no hay datos de accesibilidad»; fondo suave del estado; conserva la invitación al perfil solo con sesión; pie «Ver toda la accesibilidad» con `aria-haspopup="dialog"`. La carga del `Fit` sube a la página y se comparte con el modal. |
 | `PhotoGallery` 210 px + tira 84 px + contador                     | Tres miniaturas con etiqueta; la tercera abre el visor si hay más (`+N`). Sin fotos, estado neutro tocable. |
 | `DescriptionCard`                                                | Igual.                                                                                |
 | Badge «Tu valoración» / acciones                                 | Igual; «Tu experiencia» en una línea («Ya lo has contado: 5 respuestas y 2 fotos») y botón «Editar mi experiencia». Guardar en cabecera móvil y bajo el título en escritorio. |
@@ -199,11 +208,11 @@ ubicación y los metadatos (la de `legal-docs.ts` se mantiene).
 ### Lista de lugares → `/lista`
 
 Pantalla web `Lugares` (sin equivalente 1:1 en Compose hasta la fase 5):
-buscador + `<select>` «Todos los tipos»/«Varios tipos» (conserva varias
-categorías), `<app-criteria-filters>`
-plegado debajo, y con «Apto para mí» disponible grupos `<details>` «Encajan
+buscador con el botón «Filtros» dentro (el mismo `app-filters-panel` del mapa), y
+con «Apto para mí» disponible grupos `<details>` «Encajan
 contigo», «Con salvedades», «No encajan» y «Faltan datos» (los dos primeros
-abiertos, vacíos ocultos) desde el `computed` `groups`. Sin perfil, una sola
+abiertos, vacíos ocultos) desde el `computed` `groups`, con la cabecera en
+el color suave del estado. Sin perfil, una sola
 lista con marcador y etiqueta de `overall_state`. Fila con `<app-place-pin>`,
 nombre, dirección y motivo con `short_label` («… y N más» si hay más de dos).
 Se mantienen «Mostrando N de M», «Cargar más lugares», reintentar, vacío y
@@ -227,7 +236,7 @@ aviso sin conexión/demo y «Cargar»/reintentar se conservan.
 derecha o sustituyendo la dirección en móvil, quitar con `bookmark` de 44 px y
 pestañas con `aria-pressed`/flechas equivalentes.
 
-### Inicio → `/inicio` (solo escritorio)
+### Inicio → `/inicio`
 
 Sin cajas de contadores ni leyenda del semáforo: «Buscamos sitios para …» con
 enlaces a perfil y prioridades, tres sitios guardados con la misma fila de
@@ -242,8 +251,8 @@ Landing (solo web), Mis valoraciones, Perfil, Prioridades, Ajustes, Acceso y
 `legal-nav` aplican paleta morada, textos de 15/17 px, objetivos de 44 px y
 menos cajas. La landing usa la imagen estática `public/mapa-ejemplo.webp` en el
 hero con atribución de OpenStreetMap y sin cifras ni opiniones inventadas. Perfil usa
-casillas, Prioridades tabla de radios, Ajustes filas enlazadas y Acceso panel de
-marca en `primary` con pestañas subrayadas `aria-pressed`. No cambian textos
+casillas, Prioridades tabla de radios (desplegables en móvil), Ajustes filas
+enlazadas y Acceso panel de marca en `header`. No cambian textos
 legales, consentimientos ni la lógica de los formularios.
 
 ### ProfileScreen → `/perfil`
@@ -256,13 +265,15 @@ deshabilitado sin selección, borrar perfil. Mismos textos.
 La app tenía los accesos sin pantalla. En la web abren (iconos `home`,
 `bookmark_border` y `rate_review` también en el sidebar):
 
-- Inicio → `/` (mapa).
+- Mapa → `/mapa`.
+- Lugares → `/lista`.
+- Inicio → `/inicio`.
 - Sitios Guardados → `/guardados` (lista + colecciones).
 - Mis Valoraciones → `/mis-valoraciones` (historial local).
 - Mi perfil de accesibilidad → `/perfil`.
 - Configuración → `/ajustes`.
 
-El contenido de estas tres pantallas nuevas usa el mismo lenguaje visual y
+El contenido de estas pantallas usa el mismo lenguaje visual y
 cabecera móvil.
 
 ## Pendiente fase 5 (móvil)
@@ -309,7 +320,7 @@ fase 5:
    listado de submissions propias (ver plan técnico pendiente).
 5. **Login:** la web permite explorar el mapa sin cuenta; las rutas privadas
    siguen protegidas. La app móvil exige sesión desde el arranque.
-6. **Escritorio:** sidebar, topbar, lista lateral del mapa y panel de inicio no
+6. **Escritorio:** barra lateral, columna de lista del mapa y panel de inicio no
    tienen equivalente móvil (guardados y lista sí, con la fila y grupos de la
    fase 4).
 

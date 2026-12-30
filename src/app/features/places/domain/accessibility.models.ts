@@ -15,6 +15,8 @@ export interface AccessibilityStateMeta {
   readonly textClass: string;
   readonly bgClass: string;
   readonly dotClass: string;
+  /** Fondo suave de la tarjeta de la ficha y de las cabeceras de grupo. */
+  readonly softBgClass: string;
   /** Color de marcador: misma paleta de marcadores en claro y oscuro. */
   readonly markerHex: string;
 }
@@ -32,6 +34,7 @@ export const ACCESSIBILITY_STATE_META: Record<AccessibilityState, AccessibilityS
     textClass: 'text-access-green',
     bgClass: 'bg-access-green-bg',
     dotClass: 'bg-marker-green',
+    softBgClass: 'bg-state-green-bg',
     markerHex: '#34a853',
   },
   yellow: {
@@ -39,6 +42,7 @@ export const ACCESSIBILITY_STATE_META: Record<AccessibilityState, AccessibilityS
     textClass: 'text-access-yellow',
     bgClass: 'bg-access-yellow-bg',
     dotClass: 'bg-marker-yellow',
+    softBgClass: 'bg-state-yellow-bg',
     markerHex: '#fbbc04',
   },
   red: {
@@ -46,6 +50,7 @@ export const ACCESSIBILITY_STATE_META: Record<AccessibilityState, AccessibilityS
     textClass: 'text-access-red',
     bgClass: 'bg-access-red-bg',
     dotClass: 'bg-marker-red',
+    softBgClass: 'bg-state-red-bg',
     markerHex: '#ea4335',
   },
   no_data: {
@@ -53,6 +58,7 @@ export const ACCESSIBILITY_STATE_META: Record<AccessibilityState, AccessibilityS
     textClass: 'text-access-grey',
     bgClass: 'bg-access-grey-bg',
     dotClass: 'bg-marker-grey',
+    softBgClass: 'bg-state-grey-bg',
     markerHex: '#757575',
   },
 };

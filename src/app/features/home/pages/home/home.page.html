@@ -1,11 +1,9 @@
-<app-mobile-header title="" />
+<app-mobile-header [title]="greeting()" />
 
-<div class="mx-auto w-full max-w-[1040px] px-4 pb-12 pt-2 lg:px-8 lg:py-12">
-  <header class="flex flex-wrap items-center justify-between gap-4">
-    <h1
-      class="m-0 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:text-[38px]"
-    >
-      Hola, {{ auth.displayName() || 'de nuevo' }}
+<div class="mx-auto w-full max-w-[1104px] px-4 pb-10 pt-[22px] lg:px-8 lg:py-12">
+  <header class="mb-8 hidden items-center justify-between gap-4 lg:flex">
+    <h1 class="m-0 text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink">
+      {{ greeting() }}
     </h1>
     <a
       routerLink="/mapa"
@@ -16,7 +14,7 @@
   </header>
 
   <section
-    class="mt-6 flex flex-col gap-1.5 rounded-xl bg-tint px-5 py-[18px] lg:px-7 lg:py-6"
+    class="flex flex-col gap-1.5 rounded-[14px] bg-tint px-[18px] py-[18px] lg:px-7 lg:py-6"
     aria-labelledby="need-title"
   >
     <h2
@@ -39,6 +37,13 @@
     </div>
   </section>
 
+  <a
+    routerLink="/mapa"
+    class="mt-6 flex min-h-[50px] items-center justify-center rounded-[10px] bg-primary px-5 text-[17px] font-medium text-on-primary transition-colors hover:bg-primary-variant lg:hidden"
+  >
+    Abrir el mapa
+  </a>
+
   <section class="mt-8" aria-labelledby="saved-title">
     <div class="flex items-center justify-between gap-4">
       <h2
@@ -55,28 +60,11 @@
     </div>
 
     @if (saved.places().length === 0) {
-      <div
-        class="mt-3 rounded-[14px] border border-dashed border-line bg-surface px-6 py-10 text-center"
-      >
-        <span
-          class="mx-auto grid size-12 place-items-center rounded-full bg-surface-variant text-ink-3"
-          aria-hidden="true"
-        >
-          <app-icon name="bookmark_border" [size]="20" />
-        </span>
-        <h3 class="mt-3 text-[17px] font-semibold text-ink">Tu lista está vacía</h3>
-        <p class="mx-auto mt-1 max-w-sm text-[15px] leading-relaxed text-ink-3">
-          Abre un lugar en el mapa, entra en su detalle y pulsa el marcador para guardarlo.
-        </p>
-        <a
-          routerLink="/mapa"
-          class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-on-primary"
-        >
-          <app-icon name="explore" [size]="18" /> Explorar el mapa
-        </a>
-      </div>
+      <p class="m-0 mt-2 text-[17px] leading-relaxed text-ink-2">
+        Todavía no has guardado ningún sitio. Ábrelo en el mapa y pulsa «Guardar sitio».
+      </p>
     } @else {
-      <ul class="mt-3 overflow-hidden rounded-[14px] bg-surface">
+      <ul class="mt-3 overflow-hidden rounded-[14px] border border-line bg-surface">
         @for (place of recentSaved(); track place.id) {
           <li class="border-t border-line first:border-t-0">
             <a
@@ -89,7 +77,7 @@
                   class="block truncate text-[17px] font-semibold leading-tight text-ink lg:text-[18px]"
                   >{{ place.name }}</span
                 >
-                <span class="mt-0.5 block truncate text-[15px] leading-snug text-ink-2 lg:hidden">
+                <span class="mt-0.5 block text-[15px] leading-snug text-ink-2 lg:hidden">
                   {{ rowText(place) }}
                 </span>
                 <span
@@ -126,13 +114,11 @@
     </div>
 
     @if (reviews.items().length === 0) {
-      <div class="mt-3 rounded-xl border border-line bg-surface px-5 py-5">
-        <p class="m-0 text-[17px] leading-relaxed text-ink-2">
-          Todavía no has contado nada. Abre un sitio en el mapa y comparte lo que sepas.
-        </p>
-      </div>
+      <p class="m-0 mt-2 text-[17px] leading-relaxed text-ink-2">
+        Todavía no has contado nada. Abre un sitio en el mapa y comparte lo que sepas.
+      </p>
     } @else {
-      <ul class="mt-3 overflow-hidden rounded-xl border border-line bg-surface">
+      <ul class="mt-3 overflow-hidden rounded-[14px] border border-line bg-surface">
         @for (item of recentReviews(); track item.placeId) {
           <li class="border-t border-line first:border-t-0">
             <a
@@ -144,7 +130,7 @@
                   item.name
                 }}</span>
                 <span class="mt-0.5 block text-[16px] text-ink-2">
-                  Valorado el {{ dayMonth(item.ratedAt) }}
+                  {{ dayMonth(item.ratedAt) }}
                 </span>
               </span>
             </a>
@@ -155,9 +141,8 @@
   </section>
 
   @if (auth.isDemo()) {
-    <p class="mt-8 rounded-xl bg-warning/12 px-4 py-3 text-[15px] leading-relaxed text-warning">
-      Estás en modo demo: no hay servidor conectado. Los sitios y valoraciones se guardan solo en
-      este navegador.
+    <p class="m-0 mt-8 text-[15px] leading-relaxed text-ink-2">
+      Modo demo: los sitios y valoraciones se guardan solo en este navegador.
     </p>
   }
 </div>

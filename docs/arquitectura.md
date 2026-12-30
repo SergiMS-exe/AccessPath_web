@@ -33,8 +33,7 @@ No es microfrontends, ni NgRx global, ni una arquitectura por tipos de fichero
 
 - **Móvil (< 1024 px):** UI 1:1 con `AccessPath_mobile`: mapa a pantalla
   completa, drawer de 300 px, bottom sheet, detalle, contribución, perfil.
-- **Escritorio (≥ 1024 px):** sidebar + topbar + contenido; mapa con lista
-  lateral, panel de inicio y gestión de sitios guardados y colecciones.
+- **Escritorio (≥ 1024 px):** barra lateral + contenido; mapa con columna de lista, panel de inicio y gestión de sitios guardados y colecciones.
 - La web **no rediseña** lo móvil: lo reproduce. Los añadidos web están
   aislados en la capa de escritorio o en acciones extra (guardar sitio).
 
@@ -71,12 +70,12 @@ src/app/
 │   │   ├── api-error.ts              # ApiError + envelope { data, error }
 │   │   └── auth.interceptor.ts       # Bearer, X-Request-Id, refresh 401
 │   ├── layout/
-│   │   ├── shell/                    # sidebar + topbar + <router-outlet>
+│   │   ├── shell/                    # sidebar + <router-outlet>
 │   │   ├── sidebar/
-│   │   ├── topbar/
+│   │   ├── nav-items.ts              # secciones, compartidas por sidebar y menú móvil
+│   │   ├── current-url.ts            # URL actual como señal
 │   │   ├── mobile-drawer/            # drawer 1:1 de la app
 │   │   ├── mobile-header/            # cabecera de pantallas móviles
-│   │   ├── navigation-counts.service.ts
 │   │   └── drawer.service.ts
 │   └── ui/toast.service.ts
 │
@@ -85,10 +84,11 @@ src/app/
 │   └── ui/
 │       ├── button/
 │       ├── text-field/
-│       ├── modal/                # md / lg, foco atrapado y Escape
+│       ├── chip-row/             # fila de opciones sin barra, con flechas
+│       ├── modal/                # md / lg / panel, foco atrapado y Escape
 │       ├── switch/
 │       ├── icon/                 # set Lucide + fallback
-│       ├── logo/                 # marca SVG con IDs únicos y onInk
+│       ├── logo/                 # marca SVG con IDs únicos y symbol
 │       ├── focus-trap/
 │       ├── skeleton/
 │       ├── spinner/
@@ -99,7 +99,7 @@ src/app/
 │   ├── auth/
 │   │   └── pages/auth/
 │   ├── explore/                  # mapa + búsqueda + filtros (LandingScreen)
-│   │   ├── components/           # search-bar, map-canvas, controls, sheet
+│   │   ├── components/           # search-bar, filters-panel, map-canvas, controls, sheet
 │   │   ├── data-access/          # explore.store, places-list.store
 │   │   ├── pages/explore/
 │   │   ├── pages/list/
@@ -137,7 +137,7 @@ app ─────► features ─────► core ─────► share
 | Origen       | Puede importar                                                                                              |
 | ------------ | ----------------------------------------------------------------------------------------------------------- |
 | `shared`     | Solo Angular y librerías externas. Nunca `core` ni `features`.                                              |
-| `core`       | `shared`. Nunca `features`. Los contadores que necesita el layout se publican en `NavigationCountsService`. |
+| `core`       | `shared`. Nunca `features`. El layout no depende de datos de las features. |
 | `features/x` | `core`, `shared`, su propio código y la **API pública** de otra feature (`features/y`).                     |
 | `app`        | Todo; es el compositor.                                                                                     |
 
@@ -237,8 +237,10 @@ Reglas:
 /** -> página no encontrada
 ```
 
-El `Shell` decide el layout: sidebar/topbar en escritorio y solo el outlet en
-móvil. Las páginas móviles aportan su cabecera (`app-mobile-header`).
+El `Shell` decide el layout: barra lateral en escritorio y solo el outlet en
+móvil. No hay barra superior: cada página lleva su `<h1>` en escritorio y, en
+móvil, lo pinta `app-mobile-header` (fila de iconos fija y título debajo, sobre
+`header`). El modo oscuro y cerrar sesión están en Configuración.
 
 ---
 
@@ -250,14 +252,14 @@ Los tokens están en `src/styles.css`; el modo oscuro se activa con `.dark` en
 
 | Token (`--ap-*`)        | Claro                    | Oscuro                   | Uso                                      |
 | ----------------------- | ------------------------ | ------------------------ | ---------------------------------------- |
-| `background`            | `#fafafa`                | `#121212`                | Fondo de página                          |
+| `background`            | `#fbf9fe` | `#121212` | Fondo de página                          |
 | `surface`               | `#ffffff`                | `#1e1e1e`                | Tarjetas, barras, hojas                  |
-| `surface-variant`       | `#f5f5f5`                | `#2d2d2d`                | Chips, inputs, estados vacíos            |
+| `surface-variant`       | `#f3eefb` | `#2b2636` | Chips, inputs, estados vacíos            |
 | `line`                  | `#e4e4e4`                | `#3d3d3d`                | Separadores y bordes suaves              |
 | `line-strong`           | `#757575`                | `#8a8a8a`                | Bordes de control y divisores fuertes    |
 | `ink` / `icon`          | `#1f1f1f`                | `#e1e1e1`                | Texto principal e iconos                 |
 | `ink-2`                 | `#5c5c5c`                | `#b0b0b0`                | Texto secundario y subtítulos            |
-| `ink-3`                 | `#6e6e6e`                | `#a0a0a0`                | Texto auxiliar y metadatos               |
+| `ink-3`                 | `#666666` | `#a8a8a8` | Texto auxiliar y metadatos               |
 | `primary`               | `#6200ee`                | `#bb86fc`                | Acento morado: acción, selección y firma |
 | `primary-variant`       | `#3700b3`                | `#cfa8ff`                | Hover de acción primaria                 |
 | `on-primary`            | `#ffffff`                | `#000000`                | Texto/icono sobre `primary`              |
@@ -269,21 +271,28 @@ Los tokens están en `src/styles.css`; el modo oscuro se activa con `.dark` en
 | `marker-yellow`         | `#fbbc04`                | `#fbbc04`                | Marcador: con salvedades                 |
 | `marker-red`            | `#ea4335`                | `#ea4335`                | Marcador: no accesible                   |
 | `marker-grey`           | `#757575`                | `#757575`                | Marcador: sin datos                      |
-| `tint`                  | `#efe5fd`                | `#35274d`                | Fondo del menú activo                    |
+| `header` | `#efe8fb` | `#231c30` | Barra lateral, menú, cabecera móvil y franjas de marca |
+| `tint` | `#e6dcf8` | `#35274d` | Resaltes: caja de Inicio, hueco de foto, fila elegida |
+| `state-green-bg` | `#e0f4e5` | `#1c3522` | Fondo suave: tarjeta de la ficha y cabeceras de grupo |
+| `state-yellow-bg` | `#fff0c7` | `#3a3110` | Ídem, con salvedades |
+| `state-red-bg` | `#fde3df` | `#44211f` | Ídem, no accesible |
+| `state-grey-bg` | `#e9e6ee` | `#33303a` | Ídem, sin datos |
 
 `@theme inline` expone los tokens como utilidades (`bg-canvas`, `bg-surface`,
 `text-ink`, `text-ink-2`, `border-line`, `bg-primary`, `bg-access-*`,
-`bg-marker-*`, `bg-tint`, etc.). `--ap-secondary`, `--ap-success`,
+`bg-marker-*`, `bg-header`, `bg-tint`, `bg-state-*-bg`, etc.). `--ap-secondary`, `--ap-success`,
 `--ap-warning`, `--ap-error`, `--ap-error-container`, `--ap-on-error-container`
 y `--ap-star` completan los tokens semánticos y también están mapeados.
 
+- **Morado:** `primary` solo en el botón principal, enlaces, elemento elegido y
+  logo. Las superficies grandes usan `header` o `tint` con el texto en tinta.
 - Colores de estado: `green` = accesible, `yellow` = con salvedades, `red` = no
   accesible, `no_data` = sin datos. El color va siempre acompañado de texto o
   punto; el texto de estado usa `text-access-*`, nunca el ámbar como letra.
 - El marcador del mapa tiene paleta propia e igual en claro y oscuro:
   `--ap-marker-*`. `ACCESSIBILITY_STATE_META` usa `dotClass = bg-marker-*` y
   `markerHex` (`no_data` = `#757575`).
-- `index.html` fija `theme-color` `#fafafa` / `#121212` y
+- `index.html` fija `theme-color` `#fbf9fe` / `#121212` y
   `manifest.webmanifest` usa los mismos colores; incluye `icon-maskable-512.png`
   con `"purpose": "maskable"` y los iconos nuevos de `public/`.
 - Nunca se usan clases dinámicas construidas con strings: las variantes de
@@ -300,9 +309,10 @@ y `--ap-star` completan los tokens semánticos y también están mapeados.
   versión simplificada por debajo (`small = markSize < 48`, sin línea
   discontinua). Cada instancia obtiene IDs únicos de `clipPath` y `mask` con
   `LogoIdService` para poder repetir el logo en la misma página, incluido SSR.
-  Inputs: `markSize`, `wordSize`, `wordmark` y `onInk`; con `onInk` el símbolo
-  se pinta blanco sobre paneles de tinta y el wordmark usa `text-canvas`.
-- **Modal (`shared/ui/modal`):** `size = 'md' | 'lg'` (por defecto `md`). Con
+  Inputs: `markSize`, `wordSize`, `wordmark` y `symbol`; con `symbol` se pinta
+  solo la figura, en `primary`, sin el cuadrado (acceso y portada).
+- **Modal (`shared/ui/modal`):** `size = 'md' | 'lg' | 'panel'` (por defecto `md`). `panel` es
+  como `lg` pero con 640 px de ancho máximo, y lo usan los filtros. Con
   `lg` ocupa toda la pantalla en móvil sin esquinas redondeadas y hasta
   `sm:max-w-[960px]` en escritorio; el botón de cerrar añade el texto «Cerrar».
   El foco atrapado, Escape y la devolución del foco siguen en `appFocusTrap`.
@@ -331,45 +341,61 @@ y `--ap-star` completan los tokens semánticos y también están mapeados.
   `click` en un clic/toque sin arrastre ni zoom; los marcadores usan
   `bubblingMouseEvents: false` para no propagar el clic al mapa. Enter y Espacio
   abren la ficha desde el teclado.
+- El contenedor se vigila con `ResizeObserver` → `invalidateSize()`. El sitio
+  elegido se marca con la clase `is-selected`, sin recrear el marcador para no
+  perder el foco.
 - «Buscar en esta zona» aparece si el centro se ha movido ≥30 % o el zoom
   cambió lo suficiente.
 - El contenedor de Leaflet crea su propio contexto de apilado para que el
   buscador, los controles y el sheet queden siempre por encima.
-- La lista lateral de escritorio muestra `<app-place-pin>`, nombre y el texto
-  del resultado («Apto para mí» o `overall_state`), con `aria-pressed` y
-  `bg-tint` en el seleccionado, skeleton durante la carga y la leyenda del
-  semáforo en el pie (solo en el mapa; Inicio ya no la muestra).
+- **Escritorio:** columna fija de 372 px con el buscador, «n sitios en esta
+  zona» y la lista (`aria-pressed` y `bg-tint` en el elegido); el mapa ocupa el
+  resto. En demo, la columna conserva «Demo · Oviedo» y la atribución de Overture.
+- **Móvil:** buscador arriba y, abajo, una barra a todo el ancho con el recuento
+  y «Ver lista» (enlace a `/lista` con los filtros). Al elegir un sitio, su ficha
+  ocupa ese hueco. La atribución de OpenStreetMap sube a la esquina superior.
+- Hay una sola instancia de `<app-search-bar>`, colocada con CSS. Lo que flota
+  sobre el mapa va en una columna con `pointer-events: none`: avisos, ficha y
+  controles nunca se tapan. Los controles son un botón redondo de ubicación y,
+  aparte, la pastilla + / −.
+- **Filtros (`app-filters-panel`):** panel único del mapa y de Lugares, en un
+  `app-modal` de tamaño `panel`. Orden: «Solo los que encajan conmigo», tipo de
+  sitio, «Tiene que tener», «Me vale también con salvedades» (solo con algún
+  criterio) y «Más filtros» (resto del catálogo, estado general —solo mapa— y
+  datos confirmados). Se aplican al momento; el pie dice cuántos sitios quedan.
+  Lo abre `app-filters-button`, dentro del buscador. El número sale de
+  `countActiveFilters()`. «Quitar filtros» conserva el texto buscado; solo
+  `PlacesListStore.clearAll()` lo borra. En el mapa, los estados van en la URL
+  como `estados`.
 - La ficha (`app-place-sheet`) mide como máximo `max-w-xl` (576 px) y entra/sale
   con `animate.enter` / `animate.leave` (`sheet-enter` / `sheet-leave`).
   Contiene marcador + texto del resultado, hasta cuatro dimensiones con datos
   (`<dl>` con punto y etiqueta), y los botones «Ver el sitio» (principal) y
-  «Cómo llegar» (Google Maps). Mantiene handle, arrastre para cerrar, botón de
-  cerrar, Escape y devolución del foco.
+  «Cómo llegar» (Google Maps). Se cierra con su botón, Escape, un clic en
+  el mapa o arrastrando (solo táctil), y devuelve el foco.
 
 ---
 
 ## 10. Ficha del lugar y componentes
 
 `pages/detail/detail.page.ts` carga el detalle y también el `Fit` de «Apto para
-mí» (una sola petición, compartida entre la tarjeta y el modal). El orden móvil
-es: nombre; dirección con «Cómo llegar» y copiar; tarjeta de accesibilidad;
-descripción si la hay; comentarios; «Contar mi experiencia»; fotos. Guardar es
-un icono en la cabecera móvil. En escritorio, las acciones van bajo el título y
-el contenido usa dos columnas (`min-[1150px]:grid-cols-[1.35fr_1fr]`): tarjeta
-y fotos a la izquierda, comentarios a la derecha; por debajo de ese ancho, una
-columna con comentarios al final. «Cómo llegar» usa la misma URL de Google Maps
-que `directionsUrl()` de `place-sheet.ts`; copiar la dirección se conserva como
-acción secundaria y los skeletons siguen la forma nueva.
+mí» (una sola petición, compartida entre la tarjeta y el modal). El orden, igual
+en pantalla y en el DOM, es: cabecera (nombre, dirección y «Cómo llegar»);
+tarjeta de accesibilidad; «Contar mi experiencia»; fotos; descripción si la hay;
+comentarios. Desde 1150 px, «Contar mi experiencia» sube junto a «Cómo llegar» y
+«Guardar», y los comentarios pasan a una segunda columna. Copiar la dirección se
+conserva como icono junto a ella.
 
 - **`AccessibilityCard`** (`accessibility-card.ts`): sustituye al mini semáforo
   de la página y a `fit-card.ts` (eliminado junto con `COLLAPSED_THRESHOLD`,
   `expanded`, `visibleDimensions` y `hiddenCount`).
   - Con perfil disponible: marcador + `fit.label` como título y debajo
     `fitLines()`, una línea por estado con punto, nombre del estado y texto.
-  - Sin sesión, perfil o consentimiento: título «Accesibilidad» sin veredicto y
-    las mismas líneas con los criterios `isBlocking` (`blockingLines`).
-  - Sin ningún dato (`visibleCriteria` sin estados con datos): «Aún no hay datos
-    de accesibilidad» y botón «Contar mi experiencia».
+  - El fondo es `softBgClass` del estado que dice el título.
+  - Sin sesión, perfil o consentimiento: manda `overall_state` del servidor (marcador
+    y su etiqueta) y las mismas líneas con los criterios `isBlocking` (`blockingLines`).
+  - Sin ningún dato (`visibleCriteria` sin estados con datos): «Aún no hay datos de accesibilidad», en gris; el botón «Contar mi
+    experiencia» va justo debajo de la tarjeta.
   - Mantiene la invitación al perfil de `fit-card.ts` con sus dos textos
     (`no_consent` / sin perfil), solo para quien tiene sesión real.
   - Al pie, siempre, «Ver toda la accesibilidad» con `aria-haspopup="dialog"`.
@@ -420,11 +446,10 @@ acción secundaria y los skeletons siguen la forma nueva.
   anterior» como deshacer. El aviso de fotos es solo «Evita que salgan caras o
   matrículas: las fotos son públicas.»; la frase de ubicación y metadatos se
   quitó solo aquí (sigue en `legal-docs.ts`) y el procesado de fotos no cambia.
-- **Lugares (`list.page.ts`):** buscador + `<select>` «Todos los tipos» (llama
-  a `store.setCategories()`); si la URL trae varias categorías se muestra
-  «Varios tipos» sin perderlas. `<app-criteria-filters>` sigue plegado debajo
-  del buscador. Con «Apto para mí» disponible, grupos `<details>` (los dos
-  primeros abiertos, vacíos ocultos) desde `store.groups`; sin perfil, una
+- **Lugares (`list.page.ts`):** un campo de búsqueda con `app-filters-button`
+  dentro y el mismo `app-filters-panel` del mapa (sin el estado general, que la
+  lista no filtra). Con «Apto para mí» disponible, grupos `<details>` (los dos
+  primeros abiertos, vacíos ocultos) desde `store.groups`, con la cabecera en `bg-state-*-bg` y las filas dentro; sin perfil, una
   sola lista con marcador y etiqueta de `overall_state`. Cada fila lleva
   `<app-place-pin>`, nombre, dirección y, en grupos con pegas, el motivo de
   `fit.reservations`/`fit.failed` con `short_label` y «… y N más» si hay más de
@@ -436,7 +461,7 @@ acción secundaria y los skeletons siguen la forma nueva.
   rejilla de tarjetas): marcador, nombre, dirección y estado a la derecha
   («Encaja contigo» o «Encaja con salvedades: …»). En móvil el estado sustituye
   a la dirección. Quitar de guardados sigue disponible con icono `bookmark` de
-  44 px al final de cada fila. Las listas son pestañas subrayadas con botones
+  44 px al final de cada fila. Las listas van en `app-chip-row`, como pestañas subrayadas con botones
   `aria-pressed` dentro de un `role="group"` (sin `role="tab"`), y «Nueva
   colección» pasa a «Nueva lista» en todos los textos. `overall_state` y
   `dimensions` llegan por `mapPlaceFromDto`/`mapSavedPlace` y se conservan al
@@ -454,8 +479,8 @@ acción secundaria y los skeletons siguen la forma nueva.
   imagen estática `public/mapa-ejemplo.webp` en el hero con atribución de
   OpenStreetMap y sin cifras ni opiniones inventadas. Perfil usa lista de
   casillas, Prioridades una tabla de radios, Ajustes secciones con filas
-  enlazadas y Acceso el panel de marca en `primary` con pestañas subrayadas
-  `aria-pressed`. Textos legales, consentimientos y lógica de formularios no
+  enlazadas y Acceso el panel de marca en `header`, con «Crear una cuenta» como
+  botón secundario. Prioridades usa desplegables en móvil. Textos legales, consentimientos y lógica de formularios no
   cambian.
 
 ## 12. Datos y fallback demo
@@ -474,6 +499,9 @@ acción secundaria y los skeletons siguen la forma nueva.
   «© Overture Maps Foundation (CDLA-Permissive 2.0)».
 - En modo demo el mapa se centra en Oviedo (`DEFAULT_MAP_CENTER`, zoom 14)
   aunque el GPS esté en otra ciudad.
+- Los filtros de servidor se aplican en memoria con `matchesDemoFilters()`, con
+  las mismas reglas: sin datos nunca cumple. «Más filtros» usa los criterios del
+  propio catálogo de ejemplo.
 - El modo demo nunca llama a endpoints de escritura reales: guardados, perfil
   y valoraciones se simulan o persisten en `localStorage`.
 

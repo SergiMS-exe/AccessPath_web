@@ -36,6 +36,7 @@ import {
   imports: [Icon, PlacePin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    class: 'flex min-h-0 flex-col',
     '(document:keydown.escape)': 'dismiss.emit()',
   },
   templateUrl: './place-sheet.html',
@@ -57,8 +58,10 @@ export class PlaceSheet {
       ? document.activeElement
       : null;
 
-  protected readonly categoryLabel = computed(
-    () => PLACE_CATEGORY_META[this.place().category].label,
+  protected readonly subtitle = computed(() =>
+    [PLACE_CATEGORY_META[this.place().category].label, this.place().address]
+      .filter(Boolean)
+      .join(', '),
   );
 
   protected readonly directionsUrl = computed(
@@ -110,11 +113,6 @@ export class PlaceSheet {
 
   protected stateDot(state: AccessibilityState): string {
     return ACCESSIBILITY_STATE_META[state].dotClass;
-  }
-
-  protected onHandleActivate(event: Event): void {
-    event.preventDefault();
-    this.dismiss.emit();
   }
 
   protected startDrag(event: PointerEvent): void {

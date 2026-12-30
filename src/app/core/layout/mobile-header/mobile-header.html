@@ -1,34 +1,35 @@
-<header
-  class="sticky top-0 z-30 flex min-h-14 items-center gap-1 bg-canvas/95 px-2 py-2 pt-safe backdrop-blur lg:hidden"
->
-  @if (back()) {
-    <button
-      type="button"
-      class="grid size-11 flex-none place-items-center rounded-full text-icon hover:bg-surface-variant"
-      aria-label="Volver"
-      (click)="goBack()"
-    >
-      <app-icon name="arrow_back" [size]="20" />
-    </button>
-  } @else {
-    <button
-      type="button"
-      class="grid size-11 flex-none place-items-center rounded-full text-icon hover:bg-surface-variant"
-      aria-label="Abrir menú"
-      (click)="drawer.show()"
-    >
-      <app-icon name="menu" [size]="20" />
-    </button>
-  }
-
-  <div class="min-w-0 flex-1">
-    @if (title()) {
-      <h1 class="truncate text-[20px] font-semibold leading-tight text-ink">{{ title() }}</h1>
-      @if (subtitle()) {
-        <p class="truncate text-[15px] text-ink-3">{{ subtitle() }}</p>
-      }
+<header class="contents lg:hidden">
+  <div
+    class="sticky top-0 z-30 flex items-center justify-between bg-header px-2 pb-1 pt-[max(0.5rem,env(safe-area-inset-top))] text-ink lg:hidden"
+  >
+    @if (back()) {
+      <button
+        type="button"
+        class="grid size-12 flex-none place-items-center rounded-[10px] hover:bg-surface/60"
+        [attr.aria-label]="backLabel()"
+        (click)="goBack()"
+      >
+        <app-icon name="arrow_back" [size]="24" />
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="grid size-12 flex-none place-items-center rounded-[10px] hover:bg-surface/60"
+        aria-label="Abrir el menú"
+        (click)="drawer.show()"
+      >
+        <app-icon name="menu" [size]="24" />
+      </button>
     }
+    <div class="flex items-center"><ng-content /></div>
   </div>
 
-  <ng-content />
+  @if (title()) {
+    <div class="bg-header px-4 pb-[22px] pt-1 text-ink lg:hidden">
+      <h1 class="m-0 text-balance text-[30px] font-semibold leading-[1.12] tracking-[-0.03em]">
+        {{ title() }}
+      </h1>
+      <ng-content select="[apSupporting]" />
+    </div>
+  }
 </header>

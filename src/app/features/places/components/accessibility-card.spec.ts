@@ -1,7 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import type { CriterionScore, DimensionScore } from '../domain/accessibility.models';
+import type {
+  AccessibilityState,
+  CriterionScore,
+  DimensionScore,
+} from '../domain/accessibility.models';
 import type { Fit } from '../domain/fit.models';
 import { AccessibilityCard } from './accessibility-card';
 
@@ -72,13 +76,14 @@ function setup(inputs: {
   fit?: Fit | null;
   dimensions?: readonly DimensionScore[];
   hasSession?: boolean;
+  overallState?: AccessibilityState;
 }) {
   TestBed.configureTestingModule({
     imports: [AccessibilityCard],
     providers: [provideRouter([])],
   });
   const fixture = TestBed.createComponent(AccessibilityCard);
-  fixture.componentRef.setInput('placeId', '9');
+  fixture.componentRef.setInput('overallState', inputs.overallState ?? 'yellow');
   fixture.componentRef.setInput('dimensions', inputs.dimensions ?? [DIMENSION]);
   fixture.componentRef.setInput('fit', inputs.fit ?? null);
   fixture.componentRef.setInput('hasSession', inputs.hasSession ?? false);
@@ -120,15 +125,16 @@ describe('AccessibilityCard', () => {
     expect(el.textContent).toContain('Con salvedades');
     expect(el.textContent).toContain('Desniveles, salvables');
     expect(el.querySelector('app-place-pin')).not.toBeNull();
+    expect(el.querySelector('section')?.classList).toContain('bg-state-yellow-bg');
     const trigger = el.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]');
     expect(trigger?.textContent).toContain('Ver toda la accesibilidad');
   });
 
-  it('sin sesión ni perfil usa «Accesibilidad» y los criterios imprescindibles', () => {
-    const fixture = setup({ hasSession: false, fit: null });
+  it('sin sesión ni perfil usa el estado general y los criterios imprescindibles', () => {
+    const fixture = setup({ hasSession: false, fit: null, overallState: 'red' });
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('h2')?.textContent).toContain('Accesibilidad');
-    expect(el.querySelector('app-place-pin')).toBeNull();
+    expect(el.querySelector('h2')?.textContent).toContain('No accesible');
+    expect(el.querySelector('section')?.classList).toContain('bg-state-red-bg');
     expect(el.textContent).toContain('Entrada');
     expect(el.textContent).toContain('Desniveles, salvables');
     expect(el.textContent).not.toContain('Ir a mi perfil de accesibilidad');
@@ -141,7 +147,7 @@ describe('AccessibilityCard', () => {
       fit: fit({ available: false, reason: 'no_consent' }),
     });
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Accesibilidad');
+    expect(text).toContain('Con salvedades');
     expect(text).toContain('activa tu perfil de necesidades (opcional)');
     expect(text).toContain('Ir a mi perfil de accesibilidad');
     expect(text).not.toContain('Encaja contigo');
@@ -156,7 +162,7 @@ describe('AccessibilityCard', () => {
     expect(text).toContain('Elige tus necesidades en tu perfil');
   });
 
-  it('sin ningún dato avisa y ofrece contar la experiencia', () => {
+  it('sin ningún dato lo dice, con el fondo gris', () => {
     const empty: DimensionScore = {
       ...DIMENSION,
       state: 'no_data',
@@ -172,8 +178,7 @@ describe('AccessibilityCard', () => {
     const fixture = setup({ dimensions: [empty] });
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Aún no hay datos de accesibilidad');
-    const link = el.querySelector<HTMLAnchorElement>('a[href*="/experiencia"]');
-    expect(link?.textContent).toContain('Contar mi experiencia');
+    expect(el.querySelector('section')?.classList).toContain('bg-state-grey-bg');
     expect(el.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')).not.toBeNull();
   });
 

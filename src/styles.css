@@ -17,19 +17,24 @@
    - Neutros cálidos (papel claro / noche neutra) para superficies y texto.
    - Un solo acento: morado #6200ee (oscuro #bb86fc) para acción, selección y firma.
    - Los marcadores del mapa tienen su propia paleta (verde/amarillo/rojo/gris),
-     igual en claro y oscuro, y el tinte #efe5fd marca el menú activo.
+     igual en claro y oscuro.
+   - Las superficies grandes nunca van en morado sólido: `header` (cabeceras y
+     menú) y `tint` (resaltes) son lilas suaves con el texto en tinta.
+   - `state-*-bg` son los fondos suaves de la tarjeta de la ficha y de las
+     cabeceras de grupo; siempre llevan el estado escrito.
    - El semáforo por dimensión (verde/ámbar/rojo/gris) se reserva para el estado real.
    - Contrastes WCAG AA comprobados en claro y oscuro. */
 :root {
-  --ap-background: #fafafa;
+  --ap-background: #fbf9fe;
   --ap-surface: #ffffff;
-  --ap-surface-variant: #f5f5f5;
+  --ap-surface-variant: #f3eefb;
+  --ap-header: #efe8fb;
   --ap-line: #e4e4e4;
   --ap-line-strong: #757575;
 
   --ap-ink: #1f1f1f;
   --ap-ink-2: #5c5c5c;
-  --ap-ink-3: #6e6e6e;
+  --ap-ink-3: #666666;
 
   --ap-primary: #6200ee;
   --ap-primary-variant: #3700b3;
@@ -56,7 +61,12 @@
   --ap-marker-yellow: #fbbc04;
   --ap-marker-red: #ea4335;
   --ap-marker-grey: #757575;
-  --ap-tint: #efe5fd;
+  --ap-tint: #e6dcf8;
+
+  --ap-state-green-bg: #e0f4e5;
+  --ap-state-yellow-bg: #fff0c7;
+  --ap-state-red-bg: #fde3df;
+  --ap-state-grey-bg: #e9e6ee;
 
   --ap-scrim: rgb(11 13 20 / 45%);
   --ap-shadow-1: 0 1px 2px rgb(17 24 39 / 5%);
@@ -67,13 +77,14 @@
 .dark {
   --ap-background: #121212;
   --ap-surface: #1e1e1e;
-  --ap-surface-variant: #2d2d2d;
+  --ap-surface-variant: #2b2636;
+  --ap-header: #231c30;
   --ap-line: #3d3d3d;
   --ap-line-strong: #8a8a8a;
 
   --ap-ink: #e1e1e1;
   --ap-ink-2: #b0b0b0;
-  --ap-ink-3: #a0a0a0;
+  --ap-ink-3: #a8a8a8;
 
   --ap-primary: #bb86fc;
   --ap-primary-variant: #cfa8ff;
@@ -97,6 +108,11 @@
   --ap-access-grey-bg: #424242;
   --ap-tint: #35274d;
 
+  --ap-state-green-bg: #1c3522;
+  --ap-state-yellow-bg: #3a3110;
+  --ap-state-red-bg: #44211f;
+  --ap-state-grey-bg: #33303a;
+
   --ap-scrim: rgb(0 0 0 / 60%);
   --ap-shadow-1: 0 1px 0 rgb(255 255 255 / 4%);
   --ap-shadow-2: 0 8px 24px rgb(0 0 0 / 35%);
@@ -107,6 +123,7 @@
   --color-canvas: var(--ap-background);
   --color-surface: var(--ap-surface);
   --color-surface-variant: var(--ap-surface-variant);
+  --color-header: var(--ap-header);
   --color-line: var(--ap-line);
   --color-line-strong: var(--ap-line-strong);
 
@@ -140,6 +157,11 @@
   --color-marker-red: var(--ap-marker-red);
   --color-marker-grey: var(--ap-marker-grey);
   --color-tint: var(--ap-tint);
+
+  --color-state-green-bg: var(--ap-state-green-bg);
+  --color-state-yellow-bg: var(--ap-state-yellow-bg);
+  --color-state-red-bg: var(--ap-state-red-bg);
+  --color-state-grey-bg: var(--ap-state-grey-bg);
 
   --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -272,13 +294,27 @@ button:disabled {
 .leaflet-control-attribution {
   background: color-mix(in srgb, var(--ap-surface) 82%, transparent) !important;
   color: var(--ap-ink-3) !important;
-  font-size: 10px !important;
+  font-size: 12px !important;
   border-radius: 6px 0 0 0;
   padding: 2px 6px !important;
 }
 
 .leaflet-control-attribution a {
   color: var(--ap-ink-2) !important;
+}
+
+/* En móvil la barra inferior y la ficha ocupan el borde de abajo: la atribución
+   sube a la esquina superior para que nada la tape. */
+@media (max-width: 1023.98px) {
+  .leaflet-bottom.leaflet-right {
+    top: env(safe-area-inset-top);
+    bottom: auto;
+  }
+
+  .leaflet-bottom.leaflet-right .leaflet-control-attribution {
+    margin: 0;
+    border-radius: 0 0 0 6px;
+  }
 }
 
 .ap-map-marker {
@@ -293,6 +329,11 @@ button:disabled {
 
 .ap-map-marker:hover svg {
   transform: scale(1.08);
+  transform-origin: bottom center;
+}
+
+.ap-map-marker.is-selected svg {
+  transform: scale(1.45);
   transform-origin: bottom center;
 }
 

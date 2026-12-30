@@ -15,6 +15,7 @@ import { ToastService } from '../../../../core/ui/toast.service';
 import { MobileHeader } from '../../../../core/layout/mobile-header/mobile-header';
 import { Button } from '../../../../shared/ui/button/button';
 import { Icon } from '../../../../shared/ui/icon/icon';
+import { ChipRow } from '../../../../shared/ui/chip-row/chip-row';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { Modal } from '../../../../shared/ui/modal/modal';
 import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
@@ -40,6 +41,7 @@ import {
     RouterLink,
     MobileHeader,
     Button,
+    ChipRow,
     Icon,
     EmptyState,
     Modal,
@@ -52,11 +54,11 @@ import {
     <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
       {{ loadingStatus() }}
     </p>
-    <app-mobile-header title="">
+    <app-mobile-header title="Sitios guardados">
       @if (canCreate()) {
         <button
           type="button"
-          class="grid size-11 place-items-center rounded-xl text-icon hover:bg-surface-variant"
+          class="grid size-12 place-items-center rounded-[10px] text-ink hover:bg-surface/60"
           aria-label="Nueva lista"
           (click)="showCreate.set(true)"
         >
@@ -66,22 +68,20 @@ import {
     </app-mobile-header>
 
     <div
-      class="mx-auto w-full max-w-[860px] px-4 pb-12 lg:px-8 lg:py-12"
+      class="mx-auto w-full max-w-[924px] px-4 pb-10 pt-[22px] lg:px-8 lg:py-12"
       [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
     >
       <!-- Cabecera -->
-      <header class="mb-6">
+      <header class="mb-6 hidden lg:block">
         <h1
-          class="m-0 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:text-[38px]"
+          class="m-0 hidden text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:block"
         >
           Sitios guardados
         </h1>
       </header>
 
       @if (store.offline() && store.count() > 0) {
-        <div
-          class="mb-4 flex items-start gap-2 rounded-xl bg-surface-variant px-4 py-2.5 text-[15px] leading-relaxed text-ink-2"
-        >
+        <div class="mb-4 flex items-start gap-2 text-[15px] leading-relaxed text-ink-2">
           <app-icon name="cloud_off" [size]="18" class="mt-0.5" />
           @if (auth.isDemo()) {
             Estás en modo demo: estos sitios se guardan solo en este navegador.
@@ -93,16 +93,12 @@ import {
       }
 
       @if (store.collections().length > 0) {
-        <div
-          class="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line"
-          role="group"
-          aria-label="Listas"
-        >
-          <div class="flex items-center gap-6 overflow-x-auto thin-scroll">
+        <div class="mb-5 flex items-center gap-6">
+          <app-chip-row label="Listas" edge="var(--ap-background)" class="-mx-4 min-w-0 flex-1">
             @for (collection of store.collections(); track collection.id) {
               <button
                 type="button"
-                class="-mb-px min-h-12 flex-none border-b-[3px] px-0 text-[17px] transition-colors"
+                class="mr-3.5 min-h-12 flex-none border-b-[3px] px-0 text-[17px] transition-colors"
                 [class]="
                   collection.id === store.activeCollectionId()
                     ? 'border-primary font-semibold text-ink'
@@ -114,11 +110,11 @@ import {
                 {{ collection.name }}
               </button>
             }
-          </div>
+          </app-chip-row>
           @if (canCreate()) {
             <button
               type="button"
-              class="ml-auto hidden min-h-12 items-center gap-1.5 text-[17px] font-medium text-primary underline underline-offset-4 lg:inline-flex"
+              class="hidden min-h-12 flex-none items-center gap-1.5 text-[17px] font-medium text-primary hover:underline lg:inline-flex"
               (click)="showCreate.set(true)"
             >
               <app-icon name="add" [size]="20" /> Nueva lista
@@ -129,7 +125,7 @@ import {
         <div class="mb-5 hidden justify-end lg:flex">
           <button
             type="button"
-            class="inline-flex min-h-12 items-center gap-1.5 text-[17px] font-medium text-primary underline underline-offset-4"
+            class="inline-flex min-h-12 items-center gap-1.5 text-[17px] font-medium text-primary hover:underline"
             (click)="showCreate.set(true)"
           >
             <app-icon name="add" [size]="20" /> Nueva lista
@@ -165,7 +161,7 @@ import {
           >
             <a
               routerLink="/mapa"
-              class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-on-primary shadow-e1"
+              class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-primary px-5 text-[17px] font-medium text-on-primary"
             >
               <app-icon name="map" [size]="18" /> Explorar el mapa
             </a>
@@ -173,7 +169,7 @@ import {
         </div>
       } @else {
         <ul
-          class="overflow-hidden rounded-[14px] bg-surface transition-opacity duration-150"
+          class="overflow-hidden rounded-[14px] border border-line bg-surface transition-opacity duration-150"
           [class.opacity-60]="store.loading()"
         >
           @for (place of store.places(); track place.id) {
@@ -188,7 +184,7 @@ import {
                     class="block truncate text-[17px] font-semibold leading-tight text-ink lg:text-[18px]"
                     >{{ place.name }}</span
                   >
-                  <span class="mt-0.5 block truncate text-[15px] leading-snug text-ink-2 lg:hidden">
+                  <span class="mt-0.5 block text-[15px] leading-snug text-ink-2 lg:hidden">
                     {{ rowText(place) }}
                   </span>
                   <span
@@ -205,7 +201,7 @@ import {
               </a>
               <button
                 type="button"
-                class="mr-2 grid size-11 flex-none place-items-center rounded-full text-primary hover:bg-surface-variant"
+                class="mr-2 grid size-11 flex-none place-items-center rounded-[10px] text-ink-2 hover:bg-surface-variant"
                 [attr.aria-label]="'Quitar ' + place.name + ' de guardados'"
                 (click)="remove(place)"
               >
@@ -230,7 +226,7 @@ import {
         (valueChange)="newCollectionName.set($event)"
         (submit)="createCollection()"
       />
-      <p class="mt-2 text-[15px] leading-relaxed text-ink-3">
+      <p class="mt-2 text-[15px] leading-relaxed text-ink-2">
         Las listas se guardan en tu cuenta. En modo demo solo se conserva la lista local.
       </p>
       <div class="mt-4">
@@ -270,11 +266,6 @@ export class SavedPage {
     }
     const count = this.store.count();
     return count === 1 ? '1 sitio guardado' : `${count} sitios guardados`;
-  });
-
-  protected readonly countLabel = computed(() => {
-    const count = this.store.count();
-    return `${count} ${count === 1 ? 'sitio' : 'sitios'}`;
   });
 
   constructor() {

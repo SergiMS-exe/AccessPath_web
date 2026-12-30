@@ -51,6 +51,8 @@ export class MapCanvas {
   readonly zoom = input(15);
   readonly places = input<readonly Place[]>([]);
   readonly fits = input<ReadonlyMap<string, Fit> | null>(null);
+  /** Sitio elegido: su marcador se dibuja más grande y por encima. */
+  readonly selectedId = input<string | null>(null);
   readonly dark = input(false);
 
   readonly placeClick = output<Place>();
@@ -62,10 +64,13 @@ export class MapCanvas {
   private map: L.Map | null = null;
   private layer: L.LayerGroup | null = null;
   private tileLayer: L.TileLayer | null = null;
+  private readonly markers = new Map<string, L.Marker>();
   private markersSignature = '';
+  private resizeObserver: ResizeObserver | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
+      this.resizeObserver?.disconnect();
       this.map?.remove();
       this.map = null;
     });
@@ -75,8 +80,10 @@ export class MapCanvas {
     effect(() => {
       const places = this.places();
       const fits = this.fits();
+      const selectedId = this.selectedId();
       if (this.initialized()) {
         this.renderMarkers(places, fits);
+        this.highlight(selectedId);
       }
     });
 
@@ -111,7 +118,9 @@ export class MapCanvas {
       worldCopyJump: true,
     }).setView([center.latitude, center.longitude], this.zoom());
 
+    this.map.attributionControl.setPrefix(false);
     this.setTiles();
+    this.watchSize(element);
 
     this.layer = L.layerGroup().addTo(this.map);
     // Leaflet solo dispara `click` en un toque/clic sin arrastre ni zoom, que es
@@ -126,8 +135,27 @@ export class MapCanvas {
     this.map.whenReady(() => {
       this.initialized.set(true);
       this.renderMarkers(this.places(), this.fits());
+      this.highlight(this.selectedId());
       this.emitBounds();
     });
+  }
+
+  /** Leaflet no se entera de que su contenedor cambia: sin esto quedan zonas grises. */
+  private watchSize(element: HTMLElement): void {
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
+    this.resizeObserver.observe(element);
+  }
+
+  /** Solo cambia una clase: el marcador conserva el foco del teclado. */
+  private highlight(selectedId: string | null): void {
+    for (const [id, marker] of this.markers) {
+      const selected = id === selectedId;
+      marker.getElement()?.classList.toggle('is-selected', selected);
+      marker.setZIndexOffset(selected ? 1000 : 0);
+    }
   }
 
   /** Teselas de OpenStreetMap. En modo oscuro se invierten por CSS. */
@@ -138,7 +166,8 @@ export class MapCanvas {
     this.tileLayer?.remove();
     this.tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>',
     }).addTo(this.map);
     this.tileLayer.bringToBack();
   }
@@ -158,6 +187,7 @@ export class MapCanvas {
     }
     this.markersSignature = signature;
     this.layer.clearLayers();
+    this.markers.clear();
     for (const place of places) {
       const fitKey = fitResultFor(fits, place.id);
       const state: AccessibilityState = fitKey ? FIT_RESULT_META[fitKey].state : place.overallState;
@@ -181,6 +211,7 @@ export class MapCanvas {
       });
       marker.on('click', () => this.placeClick.emit(place));
       marker.addTo(this.layer);
+      this.markers.set(place.id, marker);
       const element = marker.getElement();
       if (element) {
         element.setAttribute('aria-label', `${place.name} · ${label}`);

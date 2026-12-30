@@ -12,35 +12,22 @@ import { AuthStore } from '../../../../core/auth/auth.store';
 import { MobileHeader } from '../../../../core/layout/mobile-header/mobile-header';
 import { SavedStore } from '../../../saved';
 import { ReviewsStore } from '../../../reviews';
-import { ProfileStore } from '../../../profile';
-import { Icon } from '../../../../shared/ui/icon/icon';
+import { ProfileStore, needPhrases } from '../../../profile';
 import { dayMonth } from '../../../../shared/domain/format';
 import {
   ACCESSIBILITY_STATE_META,
   FIT_RESULT_META,
   FitStore,
-  FUNCTIONAL_NEEDS,
   PlacePin,
   fitLabelText,
-  joinNames,
   type AccessibilityState,
   type Place,
 } from '../../../places';
 
-const NEED_PHRASES: Readonly<Record<string, string>> = {
-  silla: 'silla de ruedas',
-  movilidad_reducida: 'movilidad reducida',
-  baja_vision: 'baja visión',
-  ceguera: 'ceguera',
-  auditiva: 'discapacidad auditiva',
-  cognitiva: 'necesidades cognitivas',
-  sensorial: 'sensibilidad sensorial',
-};
-
 /** Inicio: qué buscamos para ti, sitios guardados y lo último que has contado. */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, MobileHeader, Icon, PlacePin],
+  imports: [RouterLink, MobileHeader, PlacePin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.page.html',
 })
@@ -55,16 +42,16 @@ export class HomePage {
   protected readonly recentReviews = computed(() => this.reviews.items().slice(0, 3));
   protected readonly dayMonth = dayMonth;
 
+  protected readonly greeting = computed(() => {
+    const name = this.auth.displayName().trim().split(/\s+/)[0];
+    return name ? `Hola, ${name}` : 'Hola';
+  });
+
   protected readonly needSummary = computed(() => {
-    const selected = this.profile.selectedNeeds();
-    if (selected.size === 0) {
-      return 'Elige tus necesidades para buscar sitios pensados para ti';
-    }
-    const phrases = [...selected].map((key) => {
-      const need = FUNCTIONAL_NEEDS.find((item) => item.key === key);
-      return NEED_PHRASES[key] ?? need?.label.toLocaleLowerCase('es') ?? key.replaceAll('_', ' ');
-    });
-    return `Buscamos sitios para ${joinNames(phrases)}`;
+    const phrases = needPhrases(this.profile.selectedNeeds());
+    return phrases
+      ? `Buscamos sitios para ${phrases}`
+      : 'Elige tus necesidades para buscar sitios pensados para ti';
   });
 
   constructor() {

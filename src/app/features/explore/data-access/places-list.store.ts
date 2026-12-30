@@ -5,6 +5,8 @@ import { apiErrorMessage } from '../../../core/http/api-error';
 import {
   DEMO_PLACES,
   FitStore,
+  countActiveFilters,
+  matchesDemoFilters,
   NO_SERVER_FILTERS,
   PlacesHttp,
   fitResultReason,
@@ -126,12 +128,13 @@ export class PlacesListStore {
     }).filter((group) => group.count > 0);
   });
 
-  readonly activeFilterCount = computed(
-    () =>
-      this._criteria().size +
-      (this._categories().size > 0 ? 1 : 0) +
-      (this._confirmedOnly() && this._criteria().size > 0 ? 1 : 0) +
-      (this.fit.filterActive() ? 1 : 0),
+  readonly activeFilterCount = computed(() =>
+    countActiveFilters({
+      categories: this._categories(),
+      criteria: this._criteria(),
+      confirmedOnly: this._confirmedOnly(),
+      onlyFit: this.fit.filterActive(),
+    }),
   );
 
   readonly hasMore = computed(
@@ -188,19 +191,20 @@ export class PlacesListStore {
     void this.load();
   }
 
-  setCategories(categories: ReadonlySet<Place['category']>): void {
-    this._categories.set(new Set(categories));
-    void this.load();
-  }
-
+  /** Quita los filtros y conserva el texto buscado. */
   clearFilters(): void {
     this.fit.clearFilter();
-    this._query.set('');
     this._criteria.set(new Set());
     this._includePartial.set(false);
     this._confirmedOnly.set(false);
     this._categories.set(new Set());
     void this.load();
+  }
+
+  /** Empezar de cero: filtros y texto. Lo usa el estado vacío de la lista. */
+  clearAll(): void {
+    this._query.set('');
+    this.clearFilters();
   }
 
   async load(): Promise<void> {
@@ -211,7 +215,7 @@ export class PlacesListStore {
 
     if (this.auth.isDemo()) {
       const query = this._query().trim().toLowerCase();
-      const categories = this._categories();
+      const filters = this.serverFilters();
       const filtered = DEMO_PLACES.filter((place) => {
         if (
           query &&
@@ -220,7 +224,7 @@ export class PlacesListStore {
         ) {
           return false;
         }
-        return categories.size === 0 || categories.has(place.category);
+        return matchesDemoFilters(place, filters);
       });
       this._places.set(filtered);
       this._total.set(filtered.length);

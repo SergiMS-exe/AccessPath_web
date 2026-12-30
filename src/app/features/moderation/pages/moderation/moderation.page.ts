@@ -53,7 +53,7 @@ const ACTIONS: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-mobile-header title="Moderación" />
-    <div class="mx-auto w-full max-w-4xl px-4 pb-12 lg:px-6 lg:py-8">
+    <div class="mx-auto w-full max-w-4xl px-4 pb-10 pt-[22px] lg:px-6 lg:py-8">
       <h1 class="mb-4 hidden text-[28px] font-semibold tracking-tight text-ink lg:block">
         Moderación
       </h1>

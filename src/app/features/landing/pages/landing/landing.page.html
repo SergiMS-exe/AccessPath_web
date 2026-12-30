@@ -15,7 +15,7 @@
       </a>
 
       <nav
-        class="hidden flex-wrap items-center gap-x-7 gap-y-1 text-[17px] md:flex"
+        class="order-last flex w-full flex-wrap items-center gap-x-[18px] text-[16px] md:order-none md:ml-auto md:w-auto md:gap-x-7 md:text-[17px]"
         aria-label="Principal"
       >
         <a
@@ -43,7 +43,7 @@
         }
       </nav>
 
-      <div class="ml-auto flex items-center gap-2 sm:gap-3">
+      <div class="flex items-center gap-2 sm:gap-3">
         <button
           type="button"
           class="grid size-11 place-items-center rounded-[10px] text-ink-2 transition-colors hover:bg-surface-variant hover:text-ink"
@@ -70,9 +70,6 @@
         <div
           class="flex min-w-0 flex-col items-start justify-center gap-6 px-4 py-14 sm:px-6 lg:px-10 lg:py-20"
         >
-          <p class="m-0 text-[15px] font-medium text-primary">
-            Accesibilidad contada por la comunidad
-          </p>
           <h1
             class="m-0 max-w-[12ch] text-balance text-[42px] font-semibold leading-[1.03] tracking-[-0.03em] text-ink sm:text-[56px] lg:text-[64px]"
           >
@@ -98,7 +95,7 @@
                 class="inline-flex min-h-[54px] items-center justify-center rounded-[10px] border border-line-strong bg-surface px-5 text-[17px] font-medium text-ink transition-colors hover:bg-surface-variant"
                 (click)="enterDemo()"
               >
-                <app-icon name="play_arrow" [size]="18" /> Probar demo sin cuenta
+                Probar demo sin cuenta
               </button>
             }
             <span class="text-[17px] text-ink-2">No hace falta cuenta</span>
@@ -129,19 +126,38 @@
               stroke-width="15"
               stroke-linecap="round"
             />
+            <!-- Mismo dibujo que app-place-pin, dentro del SVG para que siga al mapa -->
+            @for (pin of heroPins; track pin.x) {
+              <g
+                [attr.transform]="
+                  'translate(' +
+                  pin.x +
+                  ' ' +
+                  pin.y +
+                  ') scale(' +
+                  pin.scale +
+                  ') translate(-13.5 -39)'
+                "
+              >
+                <path
+                  d="M13.5 1C6.6 1 1 6.6 1 13.5C1 22.9 13.5 39.2 13.5 39.2S26 22.9 26 13.5C26 6.6 20.4 1 13.5 1Z"
+                  [attr.fill]="pin.color"
+                  stroke="#ffffff"
+                  stroke-width="1.5"
+                />
+                <circle cx="13.5" cy="13.2" r="8.6" fill="#ffffff" />
+                <circle cx="13.5" cy="8.1" r="1.55" fill="#1f1f1f" />
+                <path
+                  d="M8.8 11.2L13.5 12L18.2 11.2M13.5 12V14.6L11.6 18.8M13.5 14.6L15.4 18.8"
+                  fill="none"
+                  stroke="#1f1f1f"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </g>
+            }
           </svg>
-          <span class="absolute left-[20%] top-[22%]">
-            <app-place-pin state="yellow" [width]="42" />
-          </span>
-          <span class="absolute left-[40%] top-[43%]">
-            <app-place-pin state="yellow" [width]="52" />
-          </span>
-          <span class="absolute left-[55%] top-[50%]">
-            <app-place-pin state="green" [width]="42" />
-          </span>
-          <span class="absolute left-[52%] top-[68%]">
-            <app-place-pin state="red" [width]="34" />
-          </span>
           <div
             class="absolute bottom-8 left-4 w-[min(370px,calc(100%-2rem))] rounded-xl bg-surface p-4 shadow-e2 sm:left-6"
           >
@@ -426,11 +442,7 @@
             </button>
           </div>
 
-          <div
-            class="mt-4 rounded-xl border border-line bg-surface p-5"
-            role="region"
-            aria-label="Ejemplo de aportación"
-          >
+          <div class="mt-6" role="region" aria-label="Ejemplo de aportación">
             @switch (demoTab()) {
               @case ('aspectos') {
                 <fieldset class="m-0 p-0">
@@ -509,14 +521,11 @@
     </section>
 
     <!-- Accesibilidad de la propia web -->
-    <section
-      class="overflow-hidden bg-primary text-on-primary"
-      aria-labelledby="accesibilidad-title"
-    >
+    <section class="overflow-hidden bg-header text-ink" aria-labelledby="accesibilidad-title">
       <div
         class="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-16 gap-y-10 px-4 py-20 sm:px-6 lg:px-10 lg:py-24"
       >
-        <app-logo [markSize]="190" [wordmark]="false" [onInk]="true" />
+        <app-logo [markSize]="190" [wordmark]="false" [symbol]="true" />
         <div class="min-w-0 flex-[1_1_420px]">
           <h2
             id="accesibilidad-title"
@@ -524,13 +533,13 @@
           >
             Esta web también tiene que serlo
           </h2>
-          <p class="mt-4 max-w-[34em] text-[20px] leading-relaxed">
+          <p class="mt-4 max-w-[34em] text-[20px] leading-relaxed text-ink-2">
             AccessPath se maneja entera con el teclado. Los colores van siempre con texto, los
             botones son grandes y hay modo oscuro.
           </p>
           <a
             routerLink="/legal/accesibilidad"
-            class="mt-5 inline-flex min-h-11 items-center underline underline-offset-4"
+            class="mt-5 inline-flex min-h-11 items-center text-[17px] text-primary underline underline-offset-4"
             >Declaración de accesibilidad</a
           >
         </div>

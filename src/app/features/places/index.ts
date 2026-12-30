@@ -14,7 +14,6 @@ export * from './domain/accessibility-summary';
 
 export { AccessibilityCard } from './components/accessibility-card';
 export { AccessibilityChip } from './components/accessibility-chip';
-export { CategoryChip, AccessibilityLegend } from './components/category-chip';
 export { FitBadge } from './components/fit-badge';
 export { PlacePin, placePinSvg } from './components/place-pin';
 export { PhotoPlaceholder } from './components/photo-placeholder';
@@ -24,6 +23,7 @@ export { SubmissionCard } from './components/submission-card';
 export { AccessibilityDetailModal } from './components/accessibility-detail-modal';
 
 export { PlacesHttp, type CatalogSuggestion } from './data-access/places.http';
+export { matchesDemoFilters } from './data-access/demo-filters';
 export { FitHttp } from './data-access/fit.http';
 export { FitStore } from './data-access/fit.store';
 export { SavedHttp, type Collection } from './data-access/saved.http';
@@ -32,6 +32,7 @@ export { PlaceDetailStore } from './data-access/place-detail.store';
 export { ContributeStore } from './data-access/contribute.store';
 export {
   DEMO_PLACES,
+  demoCriteriaCatalog,
   demoPlacesInBounds,
   demoPlaceDetail,
   demoDetailById,

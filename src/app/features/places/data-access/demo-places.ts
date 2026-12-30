@@ -55,7 +55,7 @@ const DEMO_CRITERION_TEXT: Record<
     shortLabel: 'Braille o audio',
     answers: { green: 'Sí', yellow: 'Solo parte', red: 'No', no_data: '' },
   },
-  'demo-2-2': {
+  'auditiva.bucle': {
     shortLabel: 'Bucle magnético',
     answers: { green: 'Hay', yellow: 'Solo en recepción', red: 'No hay', no_data: '' },
   },
@@ -188,6 +188,7 @@ function place(
         tags: ['ceguera', 'baja_vision'],
       },
       {
+        key: 'auditiva.bucle',
         prompt: '¿Hay bucle magnético o ayudas auditivas?',
         state: sensory === 'green' ? 'yellow' : sensory,
         yes: 2,
@@ -620,4 +621,14 @@ export function demoPlaceDetail(place: Place): PlaceDetail {
 export function demoDetailById(id: string | number): PlaceDetail | null {
   const place = findDemoPlace(id);
   return place ? demoPlaceDetail(place) : null;
+}
+
+/** Criterios del catálogo de ejemplo para «Más filtros», sin pedir nada al servidor. */
+export function demoCriteriaCatalog(): readonly { token: string; label: string }[] {
+  const labels = new Map(
+    DEMO_PLACES.flatMap((item) => item.dimensions)
+      .flatMap((item) => item.criteria)
+      .map((item) => [item.key, item.shortLabel] as const),
+  );
+  return [...labels].map(([token, label]) => ({ token, label }));
 }

@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { MobileHeader } from '../../../../core/layout/mobile-header/mobile-header';
 import { ReviewsStore } from '../../../reviews';
 import { processPhoto } from '../../../../shared/domain/photo-processing';
 import { Button } from '../../../../shared/ui/button/button';
@@ -92,43 +93,37 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
  */
 @Component({
   selector: 'app-experience-page',
-  imports: [Button, Icon, Modal],
+  imports: [Button, Icon, MobileHeader, Modal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-[100dvh] bg-canvas lg:min-h-0">
+      <app-mobile-header
+        [title]="title()"
+        [back]="true"
+        backLabel="Salir sin publicar"
+        [backAction]="exit"
+      />
       <div
-        class="mx-auto flex w-full max-w-[680px] flex-col gap-7 px-4 pb-24 pt-safe lg:gap-8 lg:px-8 lg:py-12"
+        class="mx-auto flex w-full max-w-[744px] flex-col gap-7 px-4 pb-10 pt-[22px] lg:gap-8 lg:px-8 lg:py-12"
       >
-        <header>
-          <button
-            type="button"
-            class="inline-flex min-h-11 items-center gap-2 text-[17px] text-ink transition-colors hover:text-primary lg:hidden"
-            aria-label="Salir sin publicar"
-            (click)="leave()"
-          >
-            <app-icon name="arrow_back" [size]="24" />
-          </button>
+        <header class="hidden lg:block">
           <a
             href="#"
             (click)="leave(); $event.preventDefault()"
-            class="hidden min-h-11 items-center gap-2 text-[17px] text-primary underline underline-offset-4 lg:inline-flex"
+            class="inline-flex min-h-11 items-center gap-2 text-[17px] text-primary underline underline-offset-4"
           >
             <app-icon name="arrow_back" [size]="20" />
             Salir sin publicar
           </a>
           <h1
-            class="m-0 mt-2 text-balance text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:mt-0 lg:text-[38px]"
+            class="m-0 mt-2 text-balance text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink"
           >
-            {{ editing() ? 'Edita cómo es' : 'Cuenta cómo es' }} {{ placeName() }}
+            {{ title() }}
           </h1>
         </header>
 
         @if (store.demoMode()) {
-          <p
-            class="inline-flex self-start rounded-full bg-warning/15 px-3 py-1 text-[15px] font-semibold text-warning"
-          >
-            Modo demo · respuestas no enviadas
-          </p>
+          <p class="m-0 text-[15px] text-ink-2">Modo demo: las respuestas no se envían.</p>
         }
 
         @if (exp.error(); as err) {
@@ -293,9 +288,7 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
               }
             </div>
           } @else {
-            <p class="rounded-2xl bg-surface-variant px-4 py-3 text-[15px] text-ink-2">
-              No hay más preguntas pendientes en este sitio.
-            </p>
+            <p class="m-0 text-[17px] text-ink-2">No hay más preguntas pendientes en este sitio.</p>
           }
         </section>
 
@@ -323,9 +316,11 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
             (input)="exp.setComment($any($event.target).value)"
           ></textarea>
           <div class="mt-1 flex items-center justify-between gap-3">
-            <span class="text-[15px] text-ink-3"
-              >{{ exp.commentText().length }}/{{ maxComment }}</span
-            >
+            @if (exp.commentText()) {
+              <span class="text-[15px] text-ink-2"
+                >{{ exp.commentText().length }} de {{ maxComment }}</span
+              >
+            }
             @if (exp.mine()?.comment && !exp.commentChanged()) {
               <button
                 type="button"
@@ -351,7 +346,10 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
           tabindex="-1"
         >
           <h2 id="exp-p-title" class="m-0 text-[20px] font-semibold text-ink">
-            Fotos ({{ exp.photoCount() }}/{{ maxPhotos }})
+            Fotos
+            @if (exp.photoCount() > 0) {
+              <span class="font-normal text-ink-2">{{ exp.photoCount() }} de {{ maxPhotos }}</span>
+            }
           </h2>
           <p class="mt-2.5 max-w-[36em] text-[17px] leading-relaxed text-ink-2" role="note">
             Evita que salgan caras o matrículas: las fotos son públicas.
@@ -359,7 +357,7 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
 
           <ul class="mt-3 flex flex-col gap-3">
             @for (photo of exp.keptPhotos(); track photo.id) {
-              <li class="rounded-2xl bg-surface p-3 shadow-e1">
+              <li class="rounded-[14px] border border-line bg-surface p-3">
                 <img
                   [src]="photo.thumbUrl || photo.url"
                   [alt]="altFor(photo.description, photo.suggestedSlot)"
@@ -405,7 +403,7 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
               </li>
             }
             @for (photo of exp.newPhotos(); track photo.clientId) {
-              <li class="rounded-2xl bg-surface p-3 shadow-e1">
+              <li class="rounded-[14px] border border-line bg-surface p-3">
                 <img
                   [src]="photo.previewUrl"
                   [alt]="altFor(photo.description, photo.label || null)"
@@ -477,62 +475,32 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
           </div>
         </section>
 
-        <!-- 4. Resumen -->
-        <section
-          id="exp-s"
-          class="scroll-mt-20 rounded-2xl bg-surface p-4 shadow-e1 outline-none"
-          aria-labelledby="exp-s-title"
-          tabindex="-1"
-        >
-          <h2 id="exp-s-title" class="text-[17px] font-semibold text-ink">Resumen</h2>
-          @if (savedAnswers().length > 0) {
-            <div class="mt-2">
-              <p class="text-[15px] font-semibold text-ink-2">Tus respuestas guardadas</p>
-              <ul class="mt-1.5 flex flex-col gap-1.5" aria-label="Resumen de respuestas">
-                @for (answer of savedAnswers(); track answer.contributionId) {
-                  <li
-                    class="flex items-start justify-between gap-3 rounded-xl bg-surface-variant px-3 py-2 text-[15px]"
-                  >
-                    <span class="min-w-0 flex-1 leading-snug text-ink-2">{{ answer.prompt }}</span>
+        <!-- 4. Respuestas ya guardadas (solo al editar) -->
+        @if (savedAnswers().length > 0) {
+          <section aria-labelledby="exp-s-title">
+            <h2 id="exp-s-title" class="m-0 text-[20px] font-semibold text-ink">
+              Tus respuestas guardadas
+            </h2>
+            <dl class="m-0 mt-1">
+              @for (answer of savedAnswers(); track answer.contributionId) {
+                <div
+                  class="flex items-baseline justify-between gap-4 border-t border-line py-2.5 text-[16px] first:border-t-0"
+                >
+                  <dt class="min-w-0 leading-snug text-ink-2">{{ answer.prompt }}</dt>
+                  <dd class="m-0 flex flex-none items-center gap-2 text-ink">
                     <span
-                      class="flex flex-none items-center gap-1.5 text-[15px] font-semibold"
-                      [class]="outcomeText(answer.outcome)"
-                    >
-                      <span
-                        class="size-2 rounded-full"
-                        [class]="outcomeDot(answer.outcome)"
-                        aria-hidden="true"
-                      ></span>
-                      {{ answer.label }}
-                      <span class="font-normal text-ink-3"
-                        >({{ answerOutcome(answer.outcome) }})</span
-                      >
-                    </span>
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-          <ul class="mt-2 list-disc pl-5 text-[15px] text-ink-2">
-            <li>{{ store.answeredCount() }} respuesta(s) guardada(s) en esta sesión</li>
-            <li>
-              Comentario:
-              {{
-                exp.commentChanged()
-                  ? exp.commentText()
-                    ? 'se publicará'
-                    : 'se borrará'
-                  : exp.mine()?.comment
-                    ? 'sin cambios'
-                    : 'ninguno'
-              }}
-            </li>
-            <li>
-              {{ exp.newPhotos().length }} foto(s) nueva(s), {{ exp.deletedIds().length }} por
-              borrar
-            </li>
-          </ul>
-        </section>
+                      class="size-3 flex-none rounded-full"
+                      [class]="outcomeDot(answer.outcome)"
+                      aria-hidden="true"
+                    ></span>
+                    {{ answer.label }}
+                    <span class="sr-only">({{ answerOutcome(answer.outcome) }})</span>
+                  </dd>
+                </div>
+              }
+            </dl>
+          </section>
+        }
 
         <div class="border-t border-line pt-6">
           <div class="flex flex-wrap items-center gap-3 lg:gap-6">
@@ -545,13 +513,21 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
             >
               Publicar
             </app-button>
-            <span class="text-[17px] text-ink-2">
-              Todo es opcional. Puedes publicar con lo que tengas.
-            </span>
+            <p class="m-0 min-w-0 flex-1 text-[17px] leading-snug text-ink-2">
+              {{
+                canPublish() || exp.publishing()
+                  ? 'Todo es opcional. Puedes publicar con lo que tengas.'
+                  : 'Todo es opcional. Para publicar, añade un comentario o una foto.'
+              }}
+            </p>
           </div>
-          @if (!canPublish() && !exp.publishing()) {
-            <p class="mt-2 text-[15px] text-ink-3">
-              Añade un comentario, una foto o cambios para poder publicar.
+          @if (exp.deletedIds().length > 0) {
+            <p class="m-0 mt-2 text-[16px] text-ink-2" role="status">
+              {{
+                exp.deletedIds().length === 1
+                  ? 'Se borrará 1 foto al publicar.'
+                  : 'Se borrarán ' + exp.deletedIds().length + ' fotos al publicar.'
+              }}
             </p>
           }
         </div>
@@ -586,9 +562,11 @@ export class ExperiencePage {
   protected readonly processing = signal(false);
   protected readonly photoError = signal<string | null>(null);
 
-  protected readonly placeName = computed(
-    () => this.detailStore.detail()?.name ?? 'Valorar accesibilidad',
-  );
+  protected readonly title = computed(() => {
+    const name = this.detailStore.detail()?.name ?? 'el sitio';
+    return `${this.editing() ? 'Edita' : 'Cuenta'} cómo es ${name}`;
+  });
+  protected readonly exit = (): void => this.leave();
   protected readonly answerOutcome = answerOutcomeLabel;
   protected readonly savedAnswers = computed(() => {
     const mine = this.exp.mine();
@@ -723,10 +701,6 @@ export class ExperiencePage {
       return true;
     }
     return index < this.currentQuestionNumber() - 1;
-  }
-
-  protected outcomeText(outcome: Parameters<typeof answerOutcomeLabel>[0]): string {
-    return ACCESSIBILITY_STATE_META[this.outcomeState(outcome)].textClass;
   }
 
   protected outcomeDot(outcome: Parameters<typeof answerOutcomeLabel>[0]): string {

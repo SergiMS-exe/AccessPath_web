@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -13,12 +14,11 @@ import { Icon } from '../../../../shared/ui/icon/icon';
 import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import {
-  AccessibilityLegend,
   ACCESSIBILITY_STATE_META,
+  ACCESSIBILITY_STATES,
   DEFAULT_MAP_CENTER,
   FIT_RESULT_META,
   FitStore,
-  PLACE_CATEGORY_META,
   PlacePin,
   filtersFromQueryParams,
   filtersToQueryParams,
@@ -29,27 +29,27 @@ import {
 } from '../../../places';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { DrawerService } from '../../../../core/layout/drawer.service';
+import { ViewportService } from '../../../../core/layout/viewport.service';
 import { ThemeService } from '../../../../core/config/theme.service';
 import { ExploreStore } from '../../data-access/explore.store';
-import { CriteriaFilters } from '../../components/criteria-filters';
+import { FiltersPanel } from '../../components/filters-panel';
 import { MapCanvas } from '../../components/map-canvas';
 import { MapControls } from '../../components/map-controls';
 import { PlaceSheet } from '../../components/place-sheet';
 import { SearchBar } from '../../components/search-bar';
 
 /**
- * Pantalla principal. En móvil es la réplica 1:1 de `LandingScreen.kt`: mapa
- * a pantalla completa, buscador, filtros, controles y bottom sheet. En
- * escritorio añade una lista lateral (no altera la experiencia móvil).
+ * Pantalla principal. En móvil, mapa a pantalla completa con el buscador arriba
+ * y, abajo, la barra «n sitios en esta zona · Ver lista» o la ficha del sitio
+ * elegido. En escritorio, columna fija con buscador y lista a la izquierda.
  */
 @Component({
   selector: 'app-explore-page',
   imports: [
     Icon,
     RouterLink,
-    AccessibilityLegend,
     PlacePin,
-    CriteriaFilters,
+    FiltersPanel,
     MapCanvas,
     MapControls,
     PlaceSheet,
@@ -68,16 +68,21 @@ export class ExplorePage {
   private readonly drawer = inject(DrawerService);
   private readonly router = inject(Router);
   private readonly searchBar = viewChild(SearchBar);
+  protected readonly mobile = inject(ViewportService).isMobile;
+  protected readonly filtersOpen = signal(false);
 
   protected readonly loadingSkeleton = delayedLoading(
     () => this.store.loading() && this.store.visiblePlaces().length === 0,
   );
-  protected readonly loadingStatus = computed(() => {
-    if (this.store.loading() || this.loadingSkeleton()) {
-      return 'Cargando lugares…';
-    }
+  protected readonly countText = computed(() => {
     const count = this.store.visiblePlaces().length;
-    return count === 1 ? '1 lugar disponible' : `${count} lugares disponibles`;
+    if (count === 0 && (this.store.loading() || this.loadingSkeleton())) {
+      return 'Cargando sitios…';
+    }
+    if (count === 0 && this.store.error()) {
+      return 'No se pudo cargar la zona';
+    }
+    return count === 1 ? '1 sitio en esta zona' : `${count} sitios en esta zona`;
   });
 
   private readonly route = inject(ActivatedRoute);
@@ -102,16 +107,27 @@ export class ExplorePage {
     // Los filtros normales viajan en la URL para compartir la búsqueda
     // (criterios, parciales, confirmados, categorías). Las necesidades del
     // perfil y «Apto para mí» NUNCA van en la URL.
-    const initial = filtersFromQueryParams((name) => this.route.snapshot.queryParamMap.get(name));
-    if (hasServerFilters(initial)) {
+    const param = (name: string) => this.route.snapshot.queryParamMap.get(name);
+    // Al volver de la lista mandan sus filtros aunque no quede ninguno puesto.
+    const fromList = this.router.getCurrentNavigation()?.extras.state?.['fromList'] === true;
+    const initial = filtersFromQueryParams(param);
+    if (fromList || hasServerFilters(initial)) {
       this.store.applyServerFilters(initial);
     }
-    const initialQuery = this.route.snapshot.queryParamMap.get('q')?.trim() ?? '';
-    if (initialQuery) {
+    const initialQuery = param('q')?.trim() ?? '';
+    if (fromList || initialQuery) {
       this.store.setQuery(initialQuery);
     }
+    const initialStates = (param('estados') ?? '').split(',');
+    const states = ACCESSIBILITY_STATES.filter((state) => initialStates.includes(state));
+    if (states.length > 0) {
+      this.store.setStates(new Set(states));
+    }
     effect(() => {
-      const params = filtersToQueryParams(this.store.serverFilters());
+      const params = {
+        ...filtersToQueryParams(this.store.serverFilters()),
+        estados: [...this.store.filter().states].sort().join(',') || null,
+      };
       untracked(() => {
         void this.router.navigate([], {
           relativeTo: this.route,
@@ -169,14 +185,6 @@ export class ExplorePage {
     }
   }
 
-  protected onCategories(categories: ReadonlySet<Place['category']>): void {
-    this.store.setCategories(categories);
-  }
-
-  protected onStates(states: ReadonlySet<Place['overallState']>): void {
-    this.store.setStates(states);
-  }
-
   protected pinState(place: Place): AccessibilityState {
     const fit = this.fit.resultFor(place.id);
     return fit?.available && fit.result ? FIT_RESULT_META[fit.result].state : place.overallState;
@@ -187,9 +195,5 @@ export class ExplorePage {
       fitLabelText(this.fit.resultFor(place.id)) ??
       ACCESSIBILITY_STATE_META[place.overallState].label
     );
-  }
-
-  protected categoryLabel(place: Place): string {
-    return PLACE_CATEGORY_META[place.category].label;
   }
 }

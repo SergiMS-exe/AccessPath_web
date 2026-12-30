@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { AuthStore } from '../../../core/auth/auth.store';
 import { ExploreStore } from './explore.store';
 import type { Place } from '../../places/domain/place.model';
 
@@ -24,6 +25,7 @@ describe('ExploreStore', () => {
   let store: ExploreStore;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -42,29 +44,50 @@ describe('ExploreStore', () => {
   });
 
   it('combina categoría y estado', () => {
-    store.setCategories(new Set(['cafe', 'museum']));
+    store.toggleCategory('cafe');
+    store.toggleCategory('museum');
     expect(store.visiblePlaces().map((item) => item.id)).toEqual(['1', '3']);
 
-    store.setStates(new Set(['green']));
+    store.toggleState('green');
     expect(store.visiblePlaces().map((item) => item.id)).toEqual(['1']);
   });
 
-  it('informa del número de filtros activos sin contar el texto', () => {
-    expect(store.activeFilterCount()).toBe(0);
+  it('cuenta cada filtro puesto, sin el texto ni «con salvedades»', () => {
     store.setQuery('algo');
+    store.setIncludePartial(true);
+    store.setConfirmedOnly(true);
     expect(store.activeFilterCount()).toBe(0);
-    store.setStates(new Set(['red']));
-    store.setCategories(new Set(['park']));
-    expect(store.activeFilterCount()).toBe(2);
+    store.toggleState('red');
+    store.toggleState('yellow');
+    store.toggleCategory('park');
+    expect(store.activeFilterCount()).toBe(3);
+    store.toggleCriterion('acceso.entrada');
+    expect(store.activeFilterCount()).toBe(5);
+  });
+
+  it('«Quitar filtros» conserva el texto buscado', () => {
+    store.setQuery('algo');
+    store.toggleState('red');
+    store.toggleCategory('park');
+    store.toggleCriterion('acceso.entrada');
     store.clearFilters();
     expect(store.filter()).toEqual({
-      query: '',
+      query: 'algo',
       categories: new Set(),
       states: new Set(),
       criteria: new Set(),
       includePartial: false,
       confirmedOnly: false,
     });
+  });
+
+  it('en modo demo los criterios reducen los sitios', () => {
+    TestBed.inject(AuthStore).enterDemo();
+    store.onCameraIdle({ minLat: 43, maxLat: 44, minLng: -7, maxLng: -5 });
+    const all = store.visiblePlaces().length;
+    store.toggleCriterion('acceso.entrada');
+    expect(store.visiblePlaces().length).toBeGreaterThan(0);
+    expect(store.visiblePlaces().length).toBeLessThan(all);
   });
 
   it('conserva el lugar seleccionado al navegar (detalle y vuelta)', () => {
@@ -147,7 +170,7 @@ describe('ExploreStore', () => {
       expect(store.places().map((p) => p.name)).not.toContain('Obsoleto');
     });
 
-    it('«Limpiar todo» quita criterios y parciales', () => {
+    it('«Quitar filtros» quita criterios y parciales', () => {
       store.toggleCriterion('aseos.existe');
       store.setIncludePartial(true);
       store.clearFilters();

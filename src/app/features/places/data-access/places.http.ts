@@ -96,20 +96,19 @@ export class PlacesHttp {
   }
 
   /** Catálogo de criterios para «Más filtros» (GET /dimensions). */
-  async criteriaCatalog(): Promise<readonly { token: string; label: string; group: string }[]> {
+  async criteriaCatalog(): Promise<readonly { token: string; label: string }[]> {
     try {
       const response = await firstValueFrom(
         this.http.get<
           ApiResponse<
             readonly {
-              name: string;
-              criteria?: readonly { key: string; prompt: string }[];
+              criteria?: readonly { key: string; prompt: string; short_label?: string }[];
             }[]
           >
         >(`${this.config.apiBaseUrl}/dimensions`),
       );
       return (response.data ?? []).flatMap((d) =>
-        (d.criteria ?? []).map((c) => ({ token: c.key, label: c.prompt, group: d.name })),
+        (d.criteria ?? []).map((c) => ({ token: c.key, label: c.short_label?.trim() || c.prompt })),
       );
     } catch (error) {
       throw apiErrorFrom(error, 'No se pudieron cargar más filtros.');
