@@ -98,7 +98,7 @@ src/app/
 │   ├── auth/                   # sesión, guards, refresh de token
 │   ├── config/                 # APP_CONFIG y tema
 │   ├── http/                   # interceptor Bearer + errores normalizados
-│   ├── layout/                 # shell, sidebar, topbar, drawer y cabecera móvil
+│   ├── layout/                 # shell, sidebar, drawer y cabecera móvil
 │   └── ui/                     # snackbar global
 ├── shared/
 │   ├── domain/                 # formateadores puros

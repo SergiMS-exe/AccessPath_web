@@ -14,35 +14,17 @@ import { AuthStore } from '../../../core/auth/auth.store';
 import { apiErrorMessage } from '../../../core/http/api-error';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
-import {
-  ACCESSIBILITY_STATE_META,
-  ACCESSIBILITY_STATES,
-  type AccessibilityState,
-} from '../../places/domain/accessibility.models';
-import {
-  PLACE_CATEGORIES,
-  PLACE_CATEGORY_META,
-  type Place,
-  type PlaceCategory,
-} from '../../places/domain/place.model';
+import { PLACE_CATEGORY_META, type Place } from '../../places/domain/place.model';
 import { PlacesHttp, type CatalogSuggestion } from '../../places/data-access/places.http';
-
-/** Chips de estado seleccionados: color fuerte + texto con contraste. */
-const SELECTED_STATE_CLASS: Record<AccessibilityState, string> = {
-  green: 'bg-access-green text-white dark:text-black border-transparent',
-  yellow: 'bg-access-yellow text-white dark:text-black border-transparent',
-  red: 'bg-access-red text-white dark:text-black border-transparent',
-  no_data: 'bg-access-grey text-white dark:text-black border-transparent',
-};
+import { FiltersButton } from './filters-button';
 
 /**
- * Barra de búsqueda 1:1 con `SearchBar` de la app móvil: menú, campo con label
- * flotante, borrar, filtros, autocompletado local, búsqueda en catálogo
- * externo y panel de filtros por categoría y semáforo.
+ * Buscador del mapa: autocompletado local, catálogo externo y, dentro, el botón
+ * «Filtros», que solo avisa a la página (el panel es `app-filters-panel`).
  */
 @Component({
   selector: 'app-search-bar',
-  imports: [Icon, Spinner, RouterLink],
+  imports: [FiltersButton, Icon, Spinner, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onEscape()',
@@ -56,22 +38,15 @@ export class SearchBar {
 
   readonly query = input('');
   readonly places = input<readonly Place[]>([]);
-  readonly selectedCategories = input<ReadonlySet<PlaceCategory>>(new Set());
-  readonly selectedStates = input<ReadonlySet<AccessibilityState>>(new Set());
   readonly activeCount = input(0);
 
   readonly queryChange = output<string>();
   readonly menuClick = output<void>();
-  readonly categoriesChange = output<ReadonlySet<PlaceCategory>>();
-  readonly statesChange = output<ReadonlySet<AccessibilityState>>();
-  readonly clearFilters = output<void>();
+  readonly filtersClick = output<void>();
   readonly activeChange = output<boolean>();
   readonly placeSelected = output<Place>();
   readonly placeAdded = output<Place>();
 
-  protected readonly categories = PLACE_CATEGORIES;
-  protected readonly states = ACCESSIBILITY_STATES;
-  protected readonly filtersOpen = signal(false);
   protected readonly active = signal(false);
   protected readonly catalogMode = signal(false);
   protected readonly suggestions = signal<readonly CatalogSuggestion[]>([]);
@@ -99,11 +74,6 @@ export class SearchBar {
           place.name.toLowerCase().includes(query) || place.address.toLowerCase().includes(query),
       )
       .slice(0, 5);
-  });
-
-  protected readonly statesSummary = computed(() => {
-    const count = this.selectedStates().size;
-    return count === 0 ? 'Cualquiera' : `${count} elegido${count === 1 ? '' : 's'}`;
   });
 
   constructor() {
@@ -160,10 +130,9 @@ export class SearchBar {
   }
 
   protected onEscape(): void {
-    this.filtersOpen.set(false);
-    this.catalogMode.set(false);
-    this.suggestions.set([]);
-    this.blur();
+    if (this.active() || this.catalogMode()) {
+      this.blur();
+    }
   }
 
   protected clearQuery(event: MouseEvent): void {
@@ -174,29 +143,8 @@ export class SearchBar {
     this.blur();
   }
 
-  protected toggleCategory(category: PlaceCategory): void {
-    const next = new Set(this.selectedCategories());
-    if (next.has(category)) {
-      next.delete(category);
-    } else {
-      next.add(category);
-    }
-    this.categoriesChange.emit(next);
-  }
-
-  protected toggleState(state: AccessibilityState): void {
-    const next = new Set(this.selectedStates());
-    if (next.has(state)) {
-      next.delete(state);
-    } else {
-      next.add(state);
-    }
-    this.statesChange.emit(next);
-  }
-
   protected selectPlace(place: Place): void {
     this.blur();
-    this.filtersOpen.set(false);
     this.placeSelected.emit(place);
   }
 
@@ -269,19 +217,7 @@ export class SearchBar {
     }
   }
 
-  protected categoryLabel(category: PlaceCategory): string {
-    return PLACE_CATEGORY_META[category].label;
-  }
-
   protected categoryIcon(place: Place): string {
     return PLACE_CATEGORY_META[place.category].icon;
-  }
-
-  protected stateLabel(state: AccessibilityState): string {
-    return ACCESSIBILITY_STATE_META[state].label;
-  }
-
-  protected stateClass(state: AccessibilityState): string {
-    return SELECTED_STATE_CLASS[state];
   }
 }

@@ -13,8 +13,8 @@ import { TextField } from '../../../../shared/ui/text-field/text-field';
   imports: [MobileHeader, Button, TextField, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-mobile-header title="Eliminar mi cuenta" />
-    <div class="mx-auto w-full max-w-xl px-4 pb-12 lg:px-6 lg:py-8">
+    <app-mobile-header title="Eliminar mi cuenta" [back]="true" />
+    <div class="mx-auto w-full max-w-xl px-4 pb-10 pt-[22px] lg:px-6 lg:py-8">
       <h1 class="mb-4 hidden text-[28px] font-semibold tracking-tight text-ink lg:block">
         Eliminar mi cuenta
       </h1>

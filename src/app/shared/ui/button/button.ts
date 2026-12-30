@@ -8,7 +8,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 /**
  * Botón Material. Réplica de `Button`, `OutlinedButton` y `TextButton` de
- * Material 3 usados en la app móvil: radios 12–16 px y altura mínima 48/56.
+ * Material 3 usados en la app móvil. Solo el principal va en morado sólido.
  */
 @Component({
   selector: 'app-button',
@@ -51,19 +51,19 @@ export class Button {
     const base =
       'inline-flex items-center justify-center gap-2 font-medium transition-[background-color,box-shadow,transform,color] duration-150 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-50 select-none';
     const sizes: Record<ButtonSize, string> = {
-      sm: 'min-h-9 px-3 text-[13px]',
-      md: 'min-h-12 px-4 text-[14px]',
-      lg: 'min-h-14 px-5 text-[15px]',
+      sm: 'min-h-11 px-3 text-[15px]',
+      md: 'min-h-[50px] px-[22px] text-[17px]',
+      lg: 'min-h-[54px] px-[22px] text-[17px]',
     };
     const variants: Record<ButtonVariant, string> = {
       filled: 'bg-primary text-on-primary hover:bg-primary-variant',
-      outlined: 'border border-line text-primary bg-transparent hover:bg-surface-variant',
+      outlined: 'border border-line-strong bg-surface text-ink hover:bg-surface-variant',
       text: 'text-primary bg-transparent hover:bg-surface-variant px-3',
-      surface: 'bg-surface text-ink border border-line hover:bg-surface-variant',
-      danger: 'bg-error text-white hover:bg-primary-variant',
+      surface: 'bg-surface text-ink border border-line-strong hover:bg-surface-variant',
+      danger: 'bg-error text-white hover:opacity-90 dark:text-black',
     };
     const radius: Record<'md' | 'lg' | 'full', string> = {
-      md: 'rounded-xl',
+      md: 'rounded-[10px]',
       lg: 'rounded-2xl',
       full: 'rounded-full',
     };

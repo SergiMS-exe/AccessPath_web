@@ -71,13 +71,16 @@ export function delayedLoading(
         return;
       }
       const remaining = minVisible - (Date.now() - shownAt);
-      hideTimer = setTimeout(() => {
-        hideTimer = undefined;
-        if (destroyed) {
-          return;
-        }
-        show.set(false);
-      }, Math.max(0, remaining));
+      hideTimer = setTimeout(
+        () => {
+          hideTimer = undefined;
+          if (destroyed) {
+            return;
+          }
+          show.set(false);
+        },
+        Math.max(0, remaining),
+      );
     });
   });
 

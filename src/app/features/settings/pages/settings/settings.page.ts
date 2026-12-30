@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { apiErrorMessage } from '../../../../core/http/api-error';
 import { ThemeService } from '../../../../core/config/theme.service';
-import { SavedStore } from '../../../saved';
+import { ProfileStore, needPhrases } from '../../../profile';
 import { MobileHeader } from '../../../../core/layout/mobile-header/mobile-header';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { Switch } from '../../../../shared/ui/switch/switch';
@@ -16,16 +16,16 @@ import { LegalNav } from '../../../../shared/ui/legal-nav/legal-nav';
   imports: [RouterLink, MobileHeader, Icon, Switch, LegalNav],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-mobile-header title="" />
+    <app-mobile-header title="Configuración" />
 
-    <div class="mx-auto w-full max-w-[760px] px-4 pb-12 pt-2 lg:px-8 lg:py-12">
+    <div class="mx-auto w-full max-w-[824px] px-4 pb-10 pt-[22px] lg:px-8 lg:py-12">
       <h1
-        class="m-0 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:text-[38px]"
+        class="m-0 hidden text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:block"
       >
         Configuración
       </h1>
 
-      <div class="mt-6 flex flex-col gap-8">
+      <div class="flex flex-col gap-8 lg:mt-7">
         <section aria-labelledby="account-h">
           <h2
             id="account-h"
@@ -33,7 +33,7 @@ import { LegalNav } from '../../../../shared/ui/legal-nav/legal-nav';
           >
             Cuenta
           </h2>
-          <div class="mt-3 overflow-hidden rounded-xl border border-line bg-surface">
+          <div class="mt-3 overflow-hidden rounded-[14px] border border-line bg-surface">
             @if (auth.isAuthenticated()) {
               <div class="flex min-h-16 items-center justify-between gap-4 px-4 py-3 lg:px-[22px]">
                 <span class="min-w-0 flex-1">
@@ -41,9 +41,7 @@ import { LegalNav } from '../../../../shared/ui/legal-nav/legal-nav';
                     auth.displayName()
                   }}</span>
                   <span class="block truncate text-[16px] text-ink-2">
-                    {{
-                      auth.isDemo() ? 'Sesión de demostración (sin servidor)' : auth.user()?.email
-                    }}
+                    {{ auth.isDemo() ? 'Modo demo' : auth.user()?.email }}
                   </span>
                 </span>
                 <button
@@ -89,17 +87,14 @@ import { LegalNav } from '../../../../shared/ui/legal-nav/legal-nav';
           >
             Accesibilidad
           </h2>
-          <div class="mt-3 overflow-hidden rounded-xl border border-line bg-surface">
+          <div class="mt-3 overflow-hidden rounded-[14px] border border-line bg-surface">
             <a
               routerLink="/perfil"
               class="flex min-h-16 items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-surface-variant lg:px-[22px]"
             >
               <span class="min-w-0 flex-1">
                 <span class="block text-[18px] font-medium text-ink">Perfil de accesibilidad</span>
-                <span class="block text-[16px] text-ink-2"
-                  >Elige qué necesidades te importan. Es opcional, editable y borrable cuando
-                  quieras.</span
-                >
+                <span class="block text-[16px] text-ink-2">{{ needs() }}</span>
               </span>
               <app-icon name="chevron_right" [size]="22" class="text-ink-3" />
             </a>
@@ -131,15 +126,15 @@ import { LegalNav } from '../../../../shared/ui/legal-nav/legal-nav';
           </div>
         </section>
 
-        <section aria-labelledby="data-h">
-          <h2
-            id="data-h"
-            class="m-0 text-[21px] font-semibold leading-tight text-ink lg:text-[24px]"
-          >
-            Tus datos
-          </h2>
-          <div class="mt-3 overflow-hidden rounded-xl border border-line bg-surface">
-            @if (auth.isAuthenticated() && !auth.isDemo()) {
+        @if (auth.isAuthenticated() && !auth.isDemo()) {
+          <section aria-labelledby="data-h">
+            <h2
+              id="data-h"
+              class="m-0 text-[21px] font-semibold leading-tight text-ink lg:text-[24px]"
+            >
+              Tus datos
+            </h2>
+            <div class="mt-3 overflow-hidden rounded-[14px] border border-line bg-surface">
               <button
                 type="button"
                 class="flex min-h-16 w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-surface-variant lg:px-[22px]"
@@ -165,24 +160,12 @@ import { LegalNav } from '../../../../shared/ui/legal-nav/legal-nav';
                 </span>
                 <app-icon name="chevron_right" [size]="22" class="text-ink-3" />
               </a>
-            }
-            @if (exportError()) {
-              <p class="px-4 py-2 text-[15px] text-error" role="alert">{{ exportError() }}</p>
-            }
-            <a
-              routerLink="/guardados"
-              class="flex min-h-16 items-center justify-between gap-4 border-t border-line px-4 py-3 transition-colors hover:bg-surface-variant lg:px-[22px]"
-            >
-              <span class="min-w-0 flex-1">
-                <span class="block text-[18px] font-medium text-ink">Sitios guardados</span>
-                <span class="block text-[16px] text-ink-2"
-                  >{{ saved.count() }} sitios en este dispositivo o cuenta.</span
-                >
-              </span>
-              <app-icon name="chevron_right" [size]="22" class="text-ink-3" />
-            </a>
-          </div>
-        </section>
+              @if (exportError()) {
+                <p class="px-4 py-2 text-[15px] text-error" role="alert">{{ exportError() }}</p>
+              }
+            </div>
+          </section>
+        }
 
         @if (auth.user()?.aliasNeedsReview) {
           <section class="rounded-xl border border-line bg-surface p-4" aria-labelledby="alias-h">
@@ -218,22 +201,9 @@ import { LegalNav } from '../../../../shared/ui/legal-nav/legal-nav';
           </section>
         }
 
-        <section class="flex flex-col gap-2">
-          <h2 class="m-0 text-[21px] font-semibold leading-tight text-ink lg:text-[24px]">
-            Información legal
-          </h2>
+        <div>
           <app-legal-nav />
-        </section>
-
-        <div class="flex flex-col gap-1 text-[16px] text-ink-2">
-          <p class="m-0">Versión web 0.1.0 · Angular 21 LTS</p>
-          <p class="m-0">
-            Datos: {{ saved.offline() ? 'Modo local / demo' : 'Servidor AccessPath' }}
-          </p>
-          <p class="m-0 max-w-[46em] text-[15px] leading-relaxed text-ink-3">
-            AccessPath nunca colapsa la accesibilidad en una media. Cada dimensión conserva su
-            semáforo y el estado global es el peor resultado con datos.
-          </p>
+          <p class="m-0 mt-3 text-[16px] text-ink-2">Versión 0.1.0</p>
         </div>
       </div>
     </div>
@@ -242,11 +212,25 @@ import { LegalNav } from '../../../../shared/ui/legal-nav/legal-nav';
 export class SettingsPage {
   protected readonly theme = inject(ThemeService);
   protected readonly auth = inject(AuthStore);
-  protected readonly saved = inject(SavedStore);
+  private readonly profile = inject(ProfileStore);
   private readonly router = inject(Router);
   protected readonly alias = signal('');
   protected readonly aliasMsg = signal<string | null>(null);
   protected readonly exportError = signal<string | null>(null);
+
+  /** Lo que hay marcado en el perfil, o para qué sirve si está vacío. */
+  protected readonly needs = computed(() => {
+    const text = needPhrases(this.profile.selectedNeeds());
+    return text
+      ? text.charAt(0).toLocaleUpperCase('es') + text.slice(1)
+      : 'Elige qué necesidades te importan. Es opcional';
+  });
+
+  constructor() {
+    if (this.auth.isAuthenticated()) {
+      void this.profile.load();
+    }
+  }
 
   protected async saveAlias(event: Event): Promise<void> {
     event.preventDefault();

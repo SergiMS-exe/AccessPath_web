@@ -6,9 +6,11 @@ import { apiErrorMessage } from '../../../core/http/api-error';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
   DEFAULT_MAP_CENTER,
+  countActiveFilters,
   demoPlacesInBounds,
   findDemoPlace,
   FitStore,
+  matchesDemoFilters,
   PlacesHttp,
   NO_SERVER_FILTERS,
   type MapBounds,
@@ -72,16 +74,9 @@ export class ExploreStore {
   readonly demoMode = this._demoMode.asReadonly();
   readonly selectedPlace = this._selectedPlace.asReadonly();
 
-  readonly activeFilterCount = computed(() => {
-    const filter = this._filter();
-    return (
-      (filter.categories.size > 0 ? 1 : 0) +
-      (filter.states.size > 0 ? 1 : 0) +
-      filter.criteria.size +
-      (filter.confirmedOnly && filter.criteria.size > 0 ? 1 : 0) +
-      (this.fit.filterActive() ? 1 : 0)
-    );
-  });
+  readonly activeFilterCount = computed(() =>
+    countActiveFilters({ ...this._filter(), onlyFit: this.fit.filterActive() }),
+  );
 
   /** Filtros que viajan al servidor (compartibles en la URL; nunca necesidades). */
   readonly serverFilters = computed<ServerFilters>(() => {
@@ -160,7 +155,7 @@ export class ExploreStore {
     this._error.set(null);
 
     if (this.auth.isDemo()) {
-      this._places.set(demoPlacesInBounds(bounds));
+      this._places.set(this.demoPlaces(bounds));
       this._loadedBounds.set(bounds);
       this._demoMode.set(true);
       this._loading.set(false);
@@ -180,9 +175,10 @@ export class ExploreStore {
       if (seq !== this.requestSeq) {
         return;
       }
-      const demo = this.config.demoFallback ? demoPlacesInBounds(bounds) : [];
-      if (demo.length > 0) {
-        this._places.set(demo);
+      // Que haya sitios de ejemplo en la zona no depende de los filtros: si no
+      // los cumple ninguno, la lista queda vacía, no en error.
+      if (this.config.demoFallback && demoPlacesInBounds(bounds).length > 0) {
+        this._places.set(this.demoPlaces(bounds));
         this._loadedBounds.set(bounds);
         this._demoMode.set(true);
         this.toasts.show('Sin conexión con el servidor: mostrando lugares de ejemplo.');
@@ -194,6 +190,12 @@ export class ExploreStore {
         this._loading.set(false);
       }
     }
+  }
+
+  /** La demo no pide nada al servidor: aplica aquí los mismos filtros. */
+  private demoPlaces(bounds: MapBounds): readonly Place[] {
+    const filters = this.serverFilters();
+    return demoPlacesInBounds(bounds).filter((place) => matchesDemoFilters(place, filters));
   }
 
   /** Recarga la zona con los filtros vigentes (los filtros por criterio no se aplican sobre lo ya cargado). */
@@ -340,6 +342,7 @@ export class ExploreStore {
       }
       return { ...filter, categories };
     });
+    this.reloadWithFilters();
   }
 
   toggleState(state: Place['overallState']): void {
@@ -354,19 +357,14 @@ export class ExploreStore {
     });
   }
 
+  /** Quita los filtros y conserva el texto buscado. */
   clearFilters(): void {
     this.fit.clearFilter();
-    const hadServerFilters =
-      this.serverFilters() !== NO_SERVER_FILTERS || this._filter().includePartial;
-    this._filter.set(EMPTY_FILTER);
+    const hadServerFilters = this.serverFilters() !== NO_SERVER_FILTERS;
+    this._filter.update((filter) => ({ ...EMPTY_FILTER, query: filter.query }));
     if (hadServerFilters) {
       this.reloadWithFilters();
     }
-  }
-
-  setCategories(categories: ReadonlySet<Place['category']>): void {
-    this._filter.update((filter) => ({ ...filter, categories: new Set(categories) }));
-    this.reloadWithFilters();
   }
 
   setStates(states: ReadonlySet<Place['overallState']>): void {

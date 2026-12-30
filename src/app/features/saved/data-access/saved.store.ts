@@ -2,7 +2,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 
 import { AuthStore } from '../../../core/auth/auth.store';
-import { NavigationCountsService } from '../../../core/layout/navigation-counts.service';
 import { apiErrorMessage } from '../../../core/http/api-error';
 import { ToastService } from '../../../core/ui/toast.service';
 import { findDemoPlace, SavedHttp, type Collection, type Place } from '../../places';
@@ -22,7 +21,6 @@ export class SavedStore {
   private readonly auth = inject(AuthStore);
   private readonly http = inject(SavedHttp);
   private readonly toasts = inject(ToastService);
-  private readonly counts = inject(NavigationCountsService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private readonly _snapshots = signal<readonly SavedSnapshot[]>([]);
@@ -48,8 +46,6 @@ export class SavedStore {
   );
 
   constructor() {
-    effect(() => this.counts.setSaved(this._snapshots().length));
-
     // Al entrar/salir de una cuenta, recarga la lista correcta.
     effect(() => {
       const user = this.auth.user();

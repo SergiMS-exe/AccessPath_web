@@ -1,4 +1,12 @@
-import { AfterViewInit, Directive, ElementRef, OnDestroy, OnInit, inject, input } from '@angular/core';
+import {
+  AfterViewInit,
+  Directive,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  inject,
+  input,
+} from '@angular/core';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',

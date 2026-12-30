@@ -1,0 +1,260 @@
+<app-modal [open]="open()" title="Filtros" size="panel" (dismiss)="dismiss.emit()">
+  <div class="flex flex-col gap-6">
+    @if (fit.enabled()) {
+      <section aria-label="Según tu perfil">
+        @if (fit.unavailable(); as reason) {
+          <p class="m-0 text-[16px] leading-relaxed text-ink-2">
+            {{
+              reason === 'no_consent'
+                ? 'Para ver solo los que encajan contigo, activa tu perfil y da tu consentimiento.'
+                : 'Para ver solo los que encajan contigo, elige tus necesidades en tu perfil.'
+            }}
+            <a routerLink="/perfil" class="text-primary underline underline-offset-4"
+              >Ir a mi perfil</a
+            >
+          </p>
+        } @else {
+          <label class="flex min-h-12 cursor-pointer items-center gap-3.5">
+            <input
+              type="checkbox"
+              class="size-[22px] flex-none accent-[var(--ap-primary)]"
+              [checked]="fit.onlyFit()"
+              (change)="fit.setOnlyFit($any($event.target).checked)"
+            />
+            <span>
+              <span class="block text-[17px] leading-snug text-ink"
+                >Solo los que encajan conmigo</span
+              >
+              <span class="block text-[16px] leading-snug text-ink-2"
+                >Según tu perfil. Incluye los que tienen salvedades</span
+              >
+            </span>
+          </label>
+          @if (fit.onlyFit()) {
+            <label class="ml-9 flex min-h-12 cursor-pointer items-center gap-3.5 text-[17px]">
+              <input
+                type="checkbox"
+                class="size-[22px] flex-none accent-[var(--ap-primary)]"
+                [checked]="fit.includeReservations()"
+                (change)="fit.setIncludeReservations($any($event.target).checked)"
+              />
+              Incluir los que tienen salvedades
+            </label>
+          }
+          @if (fit.loading()) {
+            <p class="m-0 text-[15px] text-ink-2" role="status">Calculando qué sitios encajan…</p>
+          }
+          @if (fit.error()) {
+            <div class="flex flex-wrap items-center gap-x-3">
+              <p class="m-0 text-[15px] text-error" role="alert">{{ fit.error() }}</p>
+              <button
+                type="button"
+                class="min-h-11 text-[16px] font-medium text-primary underline underline-offset-4"
+                (click)="fitRetry.emit()"
+              >
+                Reintentar
+              </button>
+            </div>
+          }
+        }
+      </section>
+    }
+
+    <section aria-labelledby="filters-type">
+      <h3 id="filters-type" class="m-0 mb-1.5 text-[18px] font-semibold text-ink">Tipo de sitio</h3>
+      <app-chip-row label="Tipo de sitio" class="-mx-4">
+        @for (category of allCategories; track category) {
+          <button
+            type="button"
+            class="min-h-[46px] flex-none rounded-[10px] border px-4 text-[16px] font-medium transition-colors"
+            [class]="
+              categories().has(category)
+                ? 'border-primary bg-primary text-on-primary'
+                : 'border-line-strong bg-surface text-ink hover:bg-surface-variant'
+            "
+            [attr.aria-pressed]="categories().has(category)"
+            (click)="categoryToggle.emit(category)"
+          >
+            {{ categoryLabel(category) }}
+          </button>
+        }
+      </app-chip-row>
+    </section>
+
+    <fieldset class="m-0 min-w-0 border-0 p-0">
+      <legend class="mb-1 p-0 text-[18px] font-semibold text-ink">Tiene que tener</legend>
+      <div class="grid sm:grid-cols-2 sm:gap-x-6">
+        @for (item of quick; track item.token) {
+          <label class="flex min-h-12 cursor-pointer items-center gap-3.5 text-[17px] text-ink">
+            <input
+              type="checkbox"
+              class="size-[22px] flex-none accent-[var(--ap-primary)]"
+              [checked]="criteria().has(item.token)"
+              (change)="criterionToggle.emit(item.token)"
+            />
+            {{ item.label }}
+          </label>
+        }
+      </div>
+      @if (criteria().size > 0) {
+        <label
+          class="mt-2 flex min-h-14 cursor-pointer items-center gap-3.5 rounded-[10px] bg-surface-variant px-3.5 text-[17px] text-ink"
+        >
+          <input
+            type="checkbox"
+            class="size-[22px] flex-none accent-[var(--ap-primary)]"
+            [checked]="includePartial()"
+            (change)="includePartialChange.emit($any($event.target).checked)"
+          />
+          Me vale también con salvedades
+        </label>
+      }
+    </fieldset>
+
+    <section class="border-t border-line">
+      <h3 class="m-0">
+        <button
+          type="button"
+          class="flex min-h-14 w-full items-center justify-between text-left text-[18px] font-semibold text-ink"
+          aria-controls="more-filters"
+          [attr.aria-expanded]="moreOpen()"
+          (click)="toggleMore()"
+        >
+          Más filtros
+          <app-icon
+            [name]="moreOpen() ? 'expand_less' : 'expand_more'"
+            [size]="24"
+            class="text-ink-2"
+          />
+        </button>
+      </h3>
+      <div id="more-filters" class="flex flex-col gap-5" [hidden]="!moreOpen()">
+        @if (moreOpen()) {
+          @if (catalogLoading()) {
+            <p class="m-0 text-[16px] text-ink-2" role="status">Cargando más filtros…</p>
+          }
+          @if (catalogError()) {
+            <div class="flex flex-wrap items-center gap-x-3">
+              <p class="m-0 text-[16px] text-error" role="alert">{{ catalogError() }}</p>
+              <button
+                type="button"
+                class="min-h-11 text-[16px] font-medium text-primary underline underline-offset-4"
+                (click)="loadCatalog()"
+              >
+                Reintentar
+              </button>
+            </div>
+          }
+          @if (extraCatalog().length > 0) {
+            <div
+              class="grid sm:grid-cols-2 sm:gap-x-6"
+              role="group"
+              aria-label="Más cosas que tiene que tener"
+            >
+              @for (item of extraCatalog(); track item.token) {
+                <label
+                  class="flex min-h-12 cursor-pointer items-center gap-3.5 text-[17px] leading-snug text-ink"
+                >
+                  <input
+                    type="checkbox"
+                    class="size-[22px] flex-none accent-[var(--ap-primary)]"
+                    [checked]="criteria().has(item.token)"
+                    (change)="criterionToggle.emit(item.token)"
+                  />
+                  {{ item.label }}
+                </label>
+              }
+            </div>
+          }
+
+          @if (showStates()) {
+            <div role="group" aria-labelledby="filters-state">
+              <h4 id="filters-state" class="m-0 mb-2 text-[18px] font-semibold text-ink">
+                Estado general del sitio
+              </h4>
+              <div class="flex flex-wrap gap-2">
+                @for (state of allStates; track state) {
+                  <button
+                    type="button"
+                    class="min-h-[46px] flex-none rounded-[10px] border px-4 text-[16px] font-medium transition-colors"
+                    [class]="
+                      states().has(state)
+                        ? 'border-primary bg-primary text-on-primary'
+                        : 'border-line-strong bg-surface text-ink hover:bg-surface-variant'
+                    "
+                    [attr.aria-pressed]="states().has(state)"
+                    (click)="stateToggle.emit(state)"
+                  >
+                    {{ stateLabel(state) }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <label
+            class="flex min-h-12 items-center gap-3.5"
+            [class]="criteria().size > 0 ? 'cursor-pointer' : 'opacity-60'"
+          >
+            <input
+              type="checkbox"
+              class="size-[22px] flex-none accent-[var(--ap-primary)]"
+              [checked]="confirmedOnly() && criteria().size > 0"
+              [disabled]="criteria().size === 0"
+              (change)="confirmedOnlyChange.emit($any($event.target).checked)"
+            />
+            <span>
+              <span class="block text-[17px] leading-snug text-ink">Solo datos confirmados</span>
+              <span class="block text-[16px] leading-snug text-ink-2"
+                >Dos respuestas o más en el último año</span
+              >
+            </span>
+          </label>
+        }
+      </div>
+    </section>
+  </div>
+
+  <div
+    apFooter
+    class="flex-none border-t border-line bg-surface px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-7 sm:pb-4"
+  >
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {{ empty() ? 'Ningún sitio cumple todo.' : resultsLabel() }}
+    </p>
+    @if (empty()) {
+      <div class="mb-2">
+        <p class="m-0 text-[16px] leading-snug text-ink">
+          Ningún sitio cumple todo. Prueba a quitar algún filtro.
+        </p>
+        @if (suggestion(); as option) {
+          <button
+            type="button"
+            class="min-h-11 text-left text-[16px] text-primary underline underline-offset-4"
+            (click)="option.run()"
+          >
+            {{ option.text }}
+          </button>
+        }
+      </div>
+    }
+    <div class="flex items-center gap-5">
+      @if (activeCount() > 0) {
+        <button
+          type="button"
+          class="min-h-12 flex-none px-1 text-[17px] font-medium text-primary underline underline-offset-4"
+          (click)="clearFilters.emit()"
+        >
+          Quitar filtros
+        </button>
+      }
+      <app-button
+        class="ml-auto min-w-0 flex-1 sm:flex-none sm:basis-[200px]"
+        [block]="true"
+        (click)="dismiss.emit()"
+      >
+        {{ resultsLabel() }}
+      </app-button>
+    </div>
+  </div>
+</app-modal>

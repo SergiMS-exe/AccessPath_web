@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ReviewsStore } from '../../data-access/reviews.store';
@@ -17,16 +17,16 @@ import { dayMonth } from '../../../../shared/domain/format';
   imports: [RouterLink, MobileHeader, Icon, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-mobile-header title="" />
+    <app-mobile-header title="Mis valoraciones" />
 
-    <div class="mx-auto w-full max-w-[860px] px-4 pb-12 lg:px-8 lg:py-12">
+    <div class="mx-auto w-full max-w-[924px] px-4 pb-10 pt-[22px] lg:px-8 lg:py-12">
       <header class="mb-6">
         <h1
-          class="m-0 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:text-[38px]"
+          class="m-0 hidden text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:block"
         >
           Mis valoraciones
         </h1>
-        <p class="mt-2 max-w-[38em] text-[17px] leading-relaxed text-ink-2">
+        <p class="m-0 max-w-[38em] text-[17px] leading-relaxed text-ink-2 lg:mt-2">
           Si algo ha cambiado, edítalo: el dato vuelve a contar como reciente.
         </p>
       </header>
@@ -39,13 +39,13 @@ import { dayMonth } from '../../../../shared/domain/format';
         >
           <a
             routerLink="/mapa"
-            class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-on-primary shadow-e1"
+            class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-primary px-5 text-[17px] font-medium text-on-primary"
           >
             <app-icon name="map" [size]="18" /> Explorar el mapa
           </a>
         </app-empty-state>
       } @else {
-        <ul class="overflow-hidden rounded-xl border border-line bg-surface">
+        <ul class="overflow-hidden rounded-[14px] border border-line bg-surface">
           @for (item of items(); track item.placeId) {
             <li
               class="flex items-center justify-between gap-4 border-t border-line px-4 py-4 first:border-t-0 lg:px-[22px]"
@@ -53,14 +53,11 @@ import { dayMonth } from '../../../../shared/domain/format';
               <span class="min-w-0 flex-1">
                 <a
                   [routerLink]="['/lugares', item.placeId]"
-                  class="block truncate text-[18px] font-semibold text-ink hover:underline"
+                  class="block text-[18px] font-semibold text-ink hover:underline"
                   >{{ item.name }}</a
                 >
                 <span class="mt-0.5 block text-[16px] leading-snug text-ink-2">
-                  {{ dayMonth(item.ratedAt) }}
-                  @if (item.address) {
-                    · {{ item.address }}
-                  }
+                  {{ dayMonth(item.ratedAt) }}{{ item.address ? '. ' + item.address : '' }}
                 </span>
               </span>
               <a
@@ -89,8 +86,4 @@ export class ReviewsPage {
   protected readonly reviews = inject(ReviewsStore);
   protected readonly items = this.reviews.items;
   protected readonly dayMonth = dayMonth;
-  protected readonly countLabel = computed(() => {
-    const count = this.items().length;
-    return `${count} ${count === 1 ? 'valoración' : 'valoraciones'}`;
-  });
 }

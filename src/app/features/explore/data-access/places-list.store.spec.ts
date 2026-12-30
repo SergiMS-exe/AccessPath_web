@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { AuthStore } from '../../../core/auth/auth.store';
 import { PlacesListStore } from './places-list.store';
 
 describe('PlacesListStore', () => {
@@ -113,5 +114,25 @@ describe('PlacesListStore', () => {
 
     expect(store.places().map((p) => p.id)).toEqual(['1', '2']);
     expect(store.hasMore()).toBe(false);
+  });
+
+  it('«Quitar filtros» conserva el texto y «Empezar de cero» lo borra todo', () => {
+    TestBed.inject(AuthStore).enterDemo();
+    store.init(
+      {
+        criteria: ['acceso.entrada'],
+        includePartial: true,
+        confirmedOnly: true,
+        categories: ['museum', 'cafe'],
+      },
+      'museo',
+    );
+    expect(store.activeFilterCount()).toBe(4);
+    store.clearFilters();
+    expect(store.activeFilterCount()).toBe(0);
+    expect(store.query()).toBe('museo');
+
+    store.clearAll();
+    expect(store.query()).toBe('');
   });
 });

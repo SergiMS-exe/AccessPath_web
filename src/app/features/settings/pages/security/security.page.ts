@@ -15,8 +15,8 @@ const MIN_PASSWORD = 10;
   imports: [MobileHeader, Button, TextField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-mobile-header title="Seguridad de la cuenta" />
-    <div class="mx-auto w-full max-w-3xl px-4 pb-12 lg:px-6 lg:py-8">
+    <app-mobile-header title="Seguridad de la cuenta" [back]="true" />
+    <div class="mx-auto w-full max-w-3xl px-4 pb-10 pt-[22px] lg:px-6 lg:py-8">
       <header class="mb-6 hidden lg:block">
         <h1 class="text-[28px] font-semibold tracking-tight text-ink">Seguridad de la cuenta</h1>
       </header>

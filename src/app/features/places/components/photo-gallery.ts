@@ -18,16 +18,13 @@ import { PhotoPlaceholder } from './photo-placeholder';
     @if (photos().length === 0) {
       <button
         type="button"
-        class="flex w-full flex-col items-center gap-2 rounded-[10px] bg-surface-variant px-4 py-7 transition-colors hover:bg-line"
+        class="flex w-full flex-col items-center gap-2 rounded-[10px] bg-tint px-4 py-5 text-ink transition-opacity hover:opacity-90"
         aria-label="Añadir una foto"
         (click)="addPhoto.emit()"
       >
-        <app-icon name="image" [size]="32" class="text-ink-3" />
-        <span class="text-[15px] text-ink-3">Aún no hay fotos de este sitio</span>
-        <span class="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary">
-          <app-icon name="photo_camera" [size]="16" />
-          Toca para añadir una foto
-        </span>
+        <app-icon name="photo_camera" [size]="26" />
+        <span class="text-[16px]">Aún no hay fotos de este sitio</span>
+        <span class="text-[16px] font-semibold text-primary">Añadir una foto</span>
       </button>
     } @else {
       <section aria-label="Fotos" class="grid grid-cols-3 gap-2">
@@ -41,7 +38,7 @@ import { PhotoPlaceholder } from './photo-placeholder';
             <app-photo-placeholder [seed]="photo.thumbUrl || photo.url" [alt]="altFor(photo)" />
             @if (labelFor(photo); as label) {
               <span
-                class="absolute bottom-1.5 left-1.5 rounded-md bg-surface/90 px-2 py-0.5 text-[15px] font-medium leading-tight text-ink shadow-e1"
+                class="absolute bottom-1.5 left-1.5 rounded-md bg-surface/90 px-2 py-0.5 text-[15px] leading-tight text-ink"
               >
                 {{ label }}
               </span>

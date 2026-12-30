@@ -10,34 +10,20 @@
 export interface QuickFilter {
   readonly token: string;
   readonly label: string;
-  readonly hint: string;
 }
 
 export const QUICK_FILTERS: readonly QuickFilter[] = [
-  { token: 'acceso.entrada', label: 'Entrada accesible', hint: 'Sin escalón o con rampa cómoda' },
-  { token: 'aseos.existe', label: 'Aseo adaptado', hint: 'Hay aseo adaptado' },
-  {
-    token: 'movilidad_interior.circulacion',
-    label: 'Interior transitable en silla',
-    hint: 'Se circula con holgura',
-  },
+  { token: 'acceso.entrada', label: 'Entrada accesible' },
+  { token: 'aseos.existe', label: 'Aseo adaptado' },
+  { token: 'movilidad_interior.circulacion', label: 'Interior transitable en silla' },
   {
     token: 'movilidad_interior.ascensor|movilidad_interior.desnivel',
     label: 'Ascensor o sin desniveles',
-    hint: 'Ascensor que funciona o todo a un mismo nivel',
   },
-  {
-    token: 'sensorial_env.espacio_tranquilo',
-    label: 'Espacio tranquilo',
-    hint: 'Hay un rincón tranquilo',
-  },
-  { token: 'auditiva.bucle', label: 'Bucle magnético', hint: 'Hay bucle magnético señalizado' },
-  {
-    token: 'auditiva.avisos_visuales',
-    label: 'Avisos visuales',
-    hint: 'Los avisos también son visuales',
-  },
-  { token: 'ceguera.perro_guia', label: 'Perro guía permitido', hint: 'Se permite el perro guía' },
+  { token: 'sensorial_env.espacio_tranquilo', label: 'Espacio tranquilo' },
+  { token: 'auditiva.bucle', label: 'Bucle magnético' },
+  { token: 'auditiva.avisos_visuales', label: 'Avisos visuales' },
+  { token: 'ceguera.perro_guia', label: 'Perro guía permitido' },
 ];
 
 /** Parámetros que entiende el servidor (/places/map, /places/nearby, /places). */
@@ -90,4 +76,25 @@ export function filtersFromQueryParams(get: (name: string) => string | null): Se
 
 export function hasServerFilters(f: ServerFilters): boolean {
   return f.criteria.length > 0 || f.categories.length > 0;
+}
+
+/**
+ * Número que enseña el botón «Filtros»: cada opción elegida cuenta una. Aceptar
+ * salvedades no cuenta (solo afina los criterios) y «solo datos confirmados»
+ * únicamente si hay algún criterio, que es cuando actúa.
+ */
+export function countActiveFilters(f: {
+  readonly categories: ReadonlySet<string>;
+  readonly criteria: ReadonlySet<string>;
+  readonly states?: ReadonlySet<string>;
+  readonly confirmedOnly: boolean;
+  readonly onlyFit: boolean;
+}): number {
+  return (
+    f.categories.size +
+    f.criteria.size +
+    (f.states?.size ?? 0) +
+    (f.confirmedOnly && f.criteria.size > 0 ? 1 : 0) +
+    (f.onlyFit ? 1 : 0)
+  );
 }
