@@ -200,7 +200,10 @@ export interface PlaceDetail {
   readonly longitude: number;
   readonly description: string | null;
   readonly accessibility: PlaceAccessibility;
+  /** Valoraciones cargadas, de la más reciente a la más antigua. */
   readonly submissions: readonly PlaceSubmission[];
+  /** Valoraciones que tiene el lugar, cargadas o no. */
+  readonly submissionsTotal: number;
   readonly hasMySubmission: boolean;
   readonly mySubmission: MySubmission | null;
 }

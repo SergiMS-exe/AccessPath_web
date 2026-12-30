@@ -163,6 +163,7 @@ export function mapPlaceDetail(dto: PlaceDetailDto): PlaceDetail {
       overallState: accessibilityStateFromApi(dto.accessibility?.overall_state),
     },
     submissions: (dto.submissions ?? []).map(mapSubmission),
+    submissionsTotal: dto.submissions_total ?? dto.submissions?.length ?? 0,
     hasMySubmission: dto.has_my_submission ?? false,
     mySubmission: dto.my_submission ? mapMySubmission(dto.my_submission) : null,
   };

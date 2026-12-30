@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { apiErrorFrom } from '../../../core/http/api-error';
 import type { MapBounds, Place, PlaceListPage } from '../domain/place.model';
-import type { PlaceDetail } from '../domain/accessibility.models';
+import type { PlaceDetail, PlaceSubmission } from '../domain/accessibility.models';
 import type {
   ApiResponse,
   AutocompleteItemDto,
@@ -14,8 +14,18 @@ import type {
   PlaceDto,
   PlaceListResultDto,
   PlaceMapItemDto,
+  SubmissionDto,
 } from './api.types';
-import { mapCreatedPlace, mapPlaceDetail, mapPlaceList, mapPlacePins } from './mappers';
+import {
+  mapCreatedPlace,
+  mapPlaceDetail,
+  mapPlaceList,
+  mapPlacePins,
+  mapSubmission,
+} from './mappers';
+
+/** Comentarios por página; el resto se pide con «Ver más». */
+const SUBMISSIONS_PAGE_SIZE = 20;
 
 export interface CatalogSuggestion {
   readonly placeId: string;
@@ -109,7 +119,9 @@ export class PlacesHttp {
   async detail(placeId: string | number): Promise<PlaceDetail> {
     try {
       const response = await firstValueFrom(
-        this.http.get<ApiResponse<PlaceDetailDto>>(`${this.config.apiBaseUrl}/places/${placeId}`),
+        this.http.get<ApiResponse<PlaceDetailDto>>(`${this.config.apiBaseUrl}/places/${placeId}`, {
+          params: { submissions_limit: SUBMISSIONS_PAGE_SIZE },
+        }),
       );
       if (!response.data) {
         throw new Error('El lugar no existe.');
@@ -117,6 +129,21 @@ export class PlacesHttp {
       return mapPlaceDetail(response.data);
     } catch (error) {
       throw apiErrorFrom(error, 'No se pudo cargar el detalle.');
+    }
+  }
+
+  /** Valoraciones anteriores a `beforeId` (la última ya cargada). */
+  async submissions(placeId: number, beforeId: number): Promise<readonly PlaceSubmission[]> {
+    try {
+      const response = await firstValueFrom(
+        this.http.get<ApiResponse<SubmissionDto[]>>(
+          `${this.config.apiBaseUrl}/places/${placeId}/submissions`,
+          { params: { limit: SUBMISSIONS_PAGE_SIZE, before_id: beforeId } },
+        ),
+      );
+      return (response.data ?? []).map(mapSubmission);
+    } catch (error) {
+      throw apiErrorFrom(error, 'No se pudieron cargar más comentarios.');
     }
   }
 

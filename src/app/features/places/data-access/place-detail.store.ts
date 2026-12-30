@@ -22,6 +22,7 @@ export class PlaceDetailStore {
   private readonly _errorStatus = signal<number | null>(null);
   private readonly _userNeeds = signal<readonly string[]>([]);
   private readonly _demoMode = signal(false);
+  private readonly _loadingMore = signal(false);
 
   readonly detail = this._detail.asReadonly();
   readonly loading = this._loading.asReadonly();
@@ -32,6 +33,11 @@ export class PlaceDetailStore {
   readonly demoMode = this._demoMode.asReadonly();
 
   readonly submissions = computed(() => this._detail()?.submissions ?? []);
+  /** Comentarios que faltan por cargar. */
+  readonly remainingSubmissions = computed(() =>
+    Math.max(0, (this._detail()?.submissionsTotal ?? 0) - this.submissions().length),
+  );
+  readonly loadingMore = this._loadingMore.asReadonly();
   readonly photos = computed<readonly GalleryPhoto[]>(() =>
     this.submissions().flatMap((submission) =>
       submission.photos.map((photo) => ({
@@ -93,6 +99,32 @@ export class PlaceDetailStore {
       }
     } finally {
       this._loading.set(false);
+    }
+  }
+
+  /** Añade la siguiente página de comentarios. Lanza un error si falla la petición. */
+  async loadMoreSubmissions(): Promise<void> {
+    const before = this._detail();
+    const last = before?.submissions.at(-1);
+    if (!before || !last || this._loadingMore() || this.remainingSubmissions() === 0) {
+      return;
+    }
+    this._loadingMore.set(true);
+    try {
+      const page = await this.places.submissions(before.id, last.id);
+      // Si entre tanto se ha recargado o cambiado de lugar, la página ya no encaja.
+      if (this._detail() !== before) {
+        return;
+      }
+      const submissions = [...before.submissions, ...page];
+      this._detail.set({
+        ...before,
+        submissions,
+        // Página vacía: alguien borró comentarios y ya no queda nada que pedir.
+        submissionsTotal: page.length === 0 ? submissions.length : before.submissionsTotal,
+      });
+    } finally {
+      this._loadingMore.set(false);
     }
   }
 

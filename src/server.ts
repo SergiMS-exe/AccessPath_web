@@ -105,14 +105,20 @@ app.get('/robots.txt', (_req, res) => {
     .send(lines.join('\n') + '\n');
 });
 
-app.get('/sitemap.xml', async (_req, res) => {
-  if (!SITE_URL) {
-    res.status(503).type('text/plain').send('SITE_URL no configurada');
-    return;
-  }
-  try {
-    const urls: string[] = [`<url><loc>${xmlEscape(SITE_URL + '/')}</loc></url>`];
-    for (const slug of [
+/** Límite de URLs por fichero (el protocolo admite 50.000). */
+const SITEMAP_CHUNK = 10_000;
+const SITEMAP_TTL_MS = 3_600_000;
+const SITEMAP_RETRY_MS = 60_000;
+
+const urlEntry = (path: string, updatedAt?: string): string => {
+  const lastmod = updatedAt ? `<lastmod>${xmlEscape(updatedAt.slice(0, 10))}</lastmod>` : '';
+  return `<url><loc>${xmlEscape(SITE_URL + path)}</loc>${lastmod}</url>`;
+};
+
+async function buildSitemapUrls(): Promise<readonly string[]> {
+  const urls = [
+    urlEntry('/'),
+    ...[
       'privacidad',
       'terminos',
       'aviso-legal',
@@ -120,47 +126,100 @@ app.get('/sitemap.xml', async (_req, res) => {
       'accesibilidad',
       'atribuciones',
       'almacenamiento-local',
-    ]) {
-      urls.push(`<url><loc>${xmlEscape(`${SITE_URL}/legal/${slug}`)}</loc></url>`);
+    ].map((slug) => urlEntry(`/legal/${slug}`)),
+  ];
+  const pageSize = 5000;
+  for (let afterId = 0; ;) {
+    const r = await fetch(
+      `${API_ORIGIN}/api/v1/places/sitemap?limit=${pageSize}&after_id=${afterId}`,
+      { signal: AbortSignal.timeout(10000) },
+    );
+    if (!r.ok) {
+      throw new Error(`api ${r.status}`);
     }
-    const pageSize = 1000;
-    for (let offset = 0; ; offset += pageSize) {
-      const r = await fetch(
-        `${API_ORIGIN}/api/v1/places/sitemap?limit=${pageSize}&offset=${offset}`,
-        {
-          signal: AbortSignal.timeout(10000),
-        },
-      );
-      if (!r.ok) {
-        throw new Error(`api ${r.status}`);
-      }
-      const body = (await r.json()) as {
-        data?: { id: number; name: string; address?: string | null; updated_at: string }[];
-      };
-      const rows = body.data ?? [];
-      for (const p of rows) {
-        // Mismo segmento canónico que la web (nombre + ciudad) para evitar redirecciones 301.
-        const s = slugify(`${p.name} ${cityFromAddress(p.address)}`.trim());
-        const seg = s ? `${p.id}-${s}` : String(p.id);
-        const lastmod = p.updated_at
-          ? `<lastmod>${xmlEscape(p.updated_at.slice(0, 10))}</lastmod>`
-          : '';
-        urls.push(`<url><loc>${xmlEscape(`${SITE_URL}/lugares/${seg}`)}</loc>${lastmod}</url>`);
-      }
-      if (rows.length < pageSize) {
-        break;
-      }
+    const body = (await r.json()) as {
+      data?: { id: number; name: string; address?: string | null; updated_at: string }[];
+    };
+    const rows = body.data ?? [];
+    for (const p of rows) {
+      // Mismo segmento canónico que la web (nombre + ciudad) para evitar redirecciones 301.
+      const s = slugify(`${p.name} ${cityFromAddress(p.address)}`.trim());
+      urls.push(urlEntry(`/lugares/${s ? `${p.id}-${s}` : p.id}`, p.updated_at));
     }
-    res
-      .type('application/xml; charset=utf-8')
-      .set('Cache-Control', 'public, max-age=3600')
-      .send(
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`,
-      );
+    const lastId = rows.at(-1)?.id ?? 0;
+    if (rows.length < pageSize) {
+      return urls;
+    }
+    if (lastId <= afterId) {
+      // Un backend sin after_id repetiría la primera página para siempre.
+      throw new Error('la API no avanza de página');
+    }
+    afterId = lastId;
+  }
+}
+
+let sitemap: { urls: readonly string[]; expires: number } | null = null;
+let sitemapBuild: Promise<readonly string[]> | null = null;
+
+/** URLs del sitemap, recalculadas como mucho una vez por hora y sin repetir trabajo. */
+function sitemapUrls(): Promise<readonly string[]> {
+  if (sitemap && sitemap.expires > Date.now()) {
+    return Promise.resolve(sitemap.urls);
+  }
+  sitemapBuild ??= buildSitemapUrls()
+    .then((urls) => {
+      sitemap = { urls, expires: Date.now() + SITEMAP_TTL_MS };
+      return urls;
+    })
+    .catch((error: unknown) => {
+      if (!sitemap) {
+        throw error;
+      }
+      // Mejor el sitemap anterior, completo, que ninguno.
+      sitemap = { ...sitemap, expires: Date.now() + SITEMAP_RETRY_MS };
+      return sitemap.urls;
+    })
+    .finally(() => {
+      sitemapBuild = null;
+    });
+  return sitemapBuild;
+}
+
+// /sitemap.xml es el índice; /sitemap-1.xml, /sitemap-2.xml... llevan las URLs.
+app.get(['/sitemap.xml', '/sitemap-:n.xml'], async (req, res) => {
+  if (!SITE_URL) {
+    res.status(503).type('text/plain').send('SITE_URL no configurada');
+    return;
+  }
+  let urls: readonly string[];
+  try {
+    urls = await sitemapUrls();
   } catch {
     // Si la API falla no se publica un sitemap parcial.
     res.status(503).type('text/plain').set('Retry-After', '300').send('Sitemap no disponible');
+    return;
   }
+  const files = Math.ceil(urls.length / SITEMAP_CHUNK);
+  const ns = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
+  let xml: string;
+  if (req.params['n'] === undefined) {
+    const list = Array.from(
+      { length: files },
+      (_, i) => `<sitemap><loc>${xmlEscape(`${SITE_URL}/sitemap-${i + 1}.xml`)}</loc></sitemap>`,
+    );
+    xml = `<sitemapindex ${ns}>\n${list.join('\n')}\n</sitemapindex>`;
+  } else {
+    const n = Number(req.params['n']);
+    if (!Number.isInteger(n) || n < 1 || n > files) {
+      res.status(404).type('text/plain').send('No encontrado');
+      return;
+    }
+    xml = `<urlset ${ns}>\n${urls.slice((n - 1) * SITEMAP_CHUNK, n * SITEMAP_CHUNK).join('\n')}\n</urlset>`;
+  }
+  res
+    .type('application/xml; charset=utf-8')
+    .set('Cache-Control', 'public, max-age=3600')
+    .send(`<?xml version="1.0" encoding="UTF-8"?>\n${xml}\n`);
 });
 
 app.use(

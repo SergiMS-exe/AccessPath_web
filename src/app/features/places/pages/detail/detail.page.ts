@@ -1,10 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
   PendingTasks,
+  afterNextRender,
   computed,
   inject,
   signal,
+  viewChildren,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -28,6 +32,7 @@ import { AccessibilityDetailModal } from '../../components/accessibility-detail-
 import type { DimensionScore, MySubmission } from '../../domain/accessibility.models';
 import type { Fit } from '../../domain/fit.models';
 import { APP_CONFIG } from '../../../../core/config/app-config';
+import { apiErrorMessage } from '../../../../core/http/api-error';
 import { useResponseStatus } from '../../../../core/seo/response-status';
 import { SeoService } from '../../../../core/seo/seo.service';
 import { parsePlaceId } from '../../../../shared/domain/slug';
@@ -348,10 +353,29 @@ import type { Place } from '../../domain/place.model';
                   } @else {
                     @for (submission of submissions(); track submission.id) {
                       <app-submission-card
+                        tabindex="-1"
+                        class="block"
                         [submission]="submission"
                         (photoClick)="openPhoto($event)"
                         (changed)="reload()"
                       />
+                    }
+                    @if (store.remainingSubmissions() > 0 || expanded()) {
+                      <p class="m-0 text-center text-[15px] text-ink-2" role="status">
+                        Mostrando {{ submissions().length }} de
+                        {{ submissions().length + store.remainingSubmissions() }} comentarios
+                      </p>
+                    }
+                    @if (store.remainingSubmissions() > 0) {
+                      <app-button
+                        variant="outlined"
+                        [block]="true"
+                        [loading]="store.loadingMore()"
+                        loadingLabel="Cargando comentarios"
+                        (click)="loadMore()"
+                      >
+                        Ver más comentarios
+                      </app-button>
                     }
                   }
                 </div>
@@ -423,6 +447,15 @@ export class PlaceDetailPage {
   private readonly pending = inject(PendingTasks);
   private readonly config = inject(APP_CONFIG);
   protected readonly lightboxIndex = signal<number | null>(null);
+  /** Se ha pulsado «Ver más»: el recuento sigue visible al llegar al final. */
+  protected readonly expanded = signal(false);
+  private readonly submissionCards = viewChildren<unknown, ElementRef<HTMLElement>>(
+    SubmissionCard,
+    {
+      read: ElementRef,
+    },
+  );
+  private readonly injector = inject(Injector);
   protected readonly showAccessibility = signal(false);
   protected readonly fit = signal<Fit | null>(null);
 
@@ -566,6 +599,23 @@ export class PlaceDetailPage {
       () => this.toasts.show('Dirección copiada'),
       () => this.toasts.error('No se pudo copiar la dirección'),
     );
+  }
+
+  protected async loadMore(): Promise<void> {
+    if (this.store.loadingMore()) {
+      return;
+    }
+    const loaded = this.submissions().length;
+    try {
+      await this.store.loadMoreSubmissions();
+      this.expanded.set(true);
+      // El foco va al primer comentario nuevo: el botón se mueve o desaparece.
+      afterNextRender(() => this.submissionCards()[loaded]?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+    } catch (error) {
+      this.toasts.error(apiErrorMessage(error, 'No se pudieron cargar más comentarios.'));
+    }
   }
 
   protected contribute(): void {
