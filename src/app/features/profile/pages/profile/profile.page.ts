@@ -21,19 +21,19 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
     <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
       {{ loadingStatus() }}
     </p>
-    <app-mobile-header title="" [back]="true" />
+    <app-mobile-header title="Perfil de accesibilidad" />
 
     <div
-      class="mx-auto w-full max-w-[760px] px-4 pb-12 pt-2 lg:px-8 lg:py-12"
+      class="mx-auto w-full max-w-[824px] px-4 pb-10 pt-[22px] lg:px-8 lg:py-12"
       [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
     >
       <header class="mb-6">
         <h1
-          class="m-0 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:text-[38px]"
+          class="m-0 hidden text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:block"
         >
           Perfil de accesibilidad
         </h1>
-        <p class="m-0 mt-2 max-w-[38em] text-[17px] leading-relaxed text-ink-2">
+        <p class="m-0 max-w-[38em] text-[17px] leading-relaxed text-ink-2 lg:mt-2">
           Marca lo que te afecta. Te haremos antes esas preguntas y verás qué sitios encajan
           contigo. Es opcional y no es un diagnóstico.
         </p>
@@ -67,7 +67,7 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
       } @else {
         <fieldset class="m-0 p-0">
           <legend class="sr-only">Mis necesidades</legend>
-          <div class="overflow-hidden rounded-xl border border-line bg-surface">
+          <div class="overflow-hidden rounded-[14px] border border-line bg-surface">
             @for (need of needs; track need.key) {
               <label
                 class="flex min-h-[64px] cursor-pointer items-center gap-4 border-t border-line px-4 py-3.5 transition-colors first:border-t-0 hover:bg-surface-variant lg:px-[22px]"
@@ -174,10 +174,6 @@ import { FUNCTIONAL_NEEDS } from '../../../places';
             </button>
           }
         </div>
-
-        <p class="mt-6 text-[15px] text-ink-3">
-          <a routerLink="/ajustes" class="text-primary hover:underline">Volver a configuración</a>
-        </p>
       }
     </div>
   `,

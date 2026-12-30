@@ -21,7 +21,8 @@ class LogoIdService {
 /**
  * Marca de AccessPath: una persona de brazos abiertos cuyo cuerpo es un camino.
  * A partir de 48 px usa el icono completo con la línea discontinua; por debajo,
- * la versión simplificada. Con `onInk` se pinta solo el símbolo blanco.
+ * la versión simplificada. Con `symbol` se pinta solo la figura en morado,
+ * sin el cuadrado, para fondos suaves.
  */
 @Component({
   selector: 'app-logo',
@@ -37,8 +38,10 @@ export class Logo {
   readonly markSize = input(40);
   readonly wordSize = input(19);
   readonly wordmark = input(true);
-  /** Símbolo blanco sobre paneles de tinta. */
-  readonly onInk = input(false);
+  /** Solo la figura, en el color primario. */
+  readonly symbol = input(false);
+
+  protected readonly figure = computed(() => (this.symbol() ? 'var(--ap-primary)' : '#ffffff'));
 
   /** Por debajo de 48 px no lleva la línea discontinua. */
   protected readonly small = computed(() => this.markSize() < 48);

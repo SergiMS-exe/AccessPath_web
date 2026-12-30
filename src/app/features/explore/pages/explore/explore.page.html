@@ -1,232 +1,242 @@
-<div class="relative h-[100dvh] w-full overflow-hidden bg-canvas lg:h-full">
+<div class="relative flex h-dvh w-full overflow-hidden bg-canvas">
+  <h1 class="sr-only">Mapa</h1>
   <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
-    {{ loadingStatus() }}
+    {{ countText() }}
   </p>
-  <app-map-canvas
-    class="absolute inset-0"
-    [center]="store.mapCenter() ?? defaultCenter"
-    [zoom]="store.zoom()"
-    [places]="store.visiblePlaces()"
-    [fits]="fit.results()"
-    [dark]="theme.dark()"
-    (placeClick)="selectPlace($event)"
-    (mapClick)="onMapClick()"
-    (boundsChange)="store.onCameraIdle($event)"
-    (zoomChange)="store.onZoomChange($event)"
-  />
 
-  @if (store.searchActive()) {
-    <button
-      type="button"
-      class="absolute inset-0 z-10 h-full w-full cursor-default"
-      aria-label="Cerrar búsqueda"
-      (click)="closeSearch()"
-    ></button>
-  }
-
-  <!-- Columna superior: buscador, aviso de ubicación y "buscar en esta zona" -->
-  <div class="absolute inset-x-0 top-0 z-20 pt-safe">
-    <div class="lg:mx-auto lg:max-w-3xl">
+  <!-- Buscador: flota arriba en móvil; en escritorio encabeza la columna de la lista -->
+  <section
+    class="absolute inset-x-0 top-0 z-20 pt-safe lg:static lg:flex lg:w-[372px] lg:flex-none lg:flex-col lg:border-r lg:border-line lg:bg-surface"
+    aria-label="Sitios en esta zona"
+  >
+    <div class="px-3 pt-7 lg:px-5 lg:pb-3.5 lg:pt-5">
       <app-search-bar
         [query]="store.filter().query"
         [places]="store.places()"
-        [selectedCategories]="store.filter().categories"
-        [selectedStates]="store.filter().states"
         [activeCount]="store.activeFilterCount()"
         (queryChange)="store.setQuery($event)"
         (menuClick)="openMenu()"
-        (categoriesChange)="onCategories($event)"
-        (statesChange)="onStates($event)"
-        (clearFilters)="store.clearFilters()"
+        (filtersClick)="filtersOpen.set(true)"
         (activeChange)="store.setSearchActive($event)"
         (placeSelected)="onPlaceSelected($event)"
         (placeAdded)="store.addPlace($event)"
       />
     </div>
 
-    <div class="lg:mx-auto lg:max-w-3xl">
-      <app-criteria-filters
-        [criteria]="store.filter().criteria"
-        [includePartial]="store.filter().includePartial"
-        [confirmedOnly]="store.filter().confirmedOnly"
-        [resultCount]="store.visiblePlaces().length"
-        [loading]="store.loading()"
-        [showMapHint]="true"
-        (criterionToggle)="store.toggleCriterion($event)"
-        (includePartialChange)="store.setIncludePartial($event)"
-        (confirmedOnlyChange)="store.setConfirmedOnly($event)"
-        (clearAll)="store.clearFilters()"
-        (fitRetry)="retryFit()"
-      />
-      <div class="flex justify-end px-4 pt-1">
-        <a
-          routerLink="/lista"
-          [queryParams]="listQueryParams()"
-          class="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface px-4 text-[15px] font-semibold text-primary shadow-e1 transition-colors hover:bg-surface-variant"
-        >
-          <app-icon name="list" [size]="18" aria-hidden="true" />
-          Ver lista
-        </a>
-      </div>
-    </div>
-
-    @if (store.locationDisabled()) {
-      <div class="px-4">
-        <div
-          class="flex items-center gap-3 rounded-xl bg-error-container px-3 py-1.5 text-on-error-container shadow-e1"
-          role="status"
-        >
-          <app-icon name="location_off" [size]="18" />
-          <p class="min-w-0 flex-1 text-[15px] leading-snug">
-            La ubicación está desactivada. Actívala en los ajustes y pulsa recargar.
-          </p>
-          <button
-            type="button"
-            class="grid size-11 flex-none place-items-center rounded-full hover:bg-black/8"
-            aria-label="Recargar ubicación"
-            (click)="store.refreshLocation()"
-          >
-            <app-icon name="refresh" [size]="18" />
-          </button>
-        </div>
-      </div>
-    }
-
-    @if (store.showSearchArea()) {
-      <div class="flex justify-center pt-2">
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[15px] font-medium text-on-primary shadow-e2 transition-colors hover:bg-primary-variant"
-          (click)="searchThisArea()"
-        >
-          <app-icon name="refresh" [size]="18" />
-          Buscar en esta zona
-        </button>
-      </div>
-    }
-  </div>
-
-  <!-- Controles del mapa -->
-  <div class="absolute right-4 top-1/2 z-20 -translate-y-1/2">
-    <app-map-controls
-      (myLocation)="store.onMyLocation()"
-      (zoomIn)="store.zoomIn()"
-      (zoomOut)="store.zoomOut()"
-    />
-  </div>
-
-  <!-- Lista lateral de escritorio -->
-  <aside
-    class="absolute bottom-6 left-6 top-28 z-20 hidden w-[380px] flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface/95 shadow-e2 backdrop-blur lg:flex"
-    aria-label="Lugares en la zona"
-  >
-    <header class="border-b border-line px-5 py-4">
-      <div class="flex items-center justify-between gap-3">
-        <h2 class="text-[17px] font-semibold tracking-tight text-ink">Lugares en esta zona</h2>
-        @if (loadingSkeleton() || (store.loading() && store.visiblePlaces().length === 0)) {
-          <app-skeleton class="h-6 w-10 rounded-full"></app-skeleton>
-        } @else {
-          <span
-            class="min-w-8 rounded-full bg-surface-variant px-2.5 py-1 text-center text-[15px] font-semibold tabular-nums text-ink-2"
-          >
-            {{ store.visiblePlaces().length }}
-          </span>
-        }
-      </div>
-      <div class="mt-2 flex items-center justify-between gap-2">
-        <p class="text-[15px] text-ink-2">Selecciona un lugar para ver su ficha.</p>
+    <div class="hidden min-h-0 flex-1 flex-col lg:flex">
+      <div
+        class="flex flex-none items-center justify-between gap-3 border-t border-line px-5 py-2.5 text-[16px] text-ink-2"
+      >
+        <span aria-hidden="true">{{ countText() }}</span>
         @if (store.demoMode()) {
-          <span
-            class="inline-flex flex-none items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 text-[15px] font-semibold text-warning"
-          >
-            <span class="size-1.5 rounded-full bg-warning"></span>
-            Demo · Oviedo
-          </span>
+          <span class="text-[15px]">Demo · Oviedo</span>
         }
       </div>
-    </header>
 
-    <div
-      class="min-h-0 flex-1 overflow-y-auto thin-scroll"
-      [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
-    >
-      @if (loadingSkeleton() || (store.loading() && store.visiblePlaces().length === 0)) {
-        <div
-          class="transition-opacity duration-150"
-          [class.opacity-0]="!loadingSkeleton()"
-          [class.ap-skeleton-group]="loadingSkeleton()"
-          aria-hidden="true"
-        >
-          @for (row of [1, 2, 3, 4, 5, 6]; track row) {
-            <div class="border-b border-line/70 px-5 py-4">
-              <div class="flex items-start gap-3">
-                <app-skeleton class="mt-1.5 size-2.5 flex-none rounded-full"></app-skeleton>
+      <div
+        class="thin-scroll min-h-0 flex-1 overflow-y-auto"
+        [attr.aria-busy]="store.loading() || loadingSkeleton() ? 'true' : 'false'"
+      >
+        @if (loadingSkeleton() || (store.loading() && store.visiblePlaces().length === 0)) {
+          <div
+            class="transition-opacity duration-150"
+            [class.opacity-0]="!loadingSkeleton()"
+            [class.ap-skeleton-group]="loadingSkeleton()"
+            aria-hidden="true"
+          >
+            @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+              <div class="flex min-h-[76px] items-center gap-4 border-t border-line px-5 py-2.5">
+                <app-skeleton class="h-9 w-6 flex-none rounded-full"></app-skeleton>
                 <div class="min-w-0 flex-1 space-y-2">
                   <app-skeleton class="h-4 w-2/3 rounded-md"></app-skeleton>
-                  <app-skeleton class="h-3 w-11/12 rounded-md"></app-skeleton>
-                  <div class="flex items-center gap-2 pt-0.5">
-                    <app-skeleton class="h-3 w-16 rounded-md"></app-skeleton>
-                    <app-skeleton class="size-1 rounded-full"></app-skeleton>
-                    <app-skeleton class="h-3 w-20 rounded-md"></app-skeleton>
-                  </div>
+                  <app-skeleton class="h-3 w-1/2 rounded-md"></app-skeleton>
                 </div>
-                <app-skeleton class="mt-2 size-[18px] rounded-md"></app-skeleton>
               </div>
-            </div>
-          }
-        </div>
-      } @else {
-        @for (place of store.visiblePlaces(); track place.id) {
-          <button
-            type="button"
-            class="group flex w-full items-center gap-4 border-b border-line/70 px-5 py-3.5 text-left transition-colors hover:bg-surface-variant focus-visible:-outline-offset-2"
-            [class.bg-tint]="store.selectedPlace()?.id === place.id"
-            [attr.aria-pressed]="store.selectedPlace()?.id === place.id"
-            (click)="onPlaceSelected(place)"
-          >
-            <app-place-pin [state]="pinState(place)" [width]="26" />
-            <span class="min-w-0 flex-1">
-              <span class="block truncate text-[17px] font-semibold text-ink">{{
-                place.name
-              }}</span>
-              <span class="mt-0.5 block truncate text-[16px] leading-snug text-ink-2">{{
-                resultText(place)
-              }}</span>
-            </span>
-          </button>
-        } @empty {
-          <div class="px-5 py-8 text-center">
-            <app-icon name="location_searching" [size]="32" class="text-ink-3" />
-            <p class="mt-2 text-[15px] font-medium text-ink-2">No hay lugares con estos filtros</p>
-            <p class="mt-1 text-[15px] text-ink-3">Mueve el mapa o limpia los filtros.</p>
+            }
           </div>
+        } @else {
+          @for (place of store.visiblePlaces(); track place.id) {
+            <button
+              type="button"
+              class="flex min-h-[76px] w-full items-center gap-4 border-t border-line px-5 py-2.5 text-left transition-colors focus-visible:-outline-offset-2"
+              [class]="
+                store.selectedPlace()?.id === place.id ? 'bg-tint' : 'hover:bg-surface-variant'
+              "
+              [attr.aria-pressed]="store.selectedPlace()?.id === place.id"
+              (click)="onPlaceSelected(place)"
+            >
+              <app-place-pin [state]="pinState(place)" [width]="24" />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-[17px] font-semibold text-ink">{{
+                  place.name
+                }}</span>
+                <span class="block truncate text-[16px] leading-snug text-ink-2">{{
+                  resultText(place)
+                }}</span>
+              </span>
+            </button>
+          } @empty {
+            <p class="m-0 border-t border-line px-5 py-6 text-[16px] leading-relaxed text-ink-2">
+              @if (store.error()) {
+                {{ store.error() }}
+              } @else if (store.activeFilterCount() > 0) {
+                Ningún sitio cumple todo. Mueve el mapa o quita algún filtro.
+              } @else {
+                No hay sitios aquí. Mueve el mapa para buscar en otra zona.
+              }
+            </p>
+          }
         }
-      }
-    </div>
+      </div>
 
-    <footer class="space-y-2.5 border-t border-line px-5 py-3">
-      <app-accessibility-legend />
       @if (store.demoMode()) {
-        <p class="text-[15px] leading-relaxed text-ink-3">
+        <p
+          class="m-0 flex-none border-t border-line px-5 py-2.5 text-[14px] leading-snug text-ink-3"
+        >
           Datos de lugares: © Overture Maps Foundation (CDLA-Permissive 2.0).
         </p>
       }
-    </footer>
-  </aside>
-
-  <!-- Ficha del lugar seleccionado: entra y sale con animación -->
-  @if (store.selectedPlace(); as place) {
-    <div
-      class="absolute inset-x-0 bottom-0 z-30 pb-safe lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-24 lg:w-[368px] lg:p-0"
-      animate.enter="sheet-enter"
-      animate.leave="sheet-leave"
-    >
-      <app-place-sheet
-        [place]="place"
-        [fit]="fit.resultFor(place.id)"
-        (dismiss)="store.clearSelection()"
-        (details)="openDetails(place)"
-      />
     </div>
-  }
+  </section>
+
+  <div class="relative min-w-0 flex-1">
+    <app-map-canvas
+      class="absolute inset-0"
+      [center]="store.mapCenter() ?? defaultCenter"
+      [zoom]="store.zoom()"
+      [places]="store.visiblePlaces()"
+      [fits]="fit.results()"
+      [selectedId]="store.selectedPlace()?.id ?? null"
+      [dark]="theme.dark()"
+      (placeClick)="selectPlace($event)"
+      (mapClick)="onMapClick()"
+      (boundsChange)="store.onCameraIdle($event)"
+      (zoomChange)="store.onZoomChange($event)"
+    />
+
+    <!-- Todo lo que flota va en una columna: nada puede tapar a nada -->
+    <div class="pointer-events-none absolute inset-0 z-10 flex flex-col items-end">
+      <div
+        class="flex w-full flex-none flex-col items-center gap-2 px-3 pt-[calc(92px+env(safe-area-inset-top))] lg:px-4 lg:pt-4"
+      >
+        @if (store.locationDisabled()) {
+          <div
+            class="pointer-events-auto flex w-full max-w-xl items-center gap-3 rounded-[10px] border border-line bg-surface pl-4 pr-1 text-ink shadow-e2"
+            role="status"
+          >
+            <app-icon name="location_off" [size]="20" class="text-ink-2" />
+            <p class="m-0 min-w-0 flex-1 py-2 text-[15px] leading-snug">
+              La ubicación está desactivada. Actívala en los ajustes y pulsa recargar.
+            </p>
+            <button
+              type="button"
+              class="grid size-11 flex-none place-items-center rounded-[10px] hover:bg-surface-variant"
+              aria-label="Recargar ubicación"
+              (click)="store.refreshLocation()"
+            >
+              <app-icon name="refresh" [size]="20" />
+            </button>
+          </div>
+        }
+        @if (store.showSearchArea()) {
+          <button
+            type="button"
+            class="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 text-[16px] font-semibold text-primary shadow-e2 transition-colors hover:bg-surface-variant"
+            (click)="searchThisArea()"
+          >
+            <app-icon name="refresh" [size]="18" />
+            Buscar en esta zona
+          </button>
+        }
+      </div>
+
+      @if (!mobile()) {
+        @if (store.selectedPlace(); as place) {
+          <div
+            class="pointer-events-auto mr-4 mt-4 flex min-h-0 w-[min(368px,calc(100%-2rem))] flex-col"
+            animate.enter="animate-fade-in"
+          >
+            <app-place-sheet
+              [place]="place"
+              [fit]="fit.resultFor(place.id)"
+              (dismiss)="store.clearSelection()"
+              (details)="openDetails(place)"
+            />
+          </div>
+        }
+      }
+
+      <app-map-controls
+        class="pointer-events-auto mr-3 mt-auto flex-none pt-3 lg:mb-10 lg:mr-4"
+        [class]="store.selectedPlace() ? 'mb-4' : 'mb-[min(230px,24dvh)]'"
+        (myLocation)="store.onMyLocation()"
+        (zoomIn)="store.zoomIn()"
+        (zoomOut)="store.zoomOut()"
+      />
+
+      <!-- Móvil: la barra y, al elegir un sitio, su ficha en el mismo hueco -->
+      @if (mobile()) {
+        <div class="grid min-h-0 w-full">
+          @if (!store.selectedPlace()) {
+            <a
+              routerLink="/lista"
+              [queryParams]="listQueryParams()"
+              class="pointer-events-auto flex min-h-[68px] items-center justify-between gap-3 self-end rounded-t-[18px] bg-surface px-[18px] text-[17px] text-ink shadow-[0_-6px_24px_rgb(16_24_40_/_16%)] [grid-area:1/1] pb-safe focus-visible:-outline-offset-4"
+            >
+              <span>{{ countText() }}</span>
+              <span class="flex flex-none items-center gap-1 font-semibold text-primary">
+                Ver lista
+                <app-icon name="chevron_right" [size]="20" />
+              </span>
+            </a>
+          }
+          @if (store.selectedPlace(); as place) {
+            <div
+              class="pointer-events-auto flex min-h-0 flex-col self-end [grid-area:1/1]"
+              animate.enter="sheet-enter"
+              animate.leave="sheet-leave"
+            >
+              <app-place-sheet
+                [place]="place"
+                [fit]="fit.resultFor(place.id)"
+                (dismiss)="store.clearSelection()"
+                (details)="openDetails(place)"
+              />
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (store.searchActive()) {
+      <button
+        type="button"
+        class="absolute inset-0 z-[15] h-full w-full cursor-default"
+        aria-label="Cerrar búsqueda"
+        tabindex="-1"
+        (click)="closeSearch()"
+      ></button>
+    }
+  </div>
+
+  <app-filters-panel
+    [open]="filtersOpen()"
+    [categories]="store.filter().categories"
+    [criteria]="store.filter().criteria"
+    [states]="store.filter().states"
+    [includePartial]="store.filter().includePartial"
+    [confirmedOnly]="store.filter().confirmedOnly"
+    [activeCount]="store.activeFilterCount()"
+    [resultCount]="store.visiblePlaces().length"
+    [loading]="store.loading()"
+    [showStates]="true"
+    (categoryToggle)="store.toggleCategory($event)"
+    (criterionToggle)="store.toggleCriterion($event)"
+    (stateToggle)="store.toggleState($event)"
+    (includePartialChange)="store.setIncludePartial($event)"
+    (confirmedOnlyChange)="store.setConfirmedOnly($event)"
+    (clearFilters)="store.clearFilters()"
+    (fitRetry)="retryFit()"
+    (dismiss)="filtersOpen.set(false)"
+  />
 </div>

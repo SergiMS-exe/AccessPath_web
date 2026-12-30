@@ -2,7 +2,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, effect, inject, signal } from '@angular/core';
 
 import { AuthStore } from '../../../core/auth/auth.store';
-import { NavigationCountsService } from '../../../core/layout/navigation-counts.service';
 
 export interface RecentRating {
   readonly placeId: string;
@@ -22,7 +21,6 @@ const KEY_PREFIX = 'ap_recent_ratings';
 export class ReviewsStore {
   private readonly auth = inject(AuthStore);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly counts = inject(NavigationCountsService);
   private readonly _items = signal<readonly RecentRating[]>(this.read());
 
   readonly items = this._items.asReadonly();
@@ -32,9 +30,7 @@ export class ReviewsStore {
     effect(() => {
       this.auth.user();
       this.auth.isDemo();
-      const items = this.read();
-      this._items.set(items);
-      this.counts.setReviews(items.length);
+      this._items.set(this.read());
     });
   }
 
@@ -49,13 +45,11 @@ export class ReviewsStore {
       ...this._items().filter((item) => item.placeId !== place.id),
     ].slice(0, 50);
     this._items.set(next);
-    this.counts.setReviews(next.length);
     this.write(next);
   }
 
   clear(): void {
     this._items.set([]);
-    this.counts.setReviews(0);
     this.write([]);
   }
 

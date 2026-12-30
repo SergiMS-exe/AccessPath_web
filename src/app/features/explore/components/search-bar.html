@@ -1,243 +1,149 @@
-<div class="px-4 py-2">
-  <div
-    class="w-full rounded-xl border border-line bg-surface shadow-e2 transition-colors duration-150 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25"
-  >
-    <!-- Fila de búsqueda -->
-    <div class="flex items-center gap-2 py-2 pl-5 pr-2">
-      @if (catalogMode()) {
-        <button
-          type="button"
-          class="grid size-10 flex-none place-items-center rounded-full text-icon hover:bg-surface-variant"
-          aria-label="Volver a la búsqueda local"
-          (click)="exitCatalog()"
-        >
-          <app-icon name="arrow_back" [size]="20" />
-        </button>
-      } @else {
-        <button
-          type="button"
-          class="grid size-10 flex-none place-items-center rounded-full text-icon hover:bg-surface-variant"
-          aria-label="Abrir menú"
-          (click)="menuClick.emit()"
-        >
-          <app-icon name="menu" [size]="20" />
-        </button>
-      }
-
-      <div class="relative min-w-0 flex-1">
-        <input
-          type="text"
-          role="searchbox"
-          [value]="query()"
-          placeholder="Buscar lugares accesibles"
-          autocomplete="off"
-          enterkeyhint="search"
-          class="w-full border-0 bg-transparent py-2 text-[16px] font-medium text-ink outline-none placeholder:font-normal placeholder:text-ink-3"
-          aria-label="Buscar lugares accesibles"
-          (input)="onInput($event)"
-          (focus)="onFocus()"
-          (blur)="onBlur()"
-        />
-      </div>
-
-      @if (query()) {
-        <button
-          type="button"
-          class="grid size-10 flex-none place-items-center rounded-full text-icon hover:bg-surface-variant"
-          aria-label="Limpiar búsqueda"
-          (click)="clearQuery($event)"
-        >
-          <app-icon name="close" [size]="18" />
-        </button>
-      }
-
-      @if (!catalogMode()) {
-        <button
-          type="button"
-          class="relative grid size-10 flex-none place-items-center rounded-full hover:bg-surface-variant"
-          [class.text-primary]="filtersOpen() || activeCount() > 0"
-          [class.text-icon]="!filtersOpen() && activeCount() === 0"
-          [attr.aria-label]="
-            'Filtros' + (activeCount() > 0 ? ' (' + activeCount() + ' activos)' : '')
-          "
-          [attr.aria-expanded]="filtersOpen()"
-          (click)="filtersOpen.set(!filtersOpen())"
-        >
-          <app-icon name="filter_alt" [size]="20" />
-          @if (activeCount() > 0) {
-            <span
-              class="absolute right-1 top-1 size-2 rounded-full bg-primary ring-2 ring-surface"
-            ></span>
-          }
-        </button>
-      }
-    </div>
-
-    <!-- Resultados / catálogo -->
-    @if (showDropdown()) {
-      <div class="animate-fade-in">
-        <div class="mx-5 h-px bg-line"></div>
-
-        @if (catalogMode()) {
-          @if (importing()) {
-            <div class="flex items-center gap-3 px-5 py-3.5">
-              <app-spinner [size]="18" />
-              <span class="text-[13px] text-ink-2">Añadiendo lugar...</span>
-            </div>
-          } @else if (searchingCatalog()) {
-            <div class="flex justify-center px-5 py-3.5"><app-spinner [size]="18" /></div>
-          } @else if (catalogError()) {
-            <p class="px-5 py-3 text-[13px] text-error" role="alert">{{ catalogError() }}</p>
-          } @else if (suggestions().length > 0) {
-            <ul class="max-h-[280px] overflow-y-auto thin-scroll">
-              @for (item of suggestions(); track item.placeId + item.externalId) {
-                <li>
-                  <button
-                    type="button"
-                    class="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-surface-variant disabled:opacity-60"
-                    [disabled]="importing()"
-                    (click)="importSuggestion(item)"
-                  >
-                    <app-icon name="place" [size]="20" class="text-ink-3" />
-                    <span class="min-w-0 flex-1">
-                      <span class="block truncate text-[15px] font-medium text-ink">{{
-                        item.mainText
-                      }}</span>
-                      <span class="block truncate text-[12px] text-ink-2">{{
-                        item.secondaryText
-                      }}</span>
-                    </span>
-                  </button>
-                  <div class="mx-5 h-px bg-line"></div>
-                </li>
-              }
-            </ul>
-          } @else if (query().length >= 3) {
-            <p class="px-5 py-3 text-[13px] text-ink-3">No se encontraron resultados</p>
-          }
-        } @else {
-          @if (filteredPlaces().length > 0) {
-            <ul class="max-h-[240px] overflow-y-auto thin-scroll">
-              @for (place of filteredPlaces(); track place.id) {
-                <li>
-                  <button
-                    type="button"
-                    class="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-surface-variant"
-                    (click)="selectPlace(place)"
-                  >
-                    <app-icon [name]="categoryIcon(place)" [size]="20" class="text-primary" />
-                    <span class="min-w-0 flex-1">
-                      <span class="block truncate text-[15px] font-medium text-ink">{{
-                        place.name
-                      }}</span>
-                      @if (place.address) {
-                        <span class="block truncate text-[12px] text-ink-2">{{
-                          place.address
-                        }}</span>
-                      }
-                    </span>
-                  </button>
-                  <div class="mx-5 h-px bg-line"></div>
-                </li>
-              }
-            </ul>
-          }
-
-          <button
-            type="button"
-            class="flex min-h-12 w-full items-center gap-3 px-5 py-3 text-left text-primary"
-            (click)="enterCatalog()"
-          >
-            <app-icon name="search" [size]="18" />
-            <span class="flex-1 text-[13px] font-medium"
-              >Buscar "{{ query() }}" en el catálogo</span
-            >
-            <app-icon name="arrow_forward" [size]="16" />
-          </button>
-          <a
-            routerLink="/lista"
-            [queryParams]="{ q: query().trim() }"
-            class="flex min-h-12 w-full items-center gap-3 px-5 py-3 text-left text-primary"
-            (click)="blur()"
-          >
-            <app-icon name="list" [size]="18" aria-hidden="true" />
-            <span class="flex-1 text-[13px] font-medium"
-              >Ver «{{ query().trim() }}» en la lista</span
-            >
-            <app-icon name="arrow_forward" [size]="16" />
-          </a>
-        }
-      </div>
+<div
+  class="w-full rounded-[10px] border border-line-strong bg-surface transition-colors duration-150 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
+>
+  <!-- Fila de búsqueda -->
+  <div class="flex min-h-[50px] items-center">
+    @if (catalogMode()) {
+      <button
+        type="button"
+        class="grid size-12 flex-none place-items-center rounded-[10px] text-ink hover:bg-surface-variant"
+        aria-label="Volver a la búsqueda local"
+        (click)="exitCatalog()"
+      >
+        <app-icon name="arrow_back" [size]="22" />
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="grid size-12 flex-none place-items-center rounded-[10px] text-ink hover:bg-surface-variant lg:hidden"
+        aria-label="Abrir el menú"
+        (click)="menuClick.emit()"
+      >
+        <app-icon name="menu" [size]="22" />
+      </button>
+      <span class="hidden flex-none pl-4 pr-2 text-ink-2 lg:flex" aria-hidden="true">
+        <app-icon name="search" [size]="20" />
+      </span>
     }
 
-    <!-- Filtros -->
-    @if (filtersOpen() && !showDropdown()) {
-      <div class="animate-fade-in">
-        <div class="mx-4 h-px bg-line"></div>
-        <div class="py-2">
-          <div class="flex items-center justify-between px-5">
-            <p class="text-[14px] font-semibold text-ink">Categoría</p>
-            @if (activeCount() > 0) {
-              <button
-                type="button"
-                class="rounded-lg px-3 py-1.5 text-[13px] font-medium text-primary hover:bg-surface-variant"
-                (click)="clearFilters.emit()"
-              >
-                Limpiar
-              </button>
-            }
-          </div>
+    <input
+      type="text"
+      role="searchbox"
+      [value]="query()"
+      placeholder="Buscar un sitio"
+      autocomplete="off"
+      enterkeyhint="search"
+      class="h-[50px] min-w-0 flex-1 border-0 bg-transparent px-1 text-[17px] text-ink outline-none placeholder:text-ink-2"
+      aria-label="Buscar un sitio"
+      (input)="onInput($event)"
+      (focus)="onFocus()"
+      (blur)="onBlur()"
+    />
 
-          <div
-            class="flex gap-2 overflow-x-auto px-5 py-2 thin-scroll"
-            role="group"
-            aria-label="Filtrar por categoría"
-          >
-            @for (category of categories; track category) {
-              <button
-                type="button"
-                class="min-h-8 flex-none rounded-lg border px-3 text-[12px] font-medium transition-colors"
-                [class]="
-                  selectedCategories().has(category)
-                    ? 'border-primary bg-primary text-on-primary'
-                    : 'border-line bg-surface text-ink-2 hover:bg-surface-variant'
-                "
-                [attr.aria-pressed]="selectedCategories().has(category)"
-                (click)="toggleCategory(category)"
-              >
-                {{ categoryLabel(category) }}
-              </button>
-            }
-          </div>
+    @if (query()) {
+      <button
+        type="button"
+        class="grid size-11 flex-none place-items-center rounded-[10px] text-ink hover:bg-surface-variant"
+        aria-label="Limpiar búsqueda"
+        (click)="clearQuery($event)"
+      >
+        <app-icon name="close" [size]="20" />
+      </button>
+    }
 
-          <div class="flex items-center justify-between px-5 pt-1">
-            <p class="text-[14px] font-semibold text-ink">Estado de accesibilidad</p>
-            <p class="text-[13px] font-semibold text-primary">{{ statesSummary() }}</p>
-          </div>
-
-          <div
-            class="flex gap-2 overflow-x-auto px-5 py-2 thin-scroll"
-            role="group"
-            aria-label="Filtrar por estado de accesibilidad"
-          >
-            @for (state of states; track state) {
-              <button
-                type="button"
-                class="min-h-8 flex-none rounded-lg border px-3 text-[12px] font-medium transition-colors"
-                [class]="
-                  selectedStates().has(state)
-                    ? stateClass(state)
-                    : 'border-line bg-surface text-ink-2 hover:bg-surface-variant'
-                "
-                [attr.aria-pressed]="selectedStates().has(state)"
-                (click)="toggleState(state)"
-              >
-                {{ stateLabel(state) }}
-              </button>
-            }
-          </div>
-        </div>
-      </div>
+    @if (!catalogMode()) {
+      <app-filters-button [count]="activeCount()" (click)="filtersClick.emit()" />
     }
   </div>
+
+  <!-- Resultados / catálogo -->
+  @if (showDropdown()) {
+    <div class="animate-fade-in">
+      <div class="mx-4 h-px bg-line"></div>
+
+      @if (catalogMode()) {
+        @if (importing()) {
+          <div class="flex items-center gap-3 px-4 py-3.5">
+            <app-spinner [size]="18" />
+            <span class="text-[16px] text-ink-2">Añadiendo lugar...</span>
+          </div>
+        } @else if (searchingCatalog()) {
+          <div class="flex justify-center px-4 py-3.5"><app-spinner [size]="18" /></div>
+        } @else if (catalogError()) {
+          <p class="px-4 py-3 text-[16px] text-error" role="alert">{{ catalogError() }}</p>
+        } @else if (suggestions().length > 0) {
+          <ul class="max-h-[280px] overflow-y-auto thin-scroll">
+            @for (item of suggestions(); track item.placeId + item.externalId) {
+              <li>
+                <button
+                  type="button"
+                  class="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-variant disabled:opacity-60"
+                  [disabled]="importing()"
+                  (click)="importSuggestion(item)"
+                >
+                  <app-icon name="place" [size]="20" class="text-ink-3" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-[17px] font-medium text-ink">{{
+                      item.mainText
+                    }}</span>
+                    <span class="block truncate text-[15px] text-ink-2">{{
+                      item.secondaryText
+                    }}</span>
+                  </span>
+                </button>
+                <div class="mx-4 h-px bg-line"></div>
+              </li>
+            }
+          </ul>
+        } @else if (query().length >= 3) {
+          <p class="px-4 py-3 text-[16px] text-ink-3">No se encontraron resultados</p>
+        }
+      } @else {
+        @if (filteredPlaces().length > 0) {
+          <ul class="max-h-[240px] overflow-y-auto thin-scroll">
+            @for (place of filteredPlaces(); track place.id) {
+              <li>
+                <button
+                  type="button"
+                  class="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-variant"
+                  (click)="selectPlace(place)"
+                >
+                  <app-icon [name]="categoryIcon(place)" [size]="20" class="text-ink-2" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-[17px] font-medium text-ink">{{
+                      place.name
+                    }}</span>
+                    @if (place.address) {
+                      <span class="block truncate text-[15px] text-ink-2">{{ place.address }}</span>
+                    }
+                  </span>
+                </button>
+                <div class="mx-4 h-px bg-line"></div>
+              </li>
+            }
+          </ul>
+        }
+
+        <button
+          type="button"
+          class="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left text-primary"
+          (click)="enterCatalog()"
+        >
+          <app-icon name="search" [size]="18" />
+          <span class="flex-1 text-[16px] font-medium">Buscar "{{ query() }}" en el catálogo</span>
+          <app-icon name="arrow_forward" [size]="16" />
+        </button>
+        <a
+          routerLink="/lista"
+          [queryParams]="{ q: query().trim() }"
+          class="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left text-primary"
+          (click)="blur()"
+        >
+          <app-icon name="list" [size]="18" aria-hidden="true" />
+          <span class="flex-1 text-[16px] font-medium">Ver «{{ query().trim() }}» en la lista</span>
+          <app-icon name="arrow_forward" [size]="16" />
+        </a>
+      }
+    </div>
+  }
 </div>

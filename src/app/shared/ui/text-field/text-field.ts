@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { Icon } from '../icon/icon';
 import { Spinner } from '../spinner/spinner';
@@ -6,9 +6,7 @@ import { Spinner } from '../spinner/spinner';
 let nextFieldId = 1;
 
 /**
- * Campo de texto tipo Material 3 con label flotante, replicando el
- * `OutlinedTextField` de la app móvil (contenedor `surfaceVariant`, radio 12,
- * label que sube al enfocar o escribir).
+ * Campo de texto con la etiqueta siempre visible encima y borde `lineStrong`.
  */
 @Component({
   selector: 'app-text-field',
@@ -16,8 +14,9 @@ let nextFieldId = 1;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="w-full">
+      <label [for]="id" class="mb-1.5 block text-[17px] font-medium text-ink">{{ label() }}</label>
       <div
-        class="flex items-center gap-3 rounded-xl px-4 transition-shadow duration-150"
+        class="flex min-h-[54px] items-center gap-3 rounded-[10px] border bg-surface pl-4 pr-1.5 transition-shadow duration-150"
         [class]="containerClasses()"
       >
         @if (leadingIcon()) {
@@ -38,32 +37,26 @@ let nextFieldId = 1;
             [attr.aria-invalid]="error() ? 'true' : null"
             [attr.aria-describedby]="error() ? id + '-error' : hint() ? id + '-hint' : null"
             [attr.enterkeyhint]="enterKeyHint()"
-            class="peer w-full appearance-none border-0 bg-transparent pb-1.5 pt-5 text-[15px] text-ink outline-none placeholder:text-transparent disabled:opacity-60"
+            class="h-[52px] w-full appearance-none border-0 bg-transparent text-[17px] text-ink outline-none placeholder:text-ink-3 disabled:opacity-60"
             (input)="onInput($event)"
             (keydown.enter)="submit.emit()"
-            (focus)="focused.set(true)"
-            (blur)="focused.set(false)"
           />
-          <label
-            [for]="id"
-            class="pointer-events-none absolute left-0 top-4 origin-left text-[14px] text-ink-2 transition-all duration-150 peer-focus:top-1.5 peer-focus:text-[11px] peer-focus:text-primary peer-[:not(:placeholder-shown)]:top-1.5 peer-[:not(:placeholder-shown)]:text-[11px]"
-            [class.text-primary]="focused()"
-            >{{ label() }}</label
-          >
           @if (loading()) {
-            <span class="absolute right-0 top-4 text-primary"><app-spinner [size]="16" /></span>
+            <span class="absolute right-0 top-[18px] text-primary"
+              ><app-spinner [size]="16"
+            /></span>
           }
         </div>
 
         @if (trailingIcon()) {
           <button
             type="button"
-            class="grid size-10 place-items-center rounded-full text-ink-2 transition-colors hover:bg-ink/6"
+            class="grid size-11 flex-none place-items-center rounded-[10px] text-ink-2 transition-colors hover:bg-ink/6"
             [attr.aria-label]="trailingLabel()"
             [attr.aria-pressed]="trailingPressed()"
             (click)="trailingClick.emit()"
           >
-            <app-icon [name]="trailingIcon()!" [size]="18" />
+            <app-icon [name]="trailingIcon()!" [size]="20" />
           </button>
         }
 
@@ -71,11 +64,11 @@ let nextFieldId = 1;
       </div>
 
       @if (error()) {
-        <p [id]="id + '-error'" class="mt-1 px-1 text-[12px] text-error" role="alert">
+        <p [id]="id + '-error'" class="mt-1 text-[15px] text-error" role="alert">
           {{ error() }}
         </p>
       } @else if (hint()) {
-        <p [id]="id + '-hint'" class="mt-1 px-1 text-[12px] text-ink-3">{{ hint() }}</p>
+        <p [id]="id + '-hint'" class="mt-1 text-[15px] text-ink-3">{{ hint() }}</p>
       }
     </div>
   `,
@@ -104,7 +97,6 @@ export class TextField {
   readonly valueChange = output<string>();
   readonly trailingClick = output<void>();
   readonly submit = output<void>();
-  protected readonly focused = signal(false);
 
   protected readonly effectiveType = computed(() => {
     if (this.type() !== 'password') {
@@ -115,8 +107,8 @@ export class TextField {
 
   protected readonly containerClasses = computed(() =>
     this.error()
-      ? 'bg-surface-variant ring-1 ring-error'
-      : 'bg-surface-variant ring-1 ring-transparent focus-within:ring-primary/70',
+      ? 'border-error ring-1 ring-error'
+      : 'border-line-strong focus-within:border-primary focus-within:ring-1 focus-within:ring-primary',
   );
 
   protected onInput(event: Event): void {

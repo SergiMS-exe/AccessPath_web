@@ -9,14 +9,12 @@ import { Icon } from '../icon/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex flex-col items-center justify-center gap-3 rounded-2xl bg-surface-variant px-6 py-10 text-center"
+      class="flex flex-col items-center justify-center gap-3 rounded-[14px] bg-surface-variant px-6 py-10 text-center"
     >
-      <span class="grid size-14 place-items-center rounded-full bg-surface text-ink-3 shadow-e1">
-        <app-icon [name]="icon()" [size]="26" />
-      </span>
-      <h2 class="text-[16px] font-semibold text-ink">{{ title() }}</h2>
+      <app-icon [name]="icon()" [size]="28" class="text-ink-2" />
+      <h2 class="m-0 text-[18px] font-semibold text-ink">{{ title() }}</h2>
       @if (description()) {
-        <p class="max-w-sm text-[13px] leading-relaxed text-ink-3">{{ description() }}</p>
+        <p class="m-0 max-w-sm text-[16px] leading-relaxed text-ink-2">{{ description() }}</p>
       }
       <ng-content />
     </div>

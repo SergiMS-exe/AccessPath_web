@@ -19,7 +19,7 @@ import { Icon } from '../../../../shared/ui/icon/icon';
 import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
-import { CategoryChip } from '../../components/category-chip';
+import { MobileHeader } from '../../../../core/layout/mobile-header/mobile-header';
 import { AccessibilityCard } from '../../components/accessibility-card';
 import { PhotoGallery } from '../../components/photo-gallery';
 import { PhotoLightbox } from '../../components/photo-lightbox';
@@ -36,9 +36,9 @@ import type { Place } from '../../domain/place.model';
 
 /**
  * Detalle de un lugar: ficha del sitio con tarjeta de accesibilidad, fotos y
- * comentarios. En móvil sigue el orden nombre, dirección, tarjeta, descripción,
- * comentarios, acción y fotos; en escritorio las acciones van bajo el título y
- * el contenido se reparte en dos columnas anchas.
+ * comentarios. El orden es siempre cabecera, tarjeta, «Contar mi experiencia»,
+ * fotos y comentarios; a partir de 1150 px la acción sube junto a «Cómo llegar»
+ * y los comentarios pasan a una segunda columna.
  */
 @Component({
   selector: 'app-place-detail-page',
@@ -48,7 +48,7 @@ import type { Place } from '../../domain/place.model';
     Icon,
     Skeleton,
     EmptyState,
-    CategoryChip,
+    MobileHeader,
     AccessibilityCard,
     PhotoGallery,
     PhotoLightbox,
@@ -61,33 +61,43 @@ import type { Place } from '../../domain/place.model';
       <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {{ loadingStatus() }}
       </p>
-      <!-- Cabecera móvil -->
-      <header
-        class="sticky top-0 z-20 flex items-center justify-between bg-canvas/95 px-2 py-2 pt-safe backdrop-blur lg:hidden"
-      >
+      <app-mobile-header [title]="detail()?.name ?? ''" [back]="true">
         <button
           type="button"
-          class="grid size-12 flex-none place-items-center rounded-xl text-icon hover:bg-surface-variant"
-          aria-label="Volver"
-          (click)="back()"
-        >
-          <app-icon name="arrow_back" [size]="24" />
-        </button>
-        <button
-          type="button"
-          class="grid size-12 flex-none place-items-center rounded-xl"
+          class="grid size-12 flex-none place-items-center rounded-[10px] hover:bg-surface/60"
           [class.text-primary]="saved()"
-          [class.text-icon]="!saved()"
           [attr.aria-label]="saved() ? 'Quitar de sitios guardados' : 'Guardar sitio'"
           [attr.aria-pressed]="saved()"
           (click)="toggleSaved()"
         >
           <app-icon [name]="saved() ? 'bookmark' : 'bookmark_border'" [size]="24" />
         </button>
-      </header>
+        @if (detail(); as place) {
+          <div apSupporting class="mt-2 flex flex-wrap items-center gap-x-2">
+            <p class="m-0 text-[17px] text-ink-2">
+              {{ place.address || 'Dirección no disponible' }}
+            </p>
+            <a
+              [href]="directionsUrl()"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center text-[17px] text-primary underline underline-offset-4"
+              >Cómo llegar</a
+            >
+            <button
+              type="button"
+              class="grid size-11 flex-none place-items-center rounded-[10px] text-ink-2 hover:bg-surface/60"
+              aria-label="Copiar dirección"
+              (click)="copyAddress()"
+            >
+              <app-icon name="content_copy" [size]="18" />
+            </button>
+          </div>
+        }
+      </app-mobile-header>
 
       <div
-        class="mx-auto w-full max-w-[1080px] px-4 pb-12 lg:px-6 lg:py-12"
+        class="mx-auto w-full max-w-[1144px] px-4 pb-10 pt-[22px] lg:px-8 lg:py-12"
         [attr.aria-busy]="(store.loading() && !detail()) || loadingSkeleton() ? 'true' : 'false'"
       >
         @if (loadingSkeleton() || (store.loading() && !detail())) {
@@ -108,15 +118,10 @@ import type { Place } from '../../domain/place.model';
               </div>
             </div>
 
-            <div class="lg:hidden">
-              <app-skeleton class="h-9 w-4/5 rounded-lg"></app-skeleton>
-              <app-skeleton class="mt-2 h-5 w-1/2 rounded-md"></app-skeleton>
-            </div>
-
             <div
-              class="mt-6 grid grid-cols-1 gap-y-6 min-[1150px]:grid-cols-[1.35fr_1fr] min-[1150px]:items-start min-[1150px]:gap-x-12"
+              class="grid grid-cols-1 gap-6 min-[1150px]:grid-cols-[1.35fr_1fr] min-[1150px]:items-start min-[1150px]:gap-x-12"
             >
-              <div class="order-1 min-w-0 min-[1150px]:col-start-1 min-[1150px]:row-start-1">
+              <div class="flex min-w-0 flex-col gap-6">
                 <div class="rounded-[14px] bg-surface p-5">
                   <app-skeleton class="h-7 w-2/3 rounded-md"></app-skeleton>
                   <div class="mt-5 space-y-4">
@@ -132,34 +137,22 @@ import type { Place } from '../../domain/place.model';
                   </div>
                   <app-skeleton class="mt-5 h-11 w-full rounded-lg"></app-skeleton>
                 </div>
-              </div>
-
-              <div
-                class="order-3 min-w-0 lg:order-5 min-[1150px]:col-start-2 min-[1150px]:row-start-1 min-[1150px]:row-span-3"
-              >
-                <app-skeleton class="h-7 w-44 rounded-md"></app-skeleton>
-                <div class="mt-5 flex flex-col gap-5">
-                  @for (card of [1, 2]; track card) {
-                    <div>
-                      <div class="flex items-center justify-between gap-3">
-                        <app-skeleton class="h-5 w-40 rounded-md"></app-skeleton>
-                        <app-skeleton class="size-11 rounded-full"></app-skeleton>
-                      </div>
-                      <div class="mt-3 space-y-2">
-                        <app-skeleton class="h-4 w-full rounded-md"></app-skeleton>
-                        <app-skeleton class="h-4 w-5/6 rounded-md"></app-skeleton>
-                      </div>
-                    </div>
+                <div class="grid grid-cols-3 gap-2">
+                  @for (photo of [1, 2, 3]; track photo) {
+                    <app-skeleton class="h-24 rounded-[10px] lg:h-[104px]"></app-skeleton>
                   }
                 </div>
               </div>
 
-              <div
-                class="order-5 min-w-0 lg:order-3 min-[1150px]:col-start-1 min-[1150px]:row-start-3"
-              >
-                <div class="grid grid-cols-3 gap-2">
-                  @for (photo of [1, 2, 3]; track photo) {
-                    <app-skeleton class="h-24 rounded-[10px] lg:h-[104px]"></app-skeleton>
+              <div class="min-w-0">
+                <app-skeleton class="h-7 w-44 rounded-md"></app-skeleton>
+                <div class="mt-5 flex flex-col gap-5">
+                  @for (card of [1, 2]; track card) {
+                    <div class="space-y-2">
+                      <app-skeleton class="h-5 w-40 rounded-md"></app-skeleton>
+                      <app-skeleton class="h-4 w-full rounded-md"></app-skeleton>
+                      <app-skeleton class="h-4 w-5/6 rounded-md"></app-skeleton>
+                    </div>
                   }
                 </div>
               </div>
@@ -176,7 +169,7 @@ import type { Place } from '../../domain/place.model';
                 <app-button (click)="reload()">Reintentar</app-button>
                 <a
                   routerLink="/mapa"
-                  class="inline-flex min-h-12 items-center rounded-xl border border-line px-4 text-[15px] font-semibold text-ink"
+                  class="inline-flex min-h-12 items-center rounded-[10px] border border-line-strong px-[22px] text-[17px] font-medium text-ink"
                   >Volver al mapa</a
                 >
               </div>
@@ -184,203 +177,143 @@ import type { Place } from '../../domain/place.model';
           </div>
         } @else if (detail(); as place) {
           <div class="animate-page-up">
-            <div class="hidden pb-4 lg:block">
+            <div class="hidden lg:block">
               <a
                 routerLink="/mapa"
-                class="inline-flex min-h-11 items-center gap-2 text-[17px] text-primary underline underline-offset-2"
+                class="inline-flex min-h-11 items-center gap-2 text-[17px] text-primary underline underline-offset-4"
               >
                 <app-icon name="arrow_back" [size]="20" /> Volver al mapa
               </a>
+              <h1
+                class="m-0 mt-3 text-balance text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink"
+              >
+                {{ place.name }}
+              </h1>
+              <div class="mt-1.5 flex items-center gap-1">
+                <p class="m-0 text-[18px] text-ink-2">
+                  {{ place.address || 'Dirección no disponible' }}
+                </p>
+                <button
+                  type="button"
+                  class="grid size-11 flex-none place-items-center rounded-[10px] text-ink-2 transition-colors hover:bg-surface-variant"
+                  aria-label="Copiar dirección"
+                  (click)="copyAddress()"
+                >
+                  <app-icon name="content_copy" [size]="18" />
+                </button>
+              </div>
+
+              <div class="mb-8 mt-6 flex flex-wrap items-center gap-3">
+                <app-button
+                  class="hidden min-[1150px]:block"
+                  [disabled]="store.loading()"
+                  (click)="contribute()"
+                  >{{ actionLabel() }}</app-button
+                >
+                <a
+                  [href]="directionsUrl()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex min-h-[50px] items-center justify-center rounded-[10px] border border-line-strong bg-surface px-[22px] text-[17px] font-medium text-ink transition-colors hover:bg-surface-variant"
+                >
+                  Cómo llegar
+                </a>
+                <button
+                  type="button"
+                  class="inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-[10px] border border-line-strong bg-surface px-[22px] text-[17px] font-medium text-ink transition-colors hover:bg-surface-variant"
+                  [attr.aria-pressed]="saved()"
+                  (click)="toggleSaved()"
+                >
+                  <app-icon
+                    [name]="saved() ? 'bookmark' : 'bookmark_border'"
+                    [size]="20"
+                    [class.text-primary]="saved()"
+                  />
+                  {{ saved() ? 'Guardado' : 'Guardar sitio' }}
+                </button>
+                @if (store.mySubmission(); as mine) {
+                  <p class="m-0 hidden w-full text-[17px] text-ink-2 min-[1150px]:block">
+                    {{ mySummary(mine) }}
+                  </p>
+                }
+              </div>
             </div>
-
-            <div class="hidden flex-wrap items-center gap-2 pb-2 lg:flex">
-              <app-category-chip [category]="category()" />
-              @if (store.demoMode()) {
-                <span class="font-mono text-[15px] text-warning">Datos de ejemplo</span>
-              }
-            </div>
-
-            <h1
-              class="m-0 text-[30px] font-semibold leading-[1.12] tracking-tight text-ink lg:text-[38px]"
-            >
-              {{ place.name }}
-            </h1>
-
-            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0">
-              <p class="m-0 text-[17px] text-ink-2">
-                {{ place.address || 'Dirección no disponible' }}
-              </p>
-              <a
-                [href]="directionsUrl()"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex min-h-11 items-center text-[17px] text-primary underline underline-offset-2 lg:hidden"
-              >
-                Cómo llegar
-              </a>
-              <button
-                type="button"
-                class="grid size-11 flex-none place-items-center rounded-xl text-icon transition-colors hover:bg-surface-variant"
-                aria-label="Copiar dirección"
-                (click)="copyAddress()"
-              >
-                <app-icon name="content_copy" [size]="18" />
-              </button>
-            </div>
-
-            @if (store.demoMode()) {
-              <p class="mt-1 text-[15px] text-warning lg:hidden">Datos de ejemplo</p>
-            }
-
-            <!-- Acciones de escritorio, bajo el título -->
-            <div class="mt-8 hidden flex-wrap items-center gap-3 lg:flex">
-              <app-button
-                size="lg"
-                [icon]="hasExperience() ? 'edit' : 'rate_review'"
-                [disabled]="store.loading()"
-                (click)="contribute()"
-              >
-                {{ hasExperience() ? 'Editar mi experiencia' : 'Contar mi experiencia' }}
-              </app-button>
-              <a
-                [href]="directionsUrl()"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex min-h-[50px] items-center justify-center rounded-[10px] border border-line-strong bg-surface px-[22px] text-[17px] font-medium text-ink transition-colors hover:bg-surface-variant"
-              >
-                Cómo llegar
-              </a>
-              <button
-                type="button"
-                class="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[10px] border px-[22px] text-[17px] font-medium transition-colors"
-                [class]="
-                  saved()
-                    ? 'border-primary/40 bg-surface-variant text-ink-2'
-                    : 'border-line-strong bg-surface text-ink hover:bg-surface-variant'
-                "
-                [attr.aria-pressed]="saved()"
-                (click)="toggleSaved()"
-              >
-                <app-icon [name]="saved() ? 'bookmark' : 'bookmark_border'" [size]="20" />
-                {{ saved() ? 'Guardado' : 'Guardar sitio' }}
-              </button>
-            </div>
-
-            @if (store.mySubmission(); as mine) {
-              <p class="mt-3 hidden text-[17px] text-ink-2 lg:block">{{ mySummary(mine) }}</p>
-            }
 
             <div
-              class="mt-6 grid grid-cols-1 gap-y-6 min-[1150px]:grid-cols-[1.35fr_1fr] min-[1150px]:items-start min-[1150px]:gap-x-12 lg:mt-8"
+              class="grid grid-cols-1 gap-6 min-[1150px]:grid-cols-[1.35fr_1fr] min-[1150px]:items-start min-[1150px]:gap-x-12"
             >
-              <div class="order-1 min-w-0 min-[1150px]:col-start-1 min-[1150px]:row-start-1">
+              <div class="flex min-w-0 flex-col gap-6 min-[1150px]:gap-5">
                 <app-accessibility-card
                   [fit]="fit()"
                   [dimensions]="dimensions()"
+                  [overallState]="place.accessibility.overallState"
                   [hasSession]="hasSession()"
-                  [placeId]="placeId"
                   (showDetail)="showAccessibility.set(true)"
                 />
-              </div>
 
-              @if ((place.description ?? '').trim()) {
-                <section
-                  class="order-2 min-w-0 min-[1150px]:col-start-1 min-[1150px]:row-start-2"
-                  aria-label="Descripción"
-                >
-                  <p class="m-0 text-[17px] leading-relaxed text-ink-2">
-                    {{ place.description }}
-                  </p>
-                </section>
-              }
-
-              <section
-                class="order-3 min-w-0 lg:order-5 min-[1150px]:col-start-2 min-[1150px]:row-start-1 min-[1150px]:row-span-3"
-                aria-labelledby="submissions-title"
-              >
-                <h2
-                  id="submissions-title"
-                  class="m-0 text-[21px] font-semibold tracking-tight text-ink lg:text-[24px]"
-                >
-                  Comentarios
-                </h2>
-
-                <div class="mt-3 flex flex-col gap-3">
-                  @if (store.loading()) {
-                    <div class="ap-skeleton-group flex flex-col gap-5" aria-hidden="true">
-                      @for (card of [1, 2]; track card) {
-                        <div>
-                          <div class="flex items-center justify-between gap-3">
-                            <app-skeleton class="h-5 w-40 rounded-md"></app-skeleton>
-                            <app-skeleton class="size-11 rounded-full"></app-skeleton>
-                          </div>
-                          <div class="mt-3 space-y-2">
-                            <app-skeleton class="h-4 w-full rounded-md"></app-skeleton>
-                            <app-skeleton class="h-4 w-5/6 rounded-md"></app-skeleton>
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  } @else if (submissions().length === 0) {
-                    <button
-                      type="button"
-                      class="flex w-full flex-col items-center gap-2 rounded-2xl bg-surface-variant px-6 py-8 text-center transition-colors hover:bg-line"
-                      aria-label="Añadir un comentario"
-                      (click)="contribute()"
-                    >
-                      <span
-                        class="grid size-14 place-items-center rounded-full bg-surface text-ink-3 shadow-e1"
-                      >
-                        <app-icon name="forum" [size]="26" />
-                      </span>
-                      <span class="text-[17px] font-semibold text-ink">
-                        Aún nadie ha contado nada
-                      </span>
-                      <span class="max-w-sm text-[15px] leading-relaxed text-ink-3">
-                        Sé la primera persona en valorar la accesibilidad de este sitio.
-                      </span>
-                      <span
-                        class="mt-1 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-primary"
-                      >
-                        <app-icon name="edit" [size]="16" /> Añade tu comentario
-                      </span>
-                    </button>
-                  } @else {
-                    @for (submission of submissions(); track submission.id) {
-                      <app-submission-card
-                        [submission]="submission"
-                        (photoClick)="openPhoto($event)"
-                        (changed)="reload()"
-                      />
-                    }
+                <div class="min-[1150px]:hidden">
+                  <app-button [block]="true" [disabled]="store.loading()" (click)="contribute()">{{
+                    actionLabel()
+                  }}</app-button>
+                  @if (store.mySubmission(); as mine) {
+                    <p class="m-0 mt-2 text-[16px] text-ink-2">{{ mySummary(mine) }}</p>
                   }
                 </div>
-              </section>
 
-              <div class="order-4 min-w-0 lg:hidden">
-                @if (store.mySubmission(); as mine) {
-                  <p class="mb-2 text-[17px] text-ink-2">{{ mySummary(mine) }}</p>
-                }
-                <app-button
-                  size="lg"
-                  [block]="true"
-                  [icon]="hasExperience() ? 'edit' : 'rate_review'"
-                  [disabled]="store.loading()"
-                  (click)="contribute()"
-                >
-                  {{ hasExperience() ? 'Editar mi experiencia' : 'Contar mi experiencia' }}
-                </app-button>
-              </div>
-
-              <section
-                class="order-5 min-w-0 lg:order-3 min-[1150px]:col-start-1 min-[1150px]:row-start-3"
-                aria-label="Fotos"
-              >
                 <app-photo-gallery
                   [photos]="photos()"
                   (photoClick)="lightboxIndex.set($event)"
                   (addPhoto)="contribute()"
                 />
+
+                @if ((place.description ?? '').trim() || store.demoMode()) {
+                  <section aria-label="Descripción" class="text-[17px] leading-relaxed text-ink-2">
+                    @if ((place.description ?? '').trim()) {
+                      <p class="m-0">{{ place.description }}</p>
+                    }
+                    @if (store.demoMode()) {
+                      <p class="m-0 text-[15px]">Modo demo: datos de ejemplo.</p>
+                    }
+                  </section>
+                }
+              </div>
+
+              <section class="min-w-0" aria-labelledby="submissions-title">
+                <h2
+                  id="submissions-title"
+                  class="m-0 text-[21px] font-semibold tracking-[-0.015em] text-ink lg:text-[24px]"
+                >
+                  Comentarios
+                </h2>
+
+                @if (store.loading()) {
+                  <div class="ap-skeleton-group mt-4 flex flex-col gap-5" aria-hidden="true">
+                    @for (card of [1, 2]; track card) {
+                      <div class="space-y-2">
+                        <app-skeleton class="h-5 w-40 rounded-md"></app-skeleton>
+                        <app-skeleton class="h-4 w-full rounded-md"></app-skeleton>
+                        <app-skeleton class="h-4 w-5/6 rounded-md"></app-skeleton>
+                      </div>
+                    }
+                  </div>
+                } @else if (submissions().length === 0) {
+                  <p class="m-0 mt-3 text-[17px] text-ink-2">Aún nadie ha contado nada.</p>
+                  <button
+                    type="button"
+                    class="min-h-11 text-[17px] text-primary underline underline-offset-4"
+                    (click)="contribute()"
+                  >
+                    Añadir un comentario
+                  </button>
+                } @else {
+                  @for (submission of submissions(); track submission.id) {
+                    <app-submission-card
+                      [submission]="submission"
+                      (photoClick)="openPhoto($event)"
+                      (changed)="reload()"
+                    />
+                  }
+                }
               </section>
             </div>
           </div>
@@ -461,10 +394,8 @@ export class PlaceDetailPage {
       ? `https://www.google.com/maps/dir/?api=1&destination=${detail.latitude},${detail.longitude}`
       : '';
   });
-  protected readonly category = computed(() =>
-    this.store.demoMode()
-      ? (findDemoPlace(this.placeId)?.category ?? ('other' as const))
-      : ('other' as const),
+  protected readonly actionLabel = computed(() =>
+    this.hasExperience() ? 'Editar mi experiencia' : 'Contar mi experiencia',
   );
 
   constructor() {
@@ -534,14 +465,6 @@ export class PlaceDetailPage {
       noindex: !seo.hasData,
       jsonLd: seo.jsonLd,
     });
-  }
-
-  protected back(): void {
-    if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      void this.router.navigateByUrl('/mapa');
-    }
   }
 
   protected async toggleSaved(): Promise<void> {

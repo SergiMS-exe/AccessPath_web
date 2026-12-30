@@ -2,7 +2,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, effect, inject, signal } from '@angular/core';
 
 import { AuthStore } from '../../../core/auth/auth.store';
-import { NavigationCountsService } from '../../../core/layout/navigation-counts.service';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { apiErrorMessage } from '../../../core/http/api-error';
 import { FitStore, ProfileHttp } from '../../places';
@@ -16,7 +15,6 @@ export class ProfileStore {
   private readonly auth = inject(AuthStore);
   private readonly fit = inject(FitStore);
   private readonly config = inject(APP_CONFIG);
-  private readonly counts = inject(NavigationCountsService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private readonly _loading = signal(true);
@@ -33,9 +31,7 @@ export class ProfileStore {
   readonly saved = this._saved.asReadonly();
   readonly error = this._error.asReadonly();
 
-  constructor() {
-    effect(() => this.counts.setNeeds(this._needs().size));
-  }
+  constructor() {}
 
   async load(): Promise<void> {
     this._loading.set(true);

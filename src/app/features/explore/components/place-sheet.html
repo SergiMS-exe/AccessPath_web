@@ -1,24 +1,21 @@
-<div class="mx-auto w-full max-w-xl lg:mx-0 lg:max-w-none">
+<div class="mx-auto flex min-h-0 w-full max-w-xl flex-col lg:mx-0 lg:max-w-none">
   <section
-    class="rounded-t-[18px] border border-line bg-surface px-4 pb-6 pt-1 shadow-e3 sm:rounded-2xl sm:p-6 lg:rounded-[14px] lg:p-5"
+    class="thin-scroll min-h-0 overflow-y-auto rounded-t-[18px] bg-surface px-[18px] pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-e3 lg:rounded-[14px] lg:p-5"
     role="dialog"
     aria-modal="false"
     [attr.aria-label]="place().name"
     [style.transform]="'translateY(' + dragOffset() + 'px)'"
   >
+    <!-- Solo para arrastrar con el dedo: con teclado o lector está «Cerrar ficha». -->
     <div
-      class="mx-auto -mt-1 mb-3 flex h-11 w-20 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
-      role="button"
-      tabindex="0"
-      aria-label="Deslizar hacia abajo para cerrar"
+      class="mx-auto flex h-6 w-24 cursor-grab touch-none items-center justify-center active:cursor-grabbing lg:hidden"
+      aria-hidden="true"
       (pointerdown)="startDrag($event)"
       (pointermove)="moveDrag($event)"
       (pointerup)="endDrag()"
       (pointercancel)="endDrag()"
-      (keydown.enter)="onHandleActivate($event)"
-      (keydown.space)="onHandleActivate($event)"
     >
-      <span class="h-1 w-10 rounded-full bg-line-strong/70"></span>
+      <span class="h-1 w-9 rounded-full bg-line"></span>
     </div>
 
     <div class="flex items-start justify-between gap-3">
@@ -27,10 +24,7 @@
           {{ place().name }}
         </h2>
         <p class="m-0 mt-1 text-[16px] leading-snug text-ink-2">
-          {{ categoryLabel() }}
-          @if (place().address) {
-            , {{ place().address }}
-          }
+          {{ subtitle() }}
         </p>
       </div>
       <button

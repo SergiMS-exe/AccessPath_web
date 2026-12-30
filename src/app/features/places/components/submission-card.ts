@@ -32,7 +32,7 @@ import { SubmissionActions } from './submission-actions';
       </header>
 
       @if (submission().comment) {
-        <p class="mt-2.5 text-[17px] leading-relaxed text-ink">{{ submission().comment }}</p>
+        <p class="m-0 text-[17px] leading-relaxed text-ink">{{ submission().comment }}</p>
       }
 
       @if (submission().photos.length > 0) {

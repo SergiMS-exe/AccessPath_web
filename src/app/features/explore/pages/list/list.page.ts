@@ -16,20 +16,17 @@ import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
-import { TextField } from '../../../../shared/ui/text-field/text-field';
 import {
   ACCESSIBILITY_STATE_META,
   FIT_RESULT_META,
-  PLACE_CATEGORIES,
-  PLACE_CATEGORY_META,
   PlacePin,
   filtersFromQueryParams,
   filtersToQueryParams,
   type AccessibilityState,
   type FitResultKey,
-  type Place,
 } from '../../../places';
-import { CriteriaFilters } from '../../components/criteria-filters';
+import { FiltersButton } from '../../components/filters-button';
+import { FiltersPanel } from '../../components/filters-panel';
 import { PlacesListStore } from '../../data-access/places-list.store';
 
 /**
@@ -46,20 +43,21 @@ import { PlacesListStore } from '../../data-access/places-list.store';
     EmptyState,
     Icon,
     Skeleton,
-    TextField,
-    CriteriaFilters,
+    FiltersButton,
+    FiltersPanel,
     PlacePin,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-mobile-header title="">
+    <app-mobile-header title="Lugares">
       <a
         routerLink="/mapa"
         [queryParams]="linkParams()"
-        class="grid size-11 place-items-center rounded-full text-icon hover:bg-surface-variant"
+        [state]="{ fromList: true }"
+        class="grid size-12 place-items-center rounded-[10px] text-ink hover:bg-surface/60"
         aria-label="Ver en el mapa"
       >
-        <app-icon name="map" [size]="20" />
+        <app-icon name="map" [size]="24" />
       </a>
     </app-mobile-header>
 
@@ -68,89 +66,58 @@ import { PlacesListStore } from '../../data-access/places-list.store';
     </p>
 
     <div
-      class="mx-auto w-full max-w-[860px] px-4 pb-12 lg:px-8 lg:py-12"
+      class="mx-auto w-full max-w-[924px] px-4 pb-10 pt-[22px] lg:px-8 lg:py-12"
       [attr.aria-busy]="store.loading() || showSkeleton() ? 'true' : 'false'"
     >
-      <header class="mb-5 flex items-end justify-between gap-4">
-        <h1
-          class="m-0 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink lg:text-[38px]"
-        >
+      <header class="mb-7 hidden items-center justify-between gap-4 lg:flex">
+        <h1 class="m-0 text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink">
           Lugares
         </h1>
         <a
           routerLink="/mapa"
           [queryParams]="linkParams()"
-          class="hidden min-h-11 items-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-[15px] font-semibold text-primary transition-colors hover:bg-surface-variant lg:inline-flex"
+          [state]="{ fromList: true }"
+          class="inline-flex min-h-11 items-center text-[17px] text-primary underline underline-offset-4"
         >
-          <app-icon name="map" [size]="18" aria-hidden="true" />
           Ver en el mapa
         </a>
       </header>
 
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div class="min-w-0 flex-1">
-          <app-text-field
-            label="Buscar por nombre o dirección"
-            type="search"
-            leadingIcon="search"
-            [value]="queryInput()"
-            [trailingIcon]="queryInput() ? 'close' : null"
-            trailingLabel="Limpiar búsqueda"
-            (valueChange)="onQueryInput($event)"
-            (trailingClick)="clearQuery()"
-            (submit)="applyQueryNow()"
-          />
-        </div>
-        <div class="flex-none sm:w-60">
-          <label for="places-category" class="sr-only">Tipo de sitio</label>
-          <select
-            id="places-category"
-            aria-label="Tipo de sitio"
-            class="min-h-[52px] w-full rounded-[10px] border border-line-strong bg-surface px-3.5 text-[17px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            [value]="selectedCategory()"
-            (change)="onCategoryChange($any($event.target).value)"
-          >
-            <option value="" [selected]="selectedCategory() === ''">Todos los tipos</option>
-            @if (store.categories().size > 1) {
-              <option value="__multiple__" [selected]="true" disabled>Varios tipos</option>
-            }
-            @for (category of categories; track category) {
-              <option [value]="category" [selected]="selectedCategory() === category">
-                {{ categoryLabelOf(category) }}
-              </option>
-            }
-          </select>
-        </div>
-      </div>
-
-      <div class="-mx-4 lg:mx-0">
-        <app-criteria-filters
-          [criteria]="store.criteria()"
-          [includePartial]="store.includePartial()"
-          [confirmedOnly]="store.confirmedOnly()"
-          [resultCount]="store.visiblePlaces().length"
-          [loading]="store.loading()"
-          [showMapHint]="false"
-          (criterionToggle)="store.toggleCriterion($event)"
-          (includePartialChange)="store.setIncludePartial($event)"
-          (confirmedOnlyChange)="store.setConfirmedOnly($event)"
-          (clearAll)="clearFilters()"
-          (fitRetry)="retryFit()"
+      <div
+        class="flex min-h-[52px] items-center rounded-[10px] border border-line-strong bg-surface focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
+        role="search"
+      >
+        <span class="flex-none pl-4 pr-2 text-ink-2" aria-hidden="true">
+          <app-icon name="search" [size]="20" />
+        </span>
+        <input
+          type="text"
+          role="searchbox"
+          placeholder="Buscar un sitio"
+          aria-label="Buscar un sitio"
+          autocomplete="off"
+          enterkeyhint="search"
+          class="h-[50px] min-w-0 flex-1 border-0 bg-transparent px-1 text-[17px] text-ink outline-none placeholder:text-ink-2"
+          [value]="queryInput()"
+          (input)="onQueryInput($any($event.target).value)"
+          (keydown.enter)="applyQueryNow()"
         />
+        @if (queryInput()) {
+          <button
+            type="button"
+            class="grid size-11 flex-none place-items-center rounded-[10px] text-ink hover:bg-surface-variant"
+            aria-label="Limpiar búsqueda"
+            (click)="clearQuery()"
+          >
+            <app-icon name="close" [size]="20" />
+          </button>
+        }
+        <app-filters-button [count]="store.activeFilterCount()" (click)="filtersOpen.set(true)" />
       </div>
-
-      @if (store.demoMode()) {
-        <p
-          class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 text-[15px] font-semibold text-warning"
-        >
-          <span class="size-1.5 rounded-full bg-warning"></span>
-          Demo · Oviedo
-        </p>
-      }
 
       @if (showSkeleton()) {
         <div
-          class="mt-4 flex flex-col gap-2.5 transition-opacity duration-150"
+          class="mt-6 flex flex-col gap-2.5 transition-opacity duration-150"
           [class.opacity-0]="
             !loadingSkeleton() &&
             !fitComputing() &&
@@ -175,7 +142,7 @@ import { PlacesListStore } from '../../data-access/places-list.store';
         <div class="mt-4">
           <app-empty-state
             icon="cloud_off"
-            title="No se pudieron cargar los lugares"
+            title="No se pudieron cargar los sitios"
             [description]="store.error()"
           >
             <div class="mt-3">
@@ -189,17 +156,17 @@ import { PlacesListStore } from '../../data-access/places-list.store';
         <div class="mt-4">
           <app-empty-state
             icon="location_searching"
-            title="No hay lugares con estos filtros"
+            title="No hay sitios con estos filtros"
             description="Prueba a quitar algún filtro o a buscar otra cosa."
           >
             @if (hasAnyFilter()) {
               <div class="mt-3">
-                <app-button variant="outlined" (click)="clearFilters()">Limpiar filtros</app-button>
+                <app-button variant="outlined" (click)="clearAll()">Empezar de cero</app-button>
               </div>
             } @else {
               <a
                 routerLink="/mapa"
-                class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-on-primary"
+                class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-primary px-5 text-[17px] font-medium text-on-primary"
               >
                 <app-icon name="map" [size]="18" /> Explorar el mapa
               </a>
@@ -207,9 +174,9 @@ import { PlacesListStore } from '../../data-access/places-list.store';
           </app-empty-state>
         </div>
       } @else {
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
-          <p class="m-0 text-[16px] text-ink-2">{{ resultsLabel() }}</p>
-        </div>
+        @if (resultsLabel(); as text) {
+          <p class="m-0 mt-4 text-[16px] text-ink-2">{{ text }}</p>
+        }
 
         @if (store.error()) {
           <div
@@ -244,25 +211,27 @@ import { PlacesListStore } from '../../data-access/places-list.store';
         }
 
         @if (store.groupsMode()) {
-          <div class="mt-3 flex flex-col gap-4">
+          <div class="mt-6 flex flex-col gap-3.5">
             @for (group of store.groups(); track group.key) {
-              <details class="group" [open]="group.open">
+              <details
+                class="group rounded-[14px] p-1 pt-0 lg:px-[5px] lg:pb-[5px]"
+                [class]="groupBg(group.key)"
+                [open]="group.open"
+              >
                 <summary
-                  class="flex min-h-[52px] cursor-pointer list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden"
+                  class="flex min-h-14 cursor-pointer list-none items-center gap-2.5 rounded-[14px] px-3 text-ink [&::-webkit-details-marker]:hidden lg:px-[19px]"
                 >
-                  <h2
-                    class="m-0 text-[20px] font-semibold tracking-[-0.01em] text-ink lg:text-[22px]"
-                  >
+                  <h2 class="m-0 text-[20px] font-semibold tracking-[-0.01em] lg:text-[22px]">
                     {{ group.label }}
                   </h2>
-                  <span class="text-[17px] text-ink-2">{{ group.count }}</span>
+                  <span class="text-[17px]">{{ group.count }}</span>
                   <app-icon
                     name="expand_more"
                     [size]="22"
                     class="ml-auto text-ink-2 transition-transform group-open:rotate-180"
                   />
                 </summary>
-                <ul class="overflow-hidden rounded-[14px] bg-surface">
+                <ul class="m-0 overflow-hidden rounded-[10px] bg-surface">
                   @for (item of group.items; track item.place.id) {
                     <li class="border-t border-line first:border-t-0">
                       <a
@@ -272,7 +241,7 @@ import { PlacesListStore } from '../../data-access/places-list.store';
                         <app-place-pin [state]="groupState(group.key)" [width]="24" />
                         <span class="min-w-0 flex-1">
                           <span
-                            class="block truncate text-[17px] font-semibold leading-tight text-ink lg:text-[18px]"
+                            class="block text-[17px] font-semibold leading-tight text-ink lg:text-[18px]"
                             >{{ item.place.name }}</span
                           >
                           <span
@@ -302,7 +271,7 @@ import { PlacesListStore } from '../../data-access/places-list.store';
           </div>
         } @else {
           <ul
-            class="mt-3 overflow-hidden rounded-[14px] bg-surface transition-opacity duration-150"
+            class="mt-3 overflow-hidden rounded-[14px] border border-line bg-surface transition-opacity duration-150"
             [class.opacity-60]="store.loading()"
           >
             @for (place of store.visiblePlaces(); track place.id) {
@@ -314,7 +283,7 @@ import { PlacesListStore } from '../../data-access/places-list.store';
                   <app-place-pin [state]="place.overallState" [width]="24" />
                   <span class="min-w-0 flex-1">
                     <span
-                      class="block truncate text-[17px] font-semibold leading-tight text-ink lg:text-[18px]"
+                      class="block text-[17px] font-semibold leading-tight text-ink lg:text-[18px]"
                       >{{ place.name }}</span
                     >
                     <span
@@ -342,21 +311,39 @@ import { PlacesListStore } from '../../data-access/places-list.store';
             <app-button
               variant="outlined"
               [loading]="store.loadingMore()"
-              loadingLabel="Cargando más lugares"
+              loadingLabel="Cargando más sitios"
               (click)="loadMore()"
             >
-              Cargar más lugares
+              Cargar más sitios
             </app-button>
           </div>
         }
 
         @if (store.demoMode()) {
-          <p class="mt-6 text-[15px] leading-relaxed text-ink-3">
+          <p class="m-0 mt-6 text-[15px] leading-relaxed text-ink-3">
             Datos de lugares: © Overture Maps Foundation (CDLA-Permissive 2.0).
           </p>
         }
       }
     </div>
+
+    <app-filters-panel
+      [open]="filtersOpen()"
+      [categories]="store.categories()"
+      [criteria]="store.criteria()"
+      [includePartial]="store.includePartial()"
+      [confirmedOnly]="store.confirmedOnly()"
+      [activeCount]="store.activeFilterCount()"
+      [resultCount]="resultCount()"
+      [loading]="store.loading()"
+      (categoryToggle)="store.toggleCategory($event)"
+      (criterionToggle)="store.toggleCriterion($event)"
+      (includePartialChange)="store.setIncludePartial($event)"
+      (confirmedOnlyChange)="store.setConfirmedOnly($event)"
+      (clearFilters)="store.clearFilters()"
+      (fitRetry)="retryFit()"
+      (dismiss)="filtersOpen.set(false)"
+    />
   `,
 })
 export class PlacesListPage {
@@ -365,7 +352,7 @@ export class PlacesListPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly categories = PLACE_CATEGORIES;
+  protected readonly filtersOpen = signal(false);
   protected readonly queryInput = signal('');
   private queryTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -384,51 +371,41 @@ export class PlacesListPage {
       (this.store.loading() && this.store.places().length === 0),
   );
 
-  protected readonly selectedCategory = computed(() => {
-    const categories = [...this.store.categories()];
-    if (categories.length === 0) {
-      return '';
-    }
-    return categories.length === 1 ? categories[0] : '__multiple__';
-  });
+  /** Con «encajan conmigo» el total no se sabe hasta cargar todas las páginas. */
+  protected readonly resultCount = computed(() =>
+    this.store.fit.filterActive() ? null : this.store.total(),
+  );
 
   protected readonly loadingStatus = computed(() => {
     if (this.fitComputing()) {
       return 'Calculando «Apto para mí»…';
     }
     if (this.store.loading() || this.loadingSkeleton()) {
-      return 'Cargando lugares…';
+      return 'Cargando sitios…';
     }
     if (this.store.error() && this.store.places().length === 0) {
-      return 'No se pudieron cargar los lugares';
+      return 'No se pudieron cargar los sitios';
     }
     const count = this.store.visiblePlaces().length;
-    return count === 1 ? '1 lugar disponible' : `${count} lugares disponibles`;
+    return count === 1 ? '1 sitio disponible' : `${count} sitios disponibles`;
   });
 
-  protected readonly countLabel = computed(() => {
-    if (this.store.loading() && this.store.places().length === 0) {
-      return 'Cargando…';
-    }
-    const shown = this.store.visiblePlaces().length;
-    const total = this.store.total();
-    if (this.store.fit.filterActive() && shown !== total) {
-      return `${shown} de ${total} ${total === 1 ? 'lugar' : 'lugares'}`;
-    }
-    return `${shown} ${shown === 1 ? 'lugar' : 'lugares'}`;
-  });
-
+  /** Recuento, solo si no lo dicen ya los grupos. */
   protected readonly resultsLabel = computed(() => {
     const shown = this.store.visiblePlaces().length;
     const loaded = this.store.places().length;
     const total = this.store.total();
     if (this.store.fit.filterActive() && shown !== total) {
-      return `Mostrando ${shown} de ${total} lugares con «Apto para mí»`;
+      return `Mostrando ${shown} de ${total} sitios: solo los que encajan contigo`;
     }
     if (loaded < total) {
-      return `Mostrando ${loaded} de ${total} lugares`;
+      return `Mostrando ${loaded} de ${total} sitios`;
     }
-    return shown === 1 ? '1 lugar' : `${shown} lugares`;
+    if (this.store.groupsMode()) {
+      return null;
+    }
+    const count = shown === 1 ? '1 sitio' : `${shown} sitios`;
+    return this.store.demoMode() ? `${count} · Demo · Oviedo` : count;
   });
 
   protected readonly urlParams = computed<Record<string, string | null>>(() => {
@@ -500,35 +477,17 @@ export class PlacesListPage {
     this.store.setQuery('');
   }
 
-  protected onCategoryChange(value: string): void {
-    if (value === '__multiple__') {
-      return;
-    }
-    if (!value) {
-      this.store.setCategories(new Set());
-      return;
-    }
-    this.store.setCategories(new Set([value as Place['category']]));
-  }
-
-  protected clearFilters(): void {
+  protected clearAll(): void {
     if (this.queryTimer) {
       clearTimeout(this.queryTimer);
       this.queryTimer = null;
     }
     this.queryInput.set('');
-    this.store.clearFilters();
+    this.store.clearAll();
   }
 
   protected hasAnyFilter(): boolean {
-    return (
-      this.store.query().trim().length > 0 ||
-      this.store.criteria().size > 0 ||
-      this.store.categories().size > 0 ||
-      this.store.includePartial() ||
-      this.store.confirmedOnly() ||
-      this.store.fit.filterActive()
-    );
+    return this.store.query().trim().length > 0 || this.store.activeFilterCount() > 0;
   }
 
   protected retry(): void {
@@ -547,11 +506,11 @@ export class PlacesListPage {
     return FIT_RESULT_META[key].state;
   }
 
-  protected stateLabel(state: AccessibilityState): string {
-    return ACCESSIBILITY_STATE_META[state].label;
+  protected groupBg(key: FitResultKey): string {
+    return ACCESSIBILITY_STATE_META[this.groupState(key)].softBgClass;
   }
 
-  protected categoryLabelOf(category: Place['category']): string {
-    return PLACE_CATEGORY_META[category].label;
+  protected stateLabel(state: AccessibilityState): string {
+    return ACCESSIBILITY_STATE_META[state].label;
   }
 }
