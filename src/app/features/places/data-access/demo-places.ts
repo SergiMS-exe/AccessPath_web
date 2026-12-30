@@ -612,6 +612,7 @@ export function demoPlaceDetail(place: Place): PlaceDetail {
       overallState: place.overallState,
     },
     submissions: SUBMISSIONS[Number(place.id)] ?? [],
+    submissionsTotal: SUBMISSIONS[Number(place.id)]?.length ?? 0,
     hasMySubmission: false,
     mySubmission: null,
   };

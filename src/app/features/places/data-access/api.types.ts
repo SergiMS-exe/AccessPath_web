@@ -115,6 +115,8 @@ export interface PlaceDetailDto {
   readonly description?: string | null;
   readonly accessibility?: PlaceAccessibilityDto;
   readonly submissions?: readonly SubmissionDto[];
+  /** Total de valoraciones; `submissions` solo trae la primera página. */
+  readonly submissions_total?: number;
   readonly has_my_submission?: boolean;
   readonly my_submission?: MySubmissionDto | null;
 }
