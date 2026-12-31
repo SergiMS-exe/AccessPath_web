@@ -25,10 +25,13 @@ import {
   type MapBounds,
   type Place,
 } from '../../places';
+import { clusterMarkers, CLUSTER_MAX_ZOOM, type MarkerCluster } from '../domain/marker-clusters';
+import { createBaseLayer } from './base-layer';
 
 /**
- * Mapa Leaflet/OSM con el marcador único de AccessPath: mismo dibujo siempre,
- * solo cambia el color (verde, amarillo, rojo; gris = sin datos). Emite la
+ * Mapa Leaflet con el marcador único de AccessPath: mismo dibujo siempre,
+ * solo cambia el color (verde, amarillo, rojo; gris = sin datos). Al alejar, los
+ * sitios que se pisarían se juntan en un círculo con su número. Emite la
  * región visible al terminar cada movimiento (equivalente a onCameraIdle).
  */
 @Component({
@@ -63,9 +66,9 @@ export class MapCanvas {
   private readonly initialized = signal(false);
   private map: L.Map | null = null;
   private layer: L.LayerGroup | null = null;
-  private tileLayer: L.TileLayer | null = null;
   private readonly markers = new Map<string, L.Marker>();
   private markersSignature = '';
+  private readonly zoomLevel = signal(0);
   private resizeObserver: ResizeObserver | null = null;
 
   constructor() {
@@ -81,6 +84,7 @@ export class MapCanvas {
       const places = this.places();
       const fits = this.fits();
       const selectedId = this.selectedId();
+      this.zoomLevel();
       if (this.initialized()) {
         this.renderMarkers(places, fits);
         this.highlight(selectedId);
@@ -119,7 +123,7 @@ export class MapCanvas {
     }).setView([center.latitude, center.longitude], this.zoom());
 
     this.map.attributionControl.setPrefix(false);
-    this.setTiles();
+    void this.addBaseLayer(this.map);
     this.watchSize(element);
 
     this.layer = L.layerGroup().addTo(this.map);
@@ -129,10 +133,12 @@ export class MapCanvas {
     this.map.on('moveend', () => this.emitBounds());
     this.map.on('zoomend', () => {
       if (this.map) {
+        this.zoomLevel.set(this.map.getZoom());
         this.zoomChange.emit(this.map.getZoom());
       }
     });
     this.map.whenReady(() => {
+      this.zoomLevel.set(this.map?.getZoom() ?? this.zoom());
       this.initialized.set(true);
       this.renderMarkers(this.places(), this.fits());
       this.highlight(this.selectedId());
@@ -158,29 +164,43 @@ export class MapCanvas {
     }
   }
 
-  /** Teselas de OpenStreetMap. En modo oscuro se invierten por CSS. */
-  private setTiles(): void {
-    if (!this.map) {
-      return;
+  private async addBaseLayer(map: L.Map): Promise<void> {
+    const layer = await createBaseLayer();
+    // La pantalla puede haberse cerrado mientras se descargaba el dibujante.
+    if (this.map === map) {
+      layer.addTo(map);
     }
-    this.tileLayer?.remove();
-    this.tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>',
-    }).addTo(this.map);
-    this.tileLayer.bringToBack();
   }
 
   private renderMarkers(places: readonly Place[], fits: ReadonlyMap<string, Fit> | null): void {
-    if (!this.layer) {
+    if (!this.layer || !this.map) {
       return;
     }
-    const signature = places
-      .map((place) => {
-        const fitKey = fitResultFor(fits, place.id);
-        return `${place.id}:${place.overallState}:${place.latitude}:${place.longitude}:${place.name}:${fitKey ?? ''}`;
-      })
+    // El sitio elegido nunca se esconde dentro de un grupo.
+    const selectedId = this.selectedId();
+    const zoom = this.map.getZoom();
+    const clusters = [
+      ...clusterMarkers(
+        places.filter((place) => place.id !== selectedId),
+        zoom,
+      ),
+      ...places
+        .filter((place) => place.id === selectedId)
+        .map((place) => ({
+          items: [place],
+          latitude: place.latitude,
+          longitude: place.longitude,
+        })),
+    ];
+    const signature = clusters
+      .map((cluster) =>
+        cluster.items
+          .map((place) => {
+            const fitKey = fitResultFor(fits, place.id);
+            return `${place.id}:${place.overallState}:${place.latitude}:${place.longitude}:${place.name}:${fitKey ?? ''}`;
+          })
+          .join(','),
+      )
       .join('|');
     if (signature === this.markersSignature) {
       return;
@@ -188,44 +208,86 @@ export class MapCanvas {
     this.markersSignature = signature;
     this.layer.clearLayers();
     this.markers.clear();
-    for (const place of places) {
-      const fitKey = fitResultFor(fits, place.id);
-      const state: AccessibilityState = fitKey ? FIT_RESULT_META[fitKey].state : place.overallState;
-      const label = fitKey
-        ? `Apto para mí: ${FIT_RESULT_META[fitKey].label}`
-        : ACCESSIBILITY_STATE_META[place.overallState].label;
-      const icon = L.divIcon({
-        className: 'ap-map-marker',
-        html: placePinSvg(state),
-        iconSize: [27, 39],
-        iconAnchor: [13.5, 39],
-        popupAnchor: [0, -38],
-      });
-      const marker = L.marker([place.latitude, place.longitude], {
-        icon,
-        title: `${place.name} · ${label}`,
-        alt: `${place.name}, ${label}`,
-        keyboard: true,
-        riseOnHover: true,
-        bubblingMouseEvents: false,
-      });
-      marker.on('click', () => this.placeClick.emit(place));
-      marker.addTo(this.layer);
-      this.markers.set(place.id, marker);
-      const element = marker.getElement();
-      if (element) {
-        element.setAttribute('aria-label', `${place.name} · ${label}`);
-        // Leaflet marca los marcadores como role=button + tabindex=0 pero no
-        // los activa con teclado; Enter/Espacio abren la ficha.
-        element.addEventListener('keydown', (event: KeyboardEvent) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            event.stopPropagation();
-            this.placeClick.emit(place);
-          }
-        });
+    for (const cluster of clusters) {
+      if (cluster.items.length > 1) {
+        this.addCluster(cluster);
+      } else {
+        this.addPlace(cluster.items[0], fits);
       }
     }
+  }
+
+  private addPlace(place: Place, fits: ReadonlyMap<string, Fit> | null): void {
+    const fitKey = fitResultFor(fits, place.id);
+    const state: AccessibilityState = fitKey ? FIT_RESULT_META[fitKey].state : place.overallState;
+    const label = fitKey
+      ? `Apto para mí: ${FIT_RESULT_META[fitKey].label}`
+      : ACCESSIBILITY_STATE_META[place.overallState].label;
+    const icon = L.divIcon({
+      className: 'ap-map-marker',
+      html: placePinSvg(state),
+      iconSize: [27, 39],
+      iconAnchor: [13.5, 39],
+      popupAnchor: [0, -38],
+    });
+    const marker = this.addButton(
+      [place.latitude, place.longitude],
+      icon,
+      `${place.name} · ${label}`,
+      `${place.name}, ${label}`,
+      () => this.placeClick.emit(place),
+    );
+    this.markers.set(place.id, marker);
+  }
+
+  private addCluster(cluster: MarkerCluster<Place>): void {
+    const count = cluster.items.length;
+    const label = `${count} sitios juntos. Acercar para verlos`;
+    const icon = L.divIcon({
+      className: 'ap-map-cluster',
+      html: `<span>${count}</span>`,
+      iconSize: [44, 44],
+    });
+    this.addButton([cluster.latitude, cluster.longitude], icon, label, label, () => {
+      const bounds = L.latLngBounds(
+        cluster.items.map((place) => [place.latitude, place.longitude] as const),
+      );
+      // Encuadra los del grupo; como mucho hasta donde ya no se agrupa.
+      this.map?.fitBounds(bounds, { padding: [64, 64], maxZoom: CLUSTER_MAX_ZOOM });
+    });
+  }
+
+  private addButton(
+    position: L.LatLngTuple,
+    icon: L.DivIcon,
+    title: string,
+    alt: string,
+    activate: () => void,
+  ): L.Marker {
+    const marker = L.marker(position, {
+      icon,
+      title,
+      alt,
+      keyboard: true,
+      riseOnHover: true,
+      bubblingMouseEvents: false,
+    });
+    marker.on('click', activate);
+    marker.addTo(this.layer!);
+    const element = marker.getElement();
+    if (element) {
+      element.setAttribute('aria-label', title);
+      // Leaflet marca los marcadores como role=button + tabindex=0 pero no
+      // los activa con teclado; Enter/Espacio hacen lo mismo que un clic.
+      element.addEventListener('keydown', (event: KeyboardEvent) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          event.stopPropagation();
+          activate();
+        }
+      });
+    }
+    return marker;
   }
 
   private emitBounds(): void {

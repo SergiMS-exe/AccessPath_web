@@ -47,7 +47,9 @@ export class PlacesHttp {
         .set('min_lat', bounds.minLat)
         .set('max_lat', bounds.maxLat)
         .set('min_lng', bounds.minLng)
-        .set('max_lng', bounds.maxLng);
+        .set('max_lng', bounds.maxLng)
+        // El máximo del servidor: con los 100 por defecto los grupos contarían de menos.
+        .set('limit', 500);
       params = this.applyFilterParams(params, filters);
       const response = await firstValueFrom(
         this.http.get<ApiResponse<PlaceMapItemDto[]>>(`${this.config.apiBaseUrl}/places/map`, {
