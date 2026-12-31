@@ -64,7 +64,7 @@ export const LEGAL_DOCS: readonly LegalDoc[] = [
         paragraphs: [
           'Proveedor de alojamiento y almacenamiento: [PENDIENTE: nombre, país y garantías de transferencia internacional].',
           'Proveedor de envío de correo (verificación y recuperación): [PENDIENTE: nombre y país].',
-          'Mapa: el navegador descarga teselas de OpenStreetMap (y en la app móvil de OpenFreeMap), por lo que esos servicios reciben tu IP al cargar el mapa. Consulta sus políticas.',
+          'Mapa: la web y la app Android descargan el mapa base de OpenFreeMap (y la web, si el navegador no puede dibujarlo, de OpenStreetMap), y la app iOS usa Apple Maps, por lo que esos servicios reciben tu IP al cargar el mapa. Consulta sus políticas.',
           'No cedemos datos a otros terceros salvo obligación legal.',
         ],
       },
@@ -252,7 +252,7 @@ export const LEGAL_DOCS: readonly LegalDoc[] = [
       {
         heading: 'Mapa',
         paragraphs: [
-          'Mapa base © colaboradores de OpenStreetMap (openstreetmap.org/copyright), datos bajo licencia ODbL. En la app móvil, el mapa se sirve con OpenFreeMap (openfreemap.org) y OpenMapTiles sobre datos de OpenStreetMap.',
+          'Mapa base © colaboradores de OpenStreetMap (openstreetmap.org/copyright), datos bajo licencia ODbL. El mapa se sirve con OpenFreeMap (openfreemap.org) y OpenMapTiles sobre datos de OpenStreetMap.',
         ],
       },
     ],
