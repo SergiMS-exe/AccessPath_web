@@ -116,6 +116,39 @@ describe('PlacesListStore', () => {
     expect(store.hasMore()).toBe(false);
   });
 
+  it('con zona del mapa carga los pines de esa zona y no pagina', async () => {
+    store.init({ criteria: [], includePartial: false, confirmedOnly: false, categories: [] }, '', {
+      minLat: 43,
+      maxLat: 44,
+      minLng: -6,
+      maxLng: -5,
+    });
+    const req = http.expectOne((r) => r.url.endsWith('/api/v1/places/map'));
+    expect(req.request.params.get('min_lat')).toBe('43');
+    expect(req.request.params.get('max_lat')).toBe('44');
+    expect(req.request.params.get('min_lng')).toBe('-6');
+    expect(req.request.params.get('max_lng')).toBe('-5');
+    req.flush({
+      data: [
+        {
+          id: 7,
+          name: 'Café de la zona',
+          address: 'Calle 1',
+          latitude: 43.5,
+          longitude: -5.5,
+          category: 'cafe',
+        },
+      ],
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(store.places().map((p) => p.id)).toEqual(['7']);
+    expect(store.total()).toBe(1);
+    expect(store.hasMore()).toBe(false);
+    expect(store.bounds()).toEqual({ minLat: 43, maxLat: 44, minLng: -6, maxLng: -5 });
+  });
+
   it('«Quitar filtros» conserva el texto y «Empezar de cero» lo borra todo', () => {
     TestBed.inject(AuthStore).enterDemo();
     store.init(

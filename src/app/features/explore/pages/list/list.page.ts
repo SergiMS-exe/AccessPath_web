@@ -18,12 +18,14 @@ import { delayedLoading } from '../../../../shared/ui/skeleton/loading-state';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import {
   ACCESSIBILITY_STATE_META,
+  ACCESSIBILITY_STATES,
   FIT_RESULT_META,
   PlacePin,
   filtersFromQueryParams,
   filtersToQueryParams,
   type AccessibilityState,
   type FitResultKey,
+  type MapBounds,
 } from '../../../places';
 import { FiltersButton } from '../../components/filters-button';
 import { FiltersPanel } from '../../components/filters-panel';
@@ -411,7 +413,8 @@ export class PlacesListPage {
   protected readonly urlParams = computed<Record<string, string | null>>(() => {
     const params = filtersToQueryParams(this.store.serverFilters());
     const query = this.store.query().trim();
-    return { ...params, q: query || null };
+    const states = [...this.store.states()].sort().join(',');
+    return { ...params, q: query || null, estados: states || null };
   });
 
   protected readonly linkParams = computed<Record<string, string>>(() => {
@@ -425,10 +428,17 @@ export class PlacesListPage {
   });
 
   constructor() {
-    const filters = filtersFromQueryParams((name) => this.route.snapshot.queryParamMap.get(name));
-    const initialQuery = this.route.snapshot.queryParamMap.get('q')?.trim() ?? '';
+    const param = (name: string) => this.route.snapshot.queryParamMap.get(name);
+    const filters = filtersFromQueryParams(param);
+    const initialQuery = param('q')?.trim() ?? '';
+    const states = (param('estados') ?? '')
+      .split(',')
+      .map((state) => state.trim())
+      .filter((state): state is AccessibilityState =>
+        (ACCESSIBILITY_STATES as readonly string[]).includes(state),
+      );
     this.queryInput.set(initialQuery);
-    this.store.init(filters, initialQuery);
+    this.store.init(filters, initialQuery, boundsFromQueryParams(param), states);
 
     effect(() => {
       const params = this.urlParams();
@@ -513,4 +523,27 @@ export class PlacesListPage {
   protected stateLabel(state: AccessibilityState): string {
     return ACCESSIBILITY_STATE_META[state].label;
   }
+}
+
+/** Lee la zona del mapa desde la URL; si falta o no es válida, lista global. */
+function boundsFromQueryParams(get: (name: string) => string | null): MapBounds | null {
+  const numberParam = (name: string): number | null => {
+    const raw = get(name);
+    if (raw === null || raw.trim() === '') {
+      return null;
+    }
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : null;
+  };
+  const minLat = numberParam('min_lat');
+  const maxLat = numberParam('max_lat');
+  const minLng = numberParam('min_lng');
+  const maxLng = numberParam('max_lng');
+  if (minLat === null || maxLat === null || minLng === null || maxLng === null) {
+    return null;
+  }
+  if (minLat >= maxLat || minLng >= maxLng) {
+    return null;
+  }
+  return { minLat, maxLat, minLng, maxLng };
 }

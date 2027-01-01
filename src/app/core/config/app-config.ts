@@ -8,6 +8,18 @@ export interface AppConfig {
   readonly demoFallback: boolean;
   /** URL pública del sitio (SITE_URL en el servidor SSR); vacío = origen del navegador. */
   readonly siteUrl: string;
+  /** URL de apoyo al proyecto (BUY_ME_A_COFFEE_URL); vacío = no se muestra el botón. */
+  readonly buyMeACoffeeUrl: string;
+}
+
+interface RuntimeConfig {
+  readonly buyMeACoffeeUrl?: string;
+}
+
+declare global {
+  interface Window {
+    __AP_CONFIG__?: RuntimeConfig;
+  }
 }
 
 export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {
@@ -19,5 +31,7 @@ export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {
     // servidor real falla se muestra un error con la opción de reintentar.
     demoFallback: false,
     siteUrl: '',
+    buyMeACoffeeUrl:
+      typeof window !== 'undefined' ? (window.__AP_CONFIG__?.buyMeACoffeeUrl ?? '') : '',
   }),
 });

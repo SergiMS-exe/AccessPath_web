@@ -6,11 +6,13 @@ import {
   DEMO_PLACES,
   FitStore,
   countActiveFilters,
+  demoPlacesInBounds,
   matchesDemoFilters,
   NO_SERVER_FILTERS,
   PlacesHttp,
   fitResultReason,
   type FitResultKey,
+  type MapBounds,
   type Place,
   type ServerFilters,
 } from '../../places';
@@ -65,6 +67,10 @@ export class PlacesListStore {
   private readonly _confirmedOnly = signal(false);
   private readonly _categories = signal<ReadonlySet<Place['category']>>(new Set());
   private readonly _demoMode = signal(false);
+  /** Zona visible del mapa desde la que se abrió la lista (opcional). */
+  private readonly _bounds = signal<MapBounds | null>(null);
+  /** Estados generales con los que se abrió la lista desde el mapa. */
+  private readonly _states = signal<ReadonlySet<Place['overallState']>>(new Set());
 
   private requestSeq = 0;
 
@@ -79,6 +85,8 @@ export class PlacesListStore {
   readonly confirmedOnly = this._confirmedOnly.asReadonly();
   readonly categories = this._categories.asReadonly();
   readonly demoMode = this._demoMode.asReadonly();
+  readonly bounds = this._bounds.asReadonly();
+  readonly states = this._states.asReadonly();
 
   readonly serverFilters = computed<ServerFilters>(() => {
     const criteria = [...this._criteria()];
@@ -94,9 +102,24 @@ export class PlacesListStore {
     };
   });
 
-  readonly visiblePlaces = computed(() =>
-    this._places().filter((place) => this.fit.matches(place.id)),
-  );
+  readonly visiblePlaces = computed(() => {
+    const bounds = this._bounds();
+    const states = this._states();
+    const query = bounds ? this._query().trim().toLowerCase() : '';
+    return this._places().filter((place) => {
+      if (states.size > 0 && !states.has(place.overallState)) {
+        return false;
+      }
+      if (
+        query &&
+        !place.name.toLowerCase().includes(query) &&
+        !place.address.toLowerCase().includes(query)
+      ) {
+        return false;
+      }
+      return this.fit.matches(place.id);
+    });
+  });
 
   /** «Apto para mí» disponible: con sesión real y perfil/consentimiento. */
   readonly groupsMode = computed(() => this.fit.enabled() && this.fit.unavailable() === null);
@@ -132,22 +155,34 @@ export class PlacesListStore {
     countActiveFilters({
       categories: this._categories(),
       criteria: this._criteria(),
+      states: this._states(),
       confirmedOnly: this._confirmedOnly(),
       onlyFit: this.fit.filterActive(),
     }),
   );
 
   readonly hasMore = computed(
-    () => this._places().length < this._total() && !this._loading() && !this._loadingMore(),
+    () =>
+      this._bounds() === null &&
+      this._places().length < this._total() &&
+      !this._loading() &&
+      !this._loadingMore(),
   );
 
   /** Filtros iniciales leídos de la URL. */
-  init(filters: ServerFilters, query: string): void {
+  init(
+    filters: ServerFilters,
+    query: string,
+    bounds: MapBounds | null = null,
+    states: readonly Place['overallState'][] = [],
+  ): void {
     this._criteria.set(new Set(filters.criteria));
     this._includePartial.set(filters.includePartial);
     this._confirmedOnly.set(filters.confirmedOnly);
     this._categories.set(new Set(filters.categories as Place['category'][]));
     this._query.set(query);
+    this._bounds.set(bounds);
+    this._states.set(new Set(states));
     void this.load();
   }
 
@@ -198,6 +233,7 @@ export class PlacesListStore {
     this._includePartial.set(false);
     this._confirmedOnly.set(false);
     this._categories.set(new Set());
+    this._states.set(new Set());
     void this.load();
   }
 
@@ -214,9 +250,11 @@ export class PlacesListStore {
     this._error.set(null);
 
     if (this.auth.isDemo()) {
+      const bounds = this._bounds();
+      const source = bounds ? demoPlacesInBounds(bounds) : DEMO_PLACES;
       const query = this._query().trim().toLowerCase();
       const filters = this.serverFilters();
-      const filtered = DEMO_PLACES.filter((place) => {
+      const filtered = source.filter((place) => {
         if (
           query &&
           !place.name.toLowerCase().includes(query) &&
@@ -234,6 +272,18 @@ export class PlacesListStore {
     }
 
     try {
+      const bounds = this._bounds();
+      if (bounds) {
+        const places = await this.http.mapPins(bounds, this.serverFilters());
+        if (seq !== this.requestSeq) {
+          return;
+        }
+        this._places.set(places);
+        this._total.set(places.length);
+        this._demoMode.set(false);
+        void this.fit.ensureLoaded(places.map((place) => place.id));
+        return;
+      }
       const page = await this.http.list({
         search: this._query(),
         limit: PAGE_SIZE,
@@ -260,7 +310,7 @@ export class PlacesListStore {
   }
 
   async loadMore(): Promise<void> {
-    if (!this.hasMore() || this._loadingMore() || this._loading()) {
+    if (this._bounds() !== null || !this.hasMore() || this._loadingMore() || this._loading()) {
       return;
     }
     if (this.auth.isDemo()) {

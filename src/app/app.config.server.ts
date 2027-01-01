@@ -21,6 +21,7 @@ const serverConfig: ApplicationConfig = {
         apiBaseUrl: `${(process.env['API_ORIGIN'] ?? 'http://localhost:8080').replace(/\/$/, '')}/api/v1`,
         demoFallback: false,
         siteUrl: (process.env['SITE_URL'] ?? '').replace(/\/$/, ''),
+        buyMeACoffeeUrl: (process.env['BUY_ME_A_COFFEE_URL'] ?? '').trim(),
       }),
     },
   ],

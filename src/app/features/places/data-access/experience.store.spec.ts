@@ -57,10 +57,10 @@ describe('ExperienceStore', () => {
 
   afterEach(() => http.verify());
 
-  it('no se puede publicar vacío', async () => {
+  it('publicar sin cambios termina sin error y sin llamar a la API', async () => {
     store.open('5', null);
-    expect(await store.publish()).toBe(false);
-    expect(store.error()).toContain('antes de publicar');
+    expect(await store.publish()).toBe(true);
+    expect(store.error()).toBeNull();
     http.expectNone('/api/v1/submissions');
   });
 

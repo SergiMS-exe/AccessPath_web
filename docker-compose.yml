@@ -13,6 +13,7 @@ services:
       API_ORIGIN: ${API_ORIGIN:-http://api:8080}
       SITE_URL: ${SITE_URL:?define SITE_URL (https://tu-dominio)}
       SSR_ALLOWED_HOSTS: ${SSR_ALLOWED_HOSTS:-}
+      BUY_ME_A_COFFEE_URL: ${BUY_ME_A_COFFEE_URL:-}
     networks: [web_internal, proxy]
     restart: unless-stopped
 

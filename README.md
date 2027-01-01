@@ -56,7 +56,7 @@ avisa con un snackbar. Nunca se mezclan datos reales y de ejemplo sin indicarlo.
 - Portada, textos legales y `/eliminar-cuenta`: prerenderizados en el build.
 - Resto de rutas (mapa, sesión, ajustes…): cliente, con `X-Robots-Tag: noindex` en nginx.
 - `/robots.txt` y `/sitemap.xml` los genera el servidor SSR (solo lugares verificados con datos). El sitemap es un índice de ficheros `/sitemap-N.xml` y se recalcula como mucho una vez por hora.
-- Variables del servidor SSR: `API_ORIGIN`, `SITE_URL`, `SSR_ALLOWED_HOSTS`, `PORT`.
+- Variables del servidor SSR: `API_ORIGIN`, `SITE_URL`, `SSR_ALLOWED_HOSTS`, `BUY_ME_A_COFFEE_URL`, `PORT`.
 - nginx (`nginx/default.conf.template`): `SSR_UPSTREAM`, `API_UPSTREAM`, `PHOTOS_ORIGIN` (dominio
   de las fotos para la CSP), compresión gzip y caché; las fichas se cachean 5 min solo para
   peticiones sin `Authorization` ni cookies.

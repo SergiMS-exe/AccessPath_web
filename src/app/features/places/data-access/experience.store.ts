@@ -195,8 +195,9 @@ export class ExperienceStore {
     }
     this._error.set(null);
     if (!this.hasChanges()) {
-      this._error.set('Añade una respuesta, un comentario o una foto antes de publicar.');
-      return false;
+      // Todo es opcional: sin cambios no hay nada que enviar; las respuestas
+      // ya se guardaron al responder.
+      return true;
     }
     this._publishing.set(true);
     try {

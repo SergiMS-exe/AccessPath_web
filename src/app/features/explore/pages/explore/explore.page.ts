@@ -100,6 +100,17 @@ export class ExplorePage {
     if (query) {
       params['q'] = query;
     }
+    const states = [...this.store.filter().states].sort().join(',');
+    if (states) {
+      params['estados'] = states;
+    }
+    const bounds = this.store.loadedBounds();
+    if (bounds) {
+      params['min_lat'] = String(bounds.minLat);
+      params['max_lat'] = String(bounds.maxLat);
+      params['min_lng'] = String(bounds.minLng);
+      params['max_lng'] = String(bounds.maxLng);
+    }
     return params;
   });
 

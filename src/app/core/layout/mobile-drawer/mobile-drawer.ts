@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../auth/auth.store';
+import { APP_CONFIG } from '../../config/app-config';
 import { FocusTrap } from '../../../shared/ui/focus-trap/focus-trap';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Logo } from '../../../shared/ui/logo/logo';
@@ -27,6 +28,7 @@ export class MobileDrawer {
   protected readonly drawer = inject(DrawerService);
   protected readonly auth = inject(AuthStore);
   protected readonly items = NAV_ITEMS;
+  protected readonly buyMeACoffeeUrl = inject(APP_CONFIG).buyMeACoffeeUrl;
   private readonly url = currentUrl();
 
   protected isActive(item: NavItem): boolean {

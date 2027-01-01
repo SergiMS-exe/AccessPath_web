@@ -98,28 +98,129 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
   template: `
     <div class="min-h-[100dvh] bg-canvas lg:min-h-0">
       <app-mobile-header
-        [title]="title()"
+        [title]="placeName()"
         [back]="true"
         backLabel="Salir sin publicar"
         [backAction]="exit"
-      />
+      >
+        <button
+          type="button"
+          class="min-h-12 rounded-[10px] bg-primary px-4 text-[16px] font-semibold text-on-primary disabled:opacity-50"
+          [disabled]="exp.publishing()"
+          (click)="primaryAction()"
+        >
+          @if (exp.publishing()) {
+            Publicando…
+          } @else if (exp.hasChanges()) {
+            Publicar
+          } @else {
+            Terminar
+          }
+        </button>
+        <p apSupporting class="m-0 text-[16px] text-ink-2">
+          {{ actionLabel() }} · {{ publishHint() }}
+        </p>
+        <nav
+          apHeaderRow
+          aria-label="Secciones de la valoración"
+          class="grid grid-cols-3 gap-2 px-3 pb-2"
+        >
+          <a
+            href="#exp-q"
+            class="flex min-h-12 flex-col items-center justify-center rounded-[10px] bg-surface px-2 py-1 text-[15px] font-semibold text-ink"
+            (click)="goToSection('exp-q', $event)"
+          >
+            Preguntas
+          </a>
+          <a
+            href="#exp-c"
+            class="flex min-h-12 flex-col items-center justify-center rounded-[10px] bg-surface px-2 py-1 text-[15px] font-semibold text-ink"
+            (click)="goToSection('exp-c', $event)"
+          >
+            <span>Comentario</span>
+            <span class="text-[12px] font-normal text-ink-2">opcional</span>
+          </a>
+          <a
+            href="#exp-p"
+            class="flex min-h-12 flex-col items-center justify-center rounded-[10px] bg-surface px-2 py-1 text-[15px] font-semibold text-ink"
+            (click)="goToSection('exp-p', $event)"
+          >
+            <span>Fotos</span>
+            <span class="text-[12px] font-normal text-ink-2">
+              {{ exp.photoCount() > 0 ? exp.photoCount() : 'opcional' }}
+            </span>
+          </a>
+        </nav>
+      </app-mobile-header>
+
+      <nav
+        aria-label="Secciones de la valoración"
+        class="sticky top-0 z-20 hidden grid-cols-3 gap-2 border-b border-line bg-canvas px-4 py-2 lg:grid"
+      >
+        <a
+          href="#exp-q"
+          class="flex min-h-12 items-center justify-center rounded-[10px] bg-surface px-3 text-[16px] font-semibold text-ink"
+          (click)="goToSection('exp-q', $event)"
+        >
+          Preguntas
+        </a>
+        <a
+          href="#exp-c"
+          class="flex min-h-12 items-center justify-center gap-1.5 rounded-[10px] bg-surface px-3 text-[16px] font-semibold text-ink"
+          (click)="goToSection('exp-c', $event)"
+        >
+          Comentario <span class="text-[14px] font-normal text-ink-2">opcional</span>
+        </a>
+        <a
+          href="#exp-p"
+          class="flex min-h-12 items-center justify-center gap-1.5 rounded-[10px] bg-surface px-3 text-[16px] font-semibold text-ink"
+          (click)="goToSection('exp-p', $event)"
+        >
+          Fotos
+          <span class="text-[14px] font-normal text-ink-2">
+            {{ exp.photoCount() > 0 ? exp.photoCount() : 'opcional' }}
+          </span>
+        </a>
+      </nav>
+
       <div
         class="mx-auto flex w-full max-w-[744px] flex-col gap-7 px-4 pb-10 pt-[22px] lg:gap-8 lg:px-8 lg:py-12"
       >
         <header class="hidden lg:block">
-          <a
-            href="#"
-            (click)="leave(); $event.preventDefault()"
-            class="inline-flex min-h-11 items-center gap-2 text-[17px] text-primary underline underline-offset-4"
-          >
-            <app-icon name="arrow_back" [size]="20" />
-            Salir sin publicar
-          </a>
-          <h1
-            class="m-0 mt-2 text-balance text-[38px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink"
-          >
-            {{ title() }}
-          </h1>
+          <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <a
+                href="#"
+                (click)="leave(); $event.preventDefault()"
+                class="inline-flex min-h-11 items-center gap-2 text-[17px] text-primary underline underline-offset-4"
+              >
+                <app-icon name="arrow_back" [size]="20" />
+                Salir sin publicar
+              </a>
+              <p class="m-0 mt-2 text-[15px] text-ink-2">
+                {{ actionLabel() }} · {{ publishHint() }}
+              </p>
+              <h1
+                class="m-0 mt-1 text-balance text-[34px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink"
+              >
+                {{ placeName() }}
+              </h1>
+            </div>
+            <button
+              type="button"
+              class="mt-1 min-h-12 flex-none rounded-[10px] bg-primary px-5 text-[16px] font-semibold text-on-primary disabled:opacity-50"
+              [disabled]="exp.publishing()"
+              (click)="primaryAction()"
+            >
+              @if (exp.publishing()) {
+                Publicando…
+              } @else if (exp.hasChanges()) {
+                Publicar
+              } @else {
+                Terminar
+              }
+            </button>
+          </div>
         </header>
 
         @if (store.demoMode()) {
@@ -127,13 +228,23 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
         }
 
         @if (exp.error(); as err) {
-          <p class="rounded-xl bg-error/10 px-4 py-2.5 text-[15px] text-error" role="alert">
+          <p
+            id="exp-error"
+            tabindex="-1"
+            class="scroll-mt-40 rounded-xl bg-error/10 px-4 py-2.5 text-[15px] text-error outline-none"
+            role="alert"
+          >
             {{ err }}
           </p>
         }
 
         <!-- 1. Preguntas -->
-        <section id="exp-q" class="scroll-mt-20 outline-none" aria-label="Preguntas" tabindex="-1">
+        <section
+          id="exp-q"
+          class="scroll-mt-[136px] outline-none lg:scroll-mt-24"
+          aria-label="Preguntas"
+          tabindex="-1"
+        >
           <p class="sr-only" role="status" aria-live="polite">
             {{ store.answeredCount() }} respuestas guardadas
           </p>
@@ -295,7 +406,7 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
         <!-- 2. Comentario -->
         <section
           id="exp-c"
-          class="scroll-mt-20 outline-none"
+          class="scroll-mt-[136px] outline-none lg:scroll-mt-24"
           aria-labelledby="exp-c-title"
           tabindex="-1"
         >
@@ -304,7 +415,7 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
             id="exp-c-title"
             class="block text-[20px] font-semibold text-ink"
           >
-            Comentario
+            Comentario <span class="font-normal text-ink-2">(opcional)</span>
           </label>
           <textarea
             id="exp-comment"
@@ -341,14 +452,16 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
         <!-- 3. Fotos -->
         <section
           id="exp-p"
-          class="scroll-mt-20 outline-none"
+          class="scroll-mt-[136px] outline-none lg:scroll-mt-24"
           aria-labelledby="exp-p-title"
           tabindex="-1"
         >
           <h2 id="exp-p-title" class="m-0 text-[20px] font-semibold text-ink">
-            Fotos
+            Fotos <span class="font-normal text-ink-2">(opcional)</span>
             @if (exp.photoCount() > 0) {
-              <span class="font-normal text-ink-2">{{ exp.photoCount() }} de {{ maxPhotos }}</span>
+              <span class="font-normal text-ink-2">
+                · {{ exp.photoCount() }} de {{ maxPhotos }}</span
+              >
             }
           </h2>
           <p class="mt-2.5 max-w-[36em] text-[17px] leading-relaxed text-ink-2" role="note">
@@ -473,6 +586,15 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
               <p class="mt-2 text-[15px] text-error" role="alert">{{ photoError() }}</p>
             }
           </div>
+          @if (exp.deletedIds().length > 0) {
+            <p class="m-0 mt-2 text-[16px] text-ink-2" role="status">
+              {{
+                exp.deletedIds().length === 1
+                  ? 'Se borrará 1 foto al publicar.'
+                  : 'Se borrarán ' + exp.deletedIds().length + ' fotos al publicar.'
+              }}
+            </p>
+          }
         </section>
 
         <!-- 4. Respuestas ya guardadas (solo al editar) -->
@@ -501,36 +623,6 @@ const PROGRESS_PATTERNS: Record<number, ProgressPattern> = {
             </dl>
           </section>
         }
-
-        <div class="border-t border-line pt-6">
-          <div class="flex flex-wrap items-center gap-3 lg:gap-6">
-            <app-button
-              size="lg"
-              [loading]="exp.publishing()"
-              loadingLabel="Publicando"
-              [disabled]="!canPublish()"
-              (click)="publish()"
-            >
-              Publicar
-            </app-button>
-            <p class="m-0 min-w-0 flex-1 text-[17px] leading-snug text-ink-2">
-              {{
-                canPublish() || exp.publishing()
-                  ? 'Todo es opcional. Puedes publicar con lo que tengas.'
-                  : 'Todo es opcional. Para publicar, añade un comentario o una foto.'
-              }}
-            </p>
-          </div>
-          @if (exp.deletedIds().length > 0) {
-            <p class="m-0 mt-2 text-[16px] text-ink-2" role="status">
-              {{
-                exp.deletedIds().length === 1
-                  ? 'Se borrará 1 foto al publicar.'
-                  : 'Se borrarán ' + exp.deletedIds().length + ' fotos al publicar.'
-              }}
-            </p>
-          }
-        </div>
       </div>
 
       <app-modal [open]="confirm() !== null" title="¿Seguro?" (dismiss)="confirm.set(null)">
@@ -562,10 +654,15 @@ export class ExperiencePage {
   protected readonly processing = signal(false);
   protected readonly photoError = signal<string | null>(null);
 
-  protected readonly title = computed(() => {
-    const name = this.detailStore.detail()?.name ?? 'el sitio';
-    return `${this.editing() ? 'Edita' : 'Cuenta'} cómo es ${name}`;
-  });
+  protected readonly placeName = computed(() => this.detailStore.detail()?.name ?? 'este sitio');
+  protected readonly actionLabel = computed(() =>
+    this.editing() ? 'Edita tu experiencia' : 'Cuenta cómo es',
+  );
+  protected readonly publishHint = computed(() =>
+    this.canPublish() || this.exp.publishing() || this.exp.hasChanges()
+      ? 'todo es opcional'
+      : 'tus respuestas ya están guardadas',
+  );
   protected readonly exit = (): void => this.leave();
   protected readonly answerOutcome = answerOutcomeLabel;
   protected readonly savedAnswers = computed(() => {
@@ -780,10 +877,34 @@ export class ExperiencePage {
     this.confirm.set(null);
   }
 
+  protected goToSection(id: string, event: Event): void {
+    event.preventDefault();
+    if (typeof document === 'undefined') {
+      return;
+    }
+    const target = document.getElementById(id);
+    target?.scrollIntoView({ block: 'start' });
+    target?.focus({ preventScroll: true });
+  }
+
+  protected primaryAction(): void {
+    if (this.exp.hasChanges()) {
+      void this.publish();
+    } else {
+      this.leave();
+    }
+  }
+
   protected async publish(): Promise<void> {
     if (await this.exp.publish()) {
       this.record();
       await this.router.navigate(['/lugares', this.placeId]);
+      return;
+    }
+    if (typeof document !== 'undefined') {
+      const error = document.getElementById('exp-error');
+      error?.scrollIntoView({ block: 'center' });
+      error?.focus({ preventScroll: true });
     }
   }
 

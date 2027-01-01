@@ -49,6 +49,21 @@
         @if (auth.isDemo()) {
           <p class="m-0 px-4 text-[16px] text-ink-2">Modo demo</p>
         }
+        @if (buyMeACoffeeUrl) {
+          <a
+            [href]="buyMeACoffeeUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex min-h-[58px] items-center gap-4 rounded-[10px] px-4 text-[20px] text-ink transition-colors hover:bg-surface/60"
+            (click)="close()"
+          >
+            <app-icon name="local_cafe" [size]="24" />
+            <span>
+              Apóyame
+              <span class="sr-only"> (se abre en una pestaña nueva)</span>
+            </span>
+          </a>
+        }
         <a
           [routerLink]="auth.isAuthenticated() ? '/perfil' : '/auth'"
           class="flex min-h-[58px] items-center gap-4 rounded-[10px] px-4 text-[18px] leading-snug text-ink transition-colors hover:bg-surface/60"

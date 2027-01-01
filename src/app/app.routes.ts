@@ -72,11 +72,7 @@ export const routes: Routes = [
           import('./features/explore/pages/list/list.page').then((m) => m.PlacesListPage),
       },
       { path: 'explorar', redirectTo: 'lista' },
-      {
-        path: 'inicio',
-        title: 'Inicio · AccessPath',
-        loadComponent: () => import('./features/home/pages/home/home.page').then((m) => m.HomePage),
-      },
+      { path: 'inicio', redirectTo: 'mapa' },
       {
         path: 'guardados',
         title: 'Sitios guardados · AccessPath',
