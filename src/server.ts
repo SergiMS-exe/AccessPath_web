@@ -43,7 +43,8 @@ const app = express();
 app.disable('x-powered-by');
 
 // Configuración de tiempo de ejecución que lee el navegador (ver app-config.ts).
-app.get('/runtime-config.js', (_req, res) => {
+// El nombre evita el patrón de assets con hash de nginx (runtime-*.js).
+app.get('/ap-config.js', (_req, res) => {
   const buyMeACoffeeUrl = (process.env['BUY_ME_A_COFFEE_URL'] ?? '').trim();
   res
     .type('application/javascript; charset=utf-8')
